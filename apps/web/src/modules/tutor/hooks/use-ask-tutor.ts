@@ -1,12 +1,20 @@
-import { getTutorTurnsOptions } from '@repo/api-types/react-query'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { TutorSource, TutorTurnResponse } from '@repo/api-types'
+import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { streamTutorReply } from '../utils/stream-tutor-reply'
+import { type AskForReply, streamTutorReply } from '../utils/stream-tutor-reply'
 
-export function useAskTutor(questionId: string) {
+interface UseAskTutorParams {
+  turnsQueryKey: QueryKey
+  ask: AskForReply
+}
+
+export type TutorConversation = ReturnType<typeof useAskTutor>
+
+export function useAskTutor({ turnsQueryKey, ask }: UseAskTutorParams) {
   const queryClient = useQueryClient()
   const controllerRef = useRef<AbortController>(null)
   const [partialReply, setPartialReply] = useState('')
+  const [partialSources, setPartialSources] = useState<TutorSource[]>([])
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
@@ -15,21 +23,25 @@ export function useAskTutor(questionId: string) {
       const controller = new AbortController()
       controllerRef.current = controller
       setPartialReply('')
+      setPartialSources([])
       return streamTutorReply({
-        questionId,
+        ask,
         message,
         signal: controller.signal,
         onText: (text) => setPartialReply((reply) => reply + text),
+        onSource: (source) => setPartialSources((sources) => [...sources, source]),
       })
     },
     onSuccess: async (outcome) => {
       if (outcome.status !== 'done') return
 
-      const { queryKey } = getTutorTurnsOptions({ path: { id: questionId } })
-      await queryClient.cancelQueries({ queryKey })
-      queryClient.setQueryData(queryKey, (turns = []) => [...turns, outcome.turn])
+      await queryClient.cancelQueries({ queryKey: turnsQueryKey })
+      queryClient.setQueryData<TutorTurnResponse[]>(turnsQueryKey, (turns = []) => [
+        ...turns,
+        outcome.turn,
+      ])
     },
   })
 
-  return { askTutor, partialReply, stop: () => controllerRef.current?.abort() }
+  return { askTutor, partialReply, partialSources, stop: () => controllerRef.current?.abort() }
 }

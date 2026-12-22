@@ -43,7 +43,7 @@ function RootDocument({ children }: RootDocumentProps) {
         {children}
         <TanStackDevtools
           config={{
-            position: 'bottom-right',
+            position: 'bottom-left',
           }}
           plugins={[
             {

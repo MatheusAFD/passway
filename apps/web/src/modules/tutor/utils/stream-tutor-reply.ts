@@ -1,13 +1,24 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { fetchEventStream } from '@/services/api-client'
 import { ApiError } from '@/services/error'
-import { type TutorTurnResponse, askTutor } from '@repo/api-types'
+import type { AskTutorRequest, TutorEvent, TutorSource, TutorTurnResponse } from '@repo/api-types'
+
+interface AskOptions {
+  body: AskTutorRequest
+  signal: AbortSignal
+  fetch: typeof fetch
+  sseMaxRetryAttempts: number
+  onSseError: (error: unknown) => void
+}
+
+export type AskForReply = (options: AskOptions) => Promise<{ stream: AsyncIterable<TutorEvent> }>
 
 interface StreamTutorReplyParams {
-  questionId: string
+  ask: AskForReply
   message: string
   signal: AbortSignal
   onText: (text: string) => void
+  onSource: (source: TutorSource) => void
 }
 
 export type TutorOutcome =
@@ -24,16 +35,17 @@ function describeFailure(error: unknown) {
 }
 
 export async function streamTutorReply({
-  questionId,
+  ask,
   message,
   signal,
   onText,
+  onSource,
 }: StreamTutorReplyParams): Promise<TutorOutcome> {
   let failure: unknown
   let reply = ''
+  const sources: TutorSource[] = []
 
-  const { stream } = await askTutor({
-    path: { id: questionId },
+  const { stream } = await ask({
     body: { message },
     signal,
     fetch: fetchEventStream,
@@ -44,13 +56,20 @@ export async function streamTutorReply({
   })
 
   for await (const event of stream) {
-    if (event.type === 'done') {
-      return { status: 'done', turn: { id: event.turnId, message, reply: reply.trim() } }
+    switch (event.type) {
+      case 'done':
+        return { status: 'done', turn: { id: event.turnId, message, reply: reply.trim(), sources } }
+      case 'failed':
+        return { status: 'failed', reason: event.message }
+      case 'source':
+        sources.push(event.source)
+        onSource(event.source)
+        break
+      case 'delta':
+        reply += event.text
+        onText(event.text)
+        break
     }
-    if (event.type === 'failed') return { status: 'failed', reason: event.message }
-
-    reply += event.text
-    onText(event.text)
   }
 
   return signal.aborted
