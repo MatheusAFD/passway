@@ -1,4 +1,4 @@
-import { SignInForm } from '@/modules/auth/components/login-form'
+import { SignInForm } from '@/modules/auth/components/sign-in-form'
 import { getSessionHeaders } from '@/modules/auth/utils/session-headers'
 import { authService } from '@/services/http/auth'
 import { createFileRoute, redirect } from '@tanstack/react-router'
