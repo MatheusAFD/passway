@@ -75,6 +75,8 @@ public sealed class StudyGoalTests(TestContext testContext)
     [TestMethod]
     [DataRow("2027-03-08", HttpStatusCode.BadRequest)]
     [DataRow("2027-03-09", HttpStatusCode.OK)]
+    [DataRow("2032-03-09", HttpStatusCode.OK)]
+    [DataRow("2032-03-10", HttpStatusCode.BadRequest)]
     public async Task Put_ExamDate_IsComparedWithTodayInSaoPaulo(string date, HttpStatusCode expected)
     {
         _api.Clock.Now = new DateTimeOffset(2027, 3, 10, 2, 0, 0, TimeSpan.Zero);

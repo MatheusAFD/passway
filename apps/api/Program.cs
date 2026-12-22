@@ -5,6 +5,7 @@ using Passway.Api.Email;
 using Passway.Api.ExamNotices;
 using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
+using Passway.Api.StudyPlans;
 using Passway.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,11 +19,13 @@ services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(configuration.GetConnectionString("Default")));
 services.AddEmail(configuration);
 services.AddMagicLinkAuth(configuration);
+services.AddScoped<StudyPlanService>();
 
 services.ConfigureHttpJsonOptions(options =>
 {
     // The web default also accepts numbers as strings, which leaks into the generated TypeScript types.
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DayOfWeek>());
     options.SerializerOptions.RespectNullableAnnotations = true;
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
@@ -30,7 +33,7 @@ services.ConfigureHttpJsonOptions(options =>
 services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
     .WithHeaders("Content-Type")
-    .WithMethods("GET", "POST", "PUT")
+    .WithMethods("GET", "POST", "PUT", "DELETE")
     .AllowCredentials()));
 
 var app = builder.Build();
@@ -47,5 +50,6 @@ app.MapAuth();
 app.MapExamNotices();
 app.MapStudyGoal();
 app.MapPractice();
+app.MapStudyPlan();
 
 app.Run();

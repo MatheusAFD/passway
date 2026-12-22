@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Passway.Api.Email;
 using Passway.Data;
 
@@ -49,6 +50,14 @@ public sealed class ApiFactory(string connectionString, int requestsPerMinute = 
         var response = await client.PostAsJsonAsync("/api/auth/magic-link/verify", new { token }, cancellationToken);
         response.EnsureSuccessStatusCode();
         return client;
+    }
+
+    // Every test has its own database, and idle pools would use up the server's connections.
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        await using var connection = new NpgsqlConnection(connectionString);
+        NpgsqlConnection.ClearPool(connection);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

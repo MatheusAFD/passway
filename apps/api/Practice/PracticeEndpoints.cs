@@ -35,7 +35,7 @@ internal static class PracticeEndpoints
             return ExamNoticeRequired();
         }
 
-        var questions = AvailableQuestions(db, examNotice.Id);
+        var questions = PracticeQueries.AvailableQuestions(db, examNotice.Id);
         if (subject is not null)
         {
             questions = questions.Where(question => question.Topic.Subject.Slug == subject);
@@ -66,7 +66,7 @@ internal static class PracticeEndpoints
 #pragma warning restore CA1309
         }
 
-        var attempts = WithLastChoice(questions, userId);
+        var attempts = questions.WithLastChoice(userId);
         attempts = mode == PracticeMode.Wrong
             ? attempts.Where(attempt => attempt.LastChoice != null && attempt.LastChoice != attempt.Question.CorrectChoice)
             : attempts.Where(attempt => attempt.LastChoice == null);
@@ -113,7 +113,7 @@ internal static class PracticeEndpoints
             return ExamNoticeRequired();
         }
 
-        var question = await AvailableQuestions(db, examNotice.Id)
+        var question = await PracticeQueries.AvailableQuestions(db, examNotice.Id)
             .Where(question => question.Id == request.QuestionId)
             .Select(question => new
             {
@@ -159,16 +159,7 @@ internal static class PracticeEndpoints
             return ExamNoticeRequired();
         }
 
-        var totals = await WithLastChoice(AvailableQuestions(db, examNotice.Id), userId)
-            .GroupBy(attempt => attempt.Question.TopicId)
-            .Select(group => new
-            {
-                TopicId = group.Key,
-                Available = group.Count(),
-                Answered = group.Count(attempt => attempt.LastChoice != null),
-                Correct = group.Count(attempt => attempt.LastChoice == attempt.Question.CorrectChoice),
-            })
-            .ToDictionaryAsync(total => total.TopicId, cancellationToken);
+        var totals = await PracticeQueries.GetTopicTotalsAsync(db, examNotice.Id, userId, cancellationToken);
 
         var topics = await db.ExamNotices
             .Where(notice => notice.Id == examNotice.Id)
@@ -240,40 +231,5 @@ internal static class PracticeEndpoints
         "Escolha um edital antes de praticar.",
         statusCode: StatusCodes.Status409Conflict);
 
-    private static IQueryable<Question> AvailableQuestions(AppDbContext db, Guid examNoticeId)
-    {
-        var topicIds = db.ExamNotices
-            .Where(notice => notice.Id == examNoticeId)
-            .SelectMany(notice => notice.Subjects)
-            .SelectMany(subject => subject.Items)
-            .SelectMany(item => item.Topics)
-            .Select(topic => topic.Id);
-
-        return db.Questions
-            .AsNoTracking()
-            .Where(question => !question.IsVoided
-                && question.UnusableReason == null
-                && topicIds.Contains(question.TopicId));
-    }
-
-    private static IQueryable<Attempt> WithLastChoice(IQueryable<Question> questions, Guid userId) =>
-        questions.Select(question => new Attempt
-        {
-            Question = question,
-            LastChoice = question.Answers
-                .Where(answer => answer.UserId == userId)
-                .OrderByDescending(answer => answer.AnsweredAt)
-                .ThenByDescending(answer => answer.Id)
-                .Select(answer => answer.Choice)
-                .FirstOrDefault(),
-        });
-
     private sealed record ChosenExamNotice(Guid Id, string Name);
-
-    private sealed class Attempt
-    {
-        public required Question Question { get; init; }
-
-        public string? LastChoice { get; init; }
-    }
 }

@@ -8,7 +8,7 @@ namespace Passway.Api.StudyGoals;
 
 internal static class StudyGoalEndpoints
 {
-    private static readonly TimeZoneInfo SaoPaulo = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+    private const int MaxYearsUntilExam = 5;
 
     public static void MapStudyGoal(this IEndpointRouteBuilder app)
     {
@@ -44,11 +44,18 @@ internal static class StudyGoalEndpoints
         CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, SaoPaulo).DateTime);
+        var today = DateOnly.FromDateTime(now.ToSaoPaulo());
         if (request.ExamDate < today)
         {
             return TypedResults.Problem(
                 "A data da prova já passou.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (request.ExamDate > today.AddYears(MaxYearsUntilExam))
+        {
+            return TypedResults.Problem(
+                $"Escolha uma data nos próximos {MaxYearsUntilExam} anos.",
                 statusCode: StatusCodes.Status400BadRequest);
         }
 

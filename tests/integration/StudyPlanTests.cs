@@ -1,0 +1,529 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Passway.Domain.Exams;
+
+namespace Passway.Integration.Tests;
+
+[TestClass]
+public sealed class StudyPlanTests(TestContext testContext)
+{
+    private const string RoutineUrl = "/api/study-plan/routine";
+    private const string WeekUrl = "/api/study-plan/week";
+
+    private static readonly DateOnly Monday = new(2027, 3, 1);
+    private static readonly DateOnly Tuesday = Monday.AddDays(1);
+    private static readonly DateOnly Wednesday = Monday.AddDays(2);
+    private static readonly Time[] MondayAndWednesday =
+        [new("Monday", "19:00:00", "20:30:00"), new("Wednesday", "19:00:00", "19:50:00")];
+
+    private static readonly ExamFile Exam = new(
+        "exam",
+        "Cebraspe",
+        "STM",
+        "Técnico",
+        2026,
+        "https://example.com/p.pdf",
+        [],
+        [Question(1, "atos"), Question(2, "atos"), Question(3, "atos")]);
+
+    private ApiFactory _api = null!;
+    private HttpClient _client = null!;
+
+    private CancellationToken Token => testContext.CancellationToken;
+
+    [TestInitialize]
+    public async Task StartAsync()
+    {
+        _api = await ApiFactory.CreateAsync(Token);
+        MoveTo(Monday, 8);
+        await SampleData.LoadAsync(_api, Token, Exam);
+        _client = await SignInAsync("ana@example.com");
+    }
+
+    [TestCleanup]
+    public async Task StopAsync() => await _api.DisposeAsync();
+
+    [TestMethod]
+    [DataRow("GET", RoutineUrl)]
+    [DataRow("PUT", RoutineUrl)]
+    [DataRow("PUT", WeekUrl)]
+    [DataRow("PUT", "/api/study-plan/sessions/0195a000-0000-7000-8000-000000000000/completion")]
+    [DataRow("DELETE", "/api/study-plan/sessions/0195a000-0000-7000-8000-000000000000/completion")]
+    public async Task AnyRoute_WithoutLogin_Returns401(string method, string url)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), url)
+        {
+            Content = JsonContent.Create(new Routine([], [])),
+        };
+
+        var response = await _api.CreateBrowser().SendAsync(request, Token);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Preflight_DeleteFromTheWebApp_IsAllowed()
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Options, $"/api/study-plan/sessions/{Guid.CreateVersion7()}/completion");
+        request.Headers.Add("Origin", ApiFactory.WebOrigin);
+        request.Headers.Add("Access-Control-Request-Method", "DELETE");
+
+        var response = await _api.CreateBrowser().SendAsync(request, Token);
+
+        Assert.Contains("DELETE", string.Join(',', response.Headers.GetValues("Access-Control-Allow-Methods")));
+    }
+
+    [TestMethod]
+    public async Task Routine_Saved_IsReturnedInOrderWithoutPastRestrictions()
+    {
+        await SetRoutineAsync(
+            [new("Sunday", "09:00:00", "10:00:00"), new("Monday", "20:00:00", "21:00:00"), new("Monday", "08:00:00", "09:00:00")],
+            [
+                new("Thursday", null, "14:00:00", "16:00:00"),
+                new(null, Monday.AddDays(-1), null, null),
+                new(null, Monday, null, null),
+            ]);
+
+        var routine = await _client.GetFromJsonAsync<Routine>(RoutineUrl, Token);
+
+        CollectionAssert.AreEqual(
+            new Time[]
+            {
+                new("Monday", "08:00:00", "09:00:00"),
+                new("Monday", "20:00:00", "21:00:00"),
+                new("Sunday", "09:00:00", "10:00:00"),
+            },
+            routine!.Availability);
+        CollectionAssert.AreEquivalent(
+            new Restriction[] { new("Thursday", null, "14:00:00", "16:00:00"), new(null, Monday, null, null) },
+            routine.Restrictions);
+    }
+
+    [TestMethod]
+    public async Task Routine_SavedTwice_ReplacesTheFirst()
+    {
+        await SetRoutineAsync(MondayAndWednesday);
+        await SetRoutineAsync([MondayAndWednesday[1]]);
+
+        var routine = await _client.GetFromJsonAsync<Routine>(RoutineUrl, Token);
+
+        Assert.HasCount(1, routine!.Availability);
+    }
+
+    [TestMethod]
+    public async Task Routine_Invalid_Returns400AndKeepsTheSavedOne()
+    {
+        await SetRoutineAsync(MondayAndWednesday);
+
+        var response = await _client.PutAsJsonAsync(
+            RoutineUrl, new Routine([new("Monday", "20:00:00", "19:00:00")], []), Token);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("O fim precisa ser depois do início.", await response.Content.ReadAsStringAsync(Token));
+        Assert.HasCount(2, (await _client.GetFromJsonAsync<Routine>(RoutineUrl, Token))!.Availability);
+    }
+
+    [TestMethod]
+    public async Task Week_WithoutExamNotice_Returns409()
+    {
+        await SetRoutineAsync(MondayAndWednesday);
+
+        await AssertMissingAsync("Escolha um edital");
+    }
+
+    [TestMethod]
+    public async Task Week_WithoutExamDate_Returns409()
+    {
+        await SetRoutineAsync(MondayAndWednesday);
+        await SetGoalAsync("agency");
+
+        await AssertMissingAsync("data da prova");
+    }
+
+    [TestMethod]
+    public async Task Week_ExamAlreadyHappened_Returns409()
+    {
+        await SetRoutineAsync(MondayAndWednesday);
+        await SetGoalAsync("court", Tuesday);
+        MoveTo(Wednesday, 8);
+
+        await AssertMissingAsync("data da prova");
+    }
+
+    [TestMethod]
+    public async Task Week_WithoutAvailability_Returns409()
+    {
+        await SetGoalAsync("court");
+
+        await AssertMissingAsync("horário livre");
+    }
+
+    [TestMethod]
+    public async Task Week_FirstTime_PlansFromNowOn()
+    {
+        await PrepareAsync();
+
+        var week = await GetWeekAsync();
+
+        Assert.AreEqual(Monday, week.StartsOn);
+        Assert.AreEqual(Monday.AddDays(6), week.EndsOn);
+        Assert.AreEqual(Monday, week.Today);
+        Assert.AreEqual(new DateOnly(2027, 6, 14), week.ExamDate);
+        Assert.IsNull(week.MissedOn);
+        Assert.AreEqual("03-01 19:00 atos, 03-01 20:00 crase, 03-03 19:00 Review", Describe(week));
+        var first = week.Sessions[0];
+        Assert.AreEqual("Atos administrativos", first.TopicName);
+        Assert.AreEqual("Direito Administrativo", first.SubjectName);
+        Assert.AreEqual((44, 3, "New"), (first.ReadingMinutes, first.QuestionCount, first.PracticeMode));
+        Assert.AreEqual((30, 0, null), (week.Sessions[1].ReadingMinutes, week.Sessions[1].QuestionCount, week.Sessions[1].PracticeMode));
+        Assert.IsNull(week.Sessions[2].PracticeMode);
+    }
+
+    [TestMethod]
+    [DataRow(7, 140, 2, 0.875)]
+    [DataRow(8, 230, 3, 1)]
+    public async Task Week_Forecast_AddsUpTimeAndTopicsUntilTheExam(
+        int daysUntilExam, int freeMinutes, int coveredTopics, double coveredShare)
+    {
+        await PrepareAsync(Monday.AddDays(daysUntilExam));
+
+        var forecast = (await GetWeekAsync()).Forecast;
+
+        Assert.AreEqual(new Forecast(freeMinutes, coveredTopics, 3, (decimal)coveredShare), forecast);
+    }
+
+    [TestMethod]
+    public async Task Week_LongPreparation_CoversEveryTopic()
+    {
+        await PrepareAsync();
+
+        var forecast = (await GetWeekAsync()).Forecast;
+
+        Assert.AreEqual((3, 3, 1m), (forecast.CoveredTopics, forecast.TotalTopics, forecast.CoveredShare));
+    }
+
+    [TestMethod]
+    public async Task Week_RepeatedAfterAnswering_StaysTheSame()
+    {
+        await PrepareAsync();
+        var before = await GetWeekAsync();
+        await AnswerAsync("C");
+        await AnswerAsync("E");
+        await AnswerAsync("C");
+        MoveTo(Monday, 21);
+
+        var after = await GetWeekAsync();
+
+        CollectionAssert.AreEqual(Ids(before), Ids(after));
+        Assert.AreEqual("Wrong", after.Sessions[0].PracticeMode);
+        Assert.AreEqual("Wrong", after.Sessions[2].PracticeMode);
+        Assert.AreEqual(3, after.Sessions[0].QuestionCount);
+    }
+
+    [TestMethod]
+    public async Task Week_RequestedTwiceAtOnce_IsPlannedOnce()
+    {
+        await PrepareAsync();
+
+        var weeks = await Task.WhenAll(GetWeekAsync(), GetWeekAsync(), GetWeekAsync());
+
+        CollectionAssert.AreEqual(Ids(weeks[0]), Ids(weeks[1]));
+        CollectionAssert.AreEqual(Ids(weeks[0]), Ids(weeks[2]));
+        await using var db = _api.CreateContext();
+        Assert.AreEqual(3, await db.StudySessions.CountAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task Week_MissedDay_MovesTheTopicWithoutAddingTime()
+    {
+        await PrepareAsync();
+        await GetWeekAsync();
+        MoveTo(Tuesday, 8);
+
+        var week = await GetWeekAsync();
+
+        Assert.AreEqual(Monday, week.MissedOn);
+        Assert.AreEqual("03-01 19:00 atos, 03-01 20:00 crase, 03-03 19:00 atos", Describe(week));
+        CollectionAssert.AreEqual(Ids(week), Ids(await GetWeekAsync()));
+    }
+
+    [TestMethod]
+    public async Task Week_AfterTheDayItWasReorganized_StopsMentioningTheMissedDay()
+    {
+        await PrepareAsync();
+        await GetWeekAsync();
+        MoveTo(Tuesday, 8);
+        await GetWeekAsync();
+        MoveTo(Wednesday, 8);
+
+        Assert.IsNull((await GetWeekAsync()).MissedOn);
+    }
+
+    [TestMethod]
+    public async Task Week_CompletedDay_IsNotMissed()
+    {
+        await PrepareAsync();
+        var week = await GetWeekAsync();
+        await CompleteAsync(week.Sessions[0].Id);
+        await CompleteAsync(week.Sessions[1].Id);
+        MoveTo(Tuesday, 8);
+
+        var next = await GetWeekAsync();
+
+        Assert.IsNull(next.MissedOn);
+        CollectionAssert.AreEqual(Ids(week), Ids(next));
+    }
+
+    [TestMethod]
+    public async Task Week_NextMonday_StartsClean()
+    {
+        await PrepareAsync();
+        await GetWeekAsync();
+        MoveTo(Monday.AddDays(7), 8);
+
+        var week = await GetWeekAsync();
+
+        Assert.AreEqual(Monday.AddDays(7), week.StartsOn);
+        Assert.IsNull(week.MissedOn);
+        Assert.HasCount(3, week.Sessions);
+        Assert.IsTrue(week.Sessions.All(session => session.Date >= Monday.AddDays(7)));
+    }
+
+    [TestMethod]
+    public async Task Week_SundayNightInSaoPaulo_IsStillTheSameWeek()
+    {
+        await PrepareAsync();
+        MoveTo(Monday.AddDays(6), 23);
+
+        Assert.AreEqual(Monday, (await GetWeekAsync()).StartsOn);
+    }
+
+    [TestMethod]
+    public async Task Week_RoutineChanged_KeepsCompletedAndStartedSessions()
+    {
+        await PrepareAsync();
+        var before = await GetWeekAsync();
+        await CompleteAsync(before.Sessions[0].Id);
+        MoveTo(Monday, 20, 10);
+        await SetRoutineAsync([new("Friday", "08:00:00", "08:50:00"), new("Saturday", "08:00:00", "08:50:00")]);
+
+        var after = await GetWeekAsync();
+
+        Assert.AreEqual("03-01 19:00 atos, 03-01 20:00 crase, 03-05 08:00 atos, 03-06 08:00 Review", Describe(after));
+        CollectionAssert.AreEqual(Ids(before)[..2], Ids(after)[..2]);
+        Assert.IsTrue(after.Sessions[0].IsCompleted);
+    }
+
+    [TestMethod]
+    public async Task Week_RestrictionAdded_FreesThatTime()
+    {
+        await PrepareAsync();
+        await GetWeekAsync();
+        await SetRoutineAsync(MondayAndWednesday, [new("Monday", null, "18:00:00", "20:00:00")]);
+
+        var week = await GetWeekAsync();
+
+        Assert.AreEqual("03-01 20:00 atos, 03-03 19:00 atos", Describe(week));
+    }
+
+    [TestMethod]
+    public async Task Week_NoTimeLeftByRestrictions_IsEmpty()
+    {
+        await PrepareAsync();
+        await SetRoutineAsync(MondayAndWednesday, [new("Monday", null, null, null), new("Wednesday", null, null, null)]);
+
+        var week = await GetWeekAsync();
+
+        Assert.IsEmpty(week.Sessions);
+        Assert.AreEqual(new Forecast(0, 0, 3, 0m), week.Forecast);
+    }
+
+    [TestMethod]
+    public async Task Week_ExamNoticeChanged_ReplansOnlyTheFuture()
+    {
+        await PrepareAsync();
+        var before = await GetWeekAsync();
+        await CompleteAsync(before.Sessions[0].Id);
+        await SetGoalAsync("agency", new DateOnly(2027, 6, 1));
+
+        var after = await GetWeekAsync();
+
+        Assert.AreEqual("03-01 19:00 atos, 03-01 20:00 crase, 03-03 19:00 Review", Describe(after));
+        Assert.AreEqual(before.Sessions[0].Id, after.Sessions[0].Id);
+        Assert.AreEqual("Atos administrativos", after.Sessions[0].TopicName);
+        Assert.IsNull(after.Sessions[0].PracticeMode);
+        Assert.AreEqual((1, 1), (after.Forecast.CoveredTopics, after.Forecast.TotalTopics));
+    }
+
+    [TestMethod]
+    public async Task Week_ExamDateBroughtForward_DropsSessionsFromThatDayOn()
+    {
+        await PrepareAsync();
+        await GetWeekAsync();
+        await SetGoalAsync("court", Wednesday);
+
+        Assert.AreEqual("03-01 19:00 atos, 03-01 20:00 crase", Describe(await GetWeekAsync()));
+    }
+
+    [TestMethod]
+    public async Task Week_OnTheExamDay_HasNoSession()
+    {
+        await PrepareAsync(Monday);
+
+        var week = await GetWeekAsync();
+
+        Assert.IsEmpty(week.Sessions);
+        Assert.AreEqual(0, week.Forecast.FreeMinutes);
+    }
+
+    [TestMethod]
+    public async Task Completion_CanBeUndone()
+    {
+        await PrepareAsync();
+        var id = (await GetWeekAsync()).Sessions[0].Id;
+
+        Assert.AreEqual(HttpStatusCode.NoContent, await CompleteAsync(id));
+        Assert.AreEqual(HttpStatusCode.NoContent, await CompleteAsync(id));
+        Assert.IsTrue((await GetWeekAsync()).Sessions[0].IsCompleted);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, await UndoAsync(id));
+        Assert.IsFalse((await GetWeekAsync()).Sessions[0].IsCompleted);
+    }
+
+    [TestMethod]
+    public async Task Completion_OfAPastDayInTheSameWeek_IsAccepted()
+    {
+        await PrepareAsync();
+        var id = (await GetWeekAsync()).Sessions[0].Id;
+        MoveTo(Tuesday, 8);
+        await GetWeekAsync();
+
+        Assert.AreEqual(HttpStatusCode.NoContent, await CompleteAsync(id));
+        Assert.IsTrue((await GetWeekAsync()).Sessions[0].IsCompleted);
+    }
+
+    [TestMethod]
+    public async Task Completion_OfAnotherWeek_Returns404()
+    {
+        await PrepareAsync();
+        var id = (await GetWeekAsync()).Sessions[0].Id;
+        MoveTo(Monday.AddDays(7), 8);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, await CompleteAsync(id));
+        Assert.AreEqual(HttpStatusCode.NotFound, await UndoAsync(id));
+    }
+
+    [TestMethod]
+    public async Task Plan_OfOnePerson_IsInvisibleToAnother()
+    {
+        await PrepareAsync();
+        var id = (await GetWeekAsync()).Sessions[0].Id;
+        _client = await SignInAsync("bia@example.com");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, await CompleteAsync(id));
+        Assert.AreEqual(HttpStatusCode.NotFound, await UndoAsync(id));
+        Assert.IsEmpty((await _client.GetFromJsonAsync<Routine>(RoutineUrl, Token))!.Availability);
+        await using var db = _api.CreateContext();
+        Assert.IsFalse(await db.StudySessions.AnyAsync(session => session.CompletedAt != null, Token));
+    }
+
+    private static QuestionFile Question(int number, string topic) =>
+        new(number, QuestionType.TrueFalse, "Julgue.", $"Item {number}", [], "C", false, null, topic, null);
+
+    private static string Describe(Week week) => string.Join(
+        ", ", week.Sessions.Select(session => $"{session.Date:MM-dd} {session.StartsAt[..5]} {session.TopicSlug ?? session.Kind}"));
+
+    private static Guid[] Ids(Week week) => [.. week.Sessions.Select(session => session.Id)];
+
+    // São Paulo is three hours behind UTC all year round.
+    private void MoveTo(DateOnly date, int hour, int minute = 0) =>
+        _api.Clock.Now =
+            new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, minute)), TimeSpan.FromHours(-3)).ToUniversalTime();
+
+    private Task<HttpClient> SignInAsync(string email) => _api.CreateSignedInClientAsync(email, Token);
+
+    private async Task PrepareAsync(DateOnly? examDate = null)
+    {
+        await SetGoalAsync("court", examDate);
+        await SetRoutineAsync(MondayAndWednesday);
+    }
+
+    private async Task SetGoalAsync(string slug, DateOnly? examDate = null)
+    {
+        var response = await _client.PutAsJsonAsync("/api/study-goal", new { examNoticeSlug = slug, examDate }, Token);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task SetRoutineAsync(Time[] availability, Restriction[]? restrictions = null)
+    {
+        var response = await _client.PutAsJsonAsync(RoutineUrl, new Routine(availability, restrictions ?? []), Token);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task<Week> GetWeekAsync()
+    {
+        var response = await _client.PutAsync(WeekUrl, null, Token);
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync(Token));
+        return (await response.Content.ReadFromJsonAsync<Week>(Token))!;
+    }
+
+    private async Task AssertMissingAsync(string expected)
+    {
+        var response = await _client.PutAsync(WeekUrl, null, Token);
+
+        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<Problem>(Token);
+        Assert.Contains(expected, problem!.Detail);
+    }
+
+    private async Task AnswerAsync(string choice)
+    {
+        var question = await _client.GetFromJsonAsync<NextQuestion>("/api/practice/questions/next?topic=atos", Token);
+        var response = await _client.PostAsJsonAsync(
+            "/api/practice/answers", new { questionId = question!.Id, choice }, Token);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task<HttpStatusCode> CompleteAsync(Guid id) =>
+        (await _client.PutAsync($"/api/study-plan/sessions/{id}/completion", null, Token)).StatusCode;
+
+    private async Task<HttpStatusCode> UndoAsync(Guid id) =>
+        (await _client.DeleteAsync($"/api/study-plan/sessions/{id}/completion", Token)).StatusCode;
+
+    private sealed record Time(string DayOfWeek, string StartsAt, string EndsAt);
+
+    private sealed record Restriction(string? DayOfWeek, DateOnly? Date, string? StartsAt, string? EndsAt);
+
+    private sealed record Routine(Time[] Availability, Restriction[] Restrictions);
+
+    private sealed record Session(
+        Guid Id,
+        DateOnly Date,
+        string StartsAt,
+        string EndsAt,
+        string Kind,
+        string? TopicSlug,
+        string? TopicName,
+        string? SubjectName,
+        int ReadingMinutes,
+        int QuestionCount,
+        string? PracticeMode,
+        bool IsCompleted);
+
+    private sealed record Forecast(int FreeMinutes, int CoveredTopics, int TotalTopics, decimal CoveredShare);
+
+    private sealed record Week(
+        DateOnly StartsOn,
+        DateOnly EndsOn,
+        DateOnly Today,
+        DateOnly ExamDate,
+        DateOnly? MissedOn,
+        Session[] Sessions,
+        Forecast Forecast);
+
+    private sealed record Problem(string Detail);
+
+    private sealed record NextQuestion(Guid Id);
+}
