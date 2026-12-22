@@ -52,7 +52,6 @@ public sealed class ApiFactory(string connectionString, int requestsPerMinute = 
         return client;
     }
 
-    // Every test has its own database, and idle pools would use up the server's connections.
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();

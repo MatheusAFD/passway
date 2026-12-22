@@ -51,5 +51,4 @@ TestResults/
 
 packages/api-types/src/generated/
 
-# Real exams: local use only, never published
 data/private/

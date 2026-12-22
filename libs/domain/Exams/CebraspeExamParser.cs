@@ -8,7 +8,6 @@ public sealed record ParsedExam(IReadOnlyList<PassageFile> Passages, IReadOnlyLi
 
 public static partial class CebraspeExamParser
 {
-    // Cebraspe indents the rest of a question by 18pt and the first line of a passage's paragraphs by 29pt.
     private const double MarginLimit = 6;
     private const double ParagraphStart = 24;
     private const double SourceStart = 40;

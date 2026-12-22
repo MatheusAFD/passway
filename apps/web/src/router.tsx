@@ -13,7 +13,6 @@ export function getRouter() {
         retry: (failureCount, error) =>
           failureCount < 2 && !(error instanceof ApiError && error.status < 500),
       },
-      // The default holds an offline mutation back silently and runs it once the connection returns.
       mutations: { networkMode: 'always' },
     },
   })

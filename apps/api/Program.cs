@@ -26,7 +26,6 @@ services.AddScoped<MockExamService>();
 
 services.ConfigureHttpJsonOptions(options =>
 {
-    // The web default also accepts numbers as strings, which leaks into the generated TypeScript types.
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DayOfWeek>(allowIntegerValues: false));
     options.SerializerOptions.RespectNullableAnnotations = true;

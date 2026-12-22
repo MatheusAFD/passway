@@ -271,7 +271,6 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             nextWeek < week.ExamDate ? nextWeek : week.ExamDate,
             [.. existing.Select(session => session.Slot)]);
 
-        // Not through week.Sessions: the ids are already set, so EF Core would take them for existing rows.
         db.AddRange(WeekPlanner.Plan(slots, topics, existing, today).Select(planned => new StudySession
         {
             StudyWeekId = week.Id,

@@ -25,7 +25,6 @@ internal sealed class ResendEmailSender(IResend resend, IOptions<EmailOptions> o
         }
         catch (ResendException exception)
         {
-            // Resend's message can quote e-mail addresses, and unhandled exceptions end up in the log.
             throw new HttpRequestException(
                 $"Sending through Resend failed: {exception.ErrorType}.",
                 exception.InnerException,

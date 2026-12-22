@@ -13,7 +13,6 @@ export default defineConfig({
       operations: (_method, _path, operation) => {
         const noContent = operation.responses?.['204']
         if (noContent) {
-          // Must match apps/web/src/services/api-client.ts, which turns a 204 into null.
           Object.assign(noContent, {
             content: { 'application/json': { schema: { type: 'null' } } },
           })

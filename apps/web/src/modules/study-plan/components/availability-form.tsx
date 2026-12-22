@@ -42,7 +42,6 @@ export function AvailabilityForm({ availability, onAdd }: AvailabilityFormProps)
     }
 
     onAdd(times)
-    // Without values, it would fire the browser's reset event, which makes the checkboxes validate again.
     reset(emptyForm)
   }
 

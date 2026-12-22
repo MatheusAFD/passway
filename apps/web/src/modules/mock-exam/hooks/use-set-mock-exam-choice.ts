@@ -31,7 +31,6 @@ export function useSetMockExamChoice(id: string) {
               question.position === position ? { ...question, choice } : question,
             ),
           },
-        // Otherwise this would count as a new server answer and give the time already spent back.
         { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt },
       )
     },
