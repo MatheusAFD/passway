@@ -24,6 +24,8 @@ test('misses a question, sees the accuracy and gets it right later', async ({ pa
   await expect(page.getByText('A biblioteca do bairro reabriu em março.')).toBeVisible()
   await page.getByRole('button', { name: 'Certo' }).click()
   await expect(page.getByText('Não foi dessa vez. O gabarito é Errado.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Errado (✓ gabarito)' })).toHaveCSS('opacity', '1')
+  await expect(page.getByRole('button', { name: 'Certo (sua resposta)' })).toHaveCSS('opacity', '1')
 
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByText('Não foi dessa vez. O gabarito é Errado.')).toBeVisible()
@@ -47,6 +49,7 @@ test('misses a question, sees the accuracy and gets it right later', async ({ pa
   await expect(page.getByRole('link', { name: /Refazer/ })).toBeHidden()
 
   await page.getByRole('link', { name: 'Passway' }).click()
+  await expect(page.getByText('Você está estudando para')).toBeVisible()
   await expect(page.getByText('1 de 1 certa · 100%')).toBeVisible()
 })
 

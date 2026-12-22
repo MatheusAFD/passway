@@ -40,7 +40,7 @@ export function PracticeSession({ search }: PracticeSessionProps) {
 
   return (
     <div className="space-y-4">
-      <Link to="/practice" className="text-sm underline-offset-4 hover:underline">
+      <Link to="/practice" className="inline-block text-sm underline-offset-4 hover:underline">
         Ver meu progresso
       </Link>
       <QuestionCard

@@ -1,5 +1,6 @@
 import type { AnswerResultResponse, PracticeQuestionResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
+import { cn } from '@repo/ui/lib/utils'
 import { formatChoice } from '../utils/format'
 
 interface QuestionChoicesProps {
@@ -37,6 +38,7 @@ export function QuestionChoices({
             variant={variantFor(choice)}
             disabled={disabled}
             onClick={() => onSelect(choice)}
+            className={cn(describe(choice) && 'disabled:opacity-100')}
           >
             {formatChoice(question.type, choice)}
             {describe(choice) && <span className="font-normal">({describe(choice)})</span>}
@@ -54,7 +56,10 @@ export function QuestionChoices({
           variant={variantFor(letter)}
           disabled={disabled}
           onClick={() => onSelect(letter)}
-          className="h-auto justify-start whitespace-normal py-3 text-left"
+          className={cn(
+            'h-auto justify-start whitespace-normal py-3 text-left',
+            describe(letter) && 'disabled:opacity-100',
+          )}
         >
           <span className="font-semibold">{letter}</span>{' '}
           <span className="font-normal">{text}</span>
