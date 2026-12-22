@@ -1,17 +1,26 @@
 using Microsoft.EntityFrameworkCore;
 using Rumo.Data.Entities;
+using Rumo.Domain.Exams;
 using Rumo.Domain.Import;
 
 namespace Rumo.Data.Import;
 
-public sealed class ExamNoticeImporter(AppDbContext db)
+public sealed class ContentImporter(AppDbContext db)
 {
     public async Task<ImportSummary> ImportAsync(
         IReadOnlyList<CatalogSubject> catalog,
         IReadOnlyList<ExamNoticeFile> examNotices,
+        IReadOnlyList<ExamFile> exams,
         CancellationToken cancellationToken)
     {
-        string[] errors = [.. examNotices.SelectMany(examNotice => ExamNoticeFileValidator.Validate(examNotice, catalog))];
+        string[] errors =
+        [
+            .. examNotices.SelectMany(examNotice => ExamNoticeFileValidator.Validate(examNotice, catalog)),
+            .. exams.SelectMany(exam => ExamFileValidator.Validate(exam, catalog)),
+            .. exams.GroupBy(exam => exam.Slug)
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{group.Key}: aparece em mais de um arquivo"),
+        ];
         if (errors.Length > 0)
         {
             throw new ImportValidationException(errors);
@@ -26,8 +35,17 @@ public sealed class ExamNoticeImporter(AppDbContext db)
             await SaveExamNoticeAsync(examNotice, subjects, topics, cancellationToken);
         }
 
+        var examWriter = new ExamWriter(db, topics);
+        foreach (var exam in exams)
+        {
+            await examWriter.SaveAsync(exam, cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
-        return new ImportSummary(examNotices.Count, catalog.Sum(subject => subject.Topics.Count));
+        return new ImportSummary(
+            examNotices.Count,
+            catalog.Sum(subject => subject.Topics.Count),
+            exams.Sum(exam => exam.Questions.Count));
     }
 
     private async Task<Dictionary<string, Subject>> SaveSubjectsAsync(

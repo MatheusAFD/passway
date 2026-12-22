@@ -1,0 +1,124 @@
+{
+  "slug": "exemplo-tecnico-administrativo",
+  "board": "Cebraspe",
+  "organization": "Órgão de exemplo",
+  "position": "Técnico Administrativo",
+  "year": 2027,
+  "sourceUrl": "https://example.com/tecnico-administrativo",
+  "passages": [
+    {
+      "key": "1",
+      "text": "A biblioteca do bairro reabriu em março. Durante a reforma, os moradores montaram uma estante coletiva na praça, e muitos continuaram a usá-la mesmo depois da reabertura."
+    }
+  ],
+  "questions": [
+    {
+      "number": 1,
+      "type": "TrueFalse",
+      "command": "Com base no texto, julgue os itens a seguir.",
+      "statement": "De acordo com o texto, a estante coletiva deixou de ser usada quando a biblioteca reabriu.",
+      "options": [],
+      "answer": "E",
+      "isVoided": false,
+      "passage": "1",
+      "topic": "interpretacao-de-textos",
+      "unusableReason": null
+    },
+    {
+      "number": 2,
+      "type": "TrueFalse",
+      "command": "Com base no texto, julgue os itens a seguir.",
+      "statement": "A vírgula empregada após “reforma” isola uma expressão adverbial deslocada para o início da oração.",
+      "options": [],
+      "answer": "C",
+      "isVoided": false,
+      "passage": "1",
+      "topic": "pontuacao",
+      "unusableReason": null
+    },
+    {
+      "number": 3,
+      "type": "TrueFalse",
+      "command": "Julgue os itens a seguir.",
+      "statement": "Em “Fomos à biblioteca”, o acento indicativo de crase é obrigatório.",
+      "options": [],
+      "answer": "C",
+      "isVoided": false,
+      "passage": null,
+      "topic": "crase",
+      "unusableReason": null
+    },
+    {
+      "number": 4,
+      "type": "TrueFalse",
+      "command": "Julgue os itens a seguir.",
+      "statement": "A negação de “Todos os servidores foram treinados” é “Nenhum servidor foi treinado”.",
+      "options": [],
+      "answer": "E",
+      "isVoided": false,
+      "passage": null,
+      "topic": "logica-proposicional",
+      "unusableReason": null
+    },
+    {
+      "number": 5,
+      "type": "TrueFalse",
+      "command": "Julgue os itens a seguir.",
+      "statement": "Se o prazo de um processo caiu de 20 para 15 dias, a redução foi de 25%.",
+      "options": [],
+      "answer": "C",
+      "isVoided": false,
+      "passage": null,
+      "topic": "porcentagem-e-proporcao",
+      "unusableReason": null
+    },
+    {
+      "number": 6,
+      "type": "TrueFalse",
+      "command": "Julgue os itens a seguir.",
+      "statement": "A autenticação em dois fatores exige, além da senha, uma segunda prova de identidade.",
+      "options": [],
+      "answer": "C",
+      "isVoided": false,
+      "passage": null,
+      "topic": "seguranca-da-informacao",
+      "unusableReason": null
+    },
+    {
+      "number": 7,
+      "type": "TrueFalse",
+      "command": "Julgue os itens a seguir.",
+      "statement": "Durante o dia, uma autoridade pode entrar em uma casa sem consentimento do morador e sem ordem judicial, ainda que não haja flagrante, desastre ou pedido de socorro.",
+      "options": [],
+      "answer": "E",
+      "isVoided": false,
+      "passage": null,
+      "topic": "direitos-fundamentais",
+      "unusableReason": null
+    },
+    {
+      "number": 8,
+      "type": "TrueFalse",
+      "command": "Julgue os itens a seguir.",
+      "statement": "A administração pode revogar um ato administrativo válido por motivo de conveniência e oportunidade.",
+      "options": [],
+      "answer": "C",
+      "isVoided": false,
+      "passage": null,
+      "topic": "atos-administrativos",
+      "unusableReason": null
+    },
+    {
+      "number": 9,
+      "type": "TrueFalse",
+      "command": "Julgue os itens a seguir.",
+      "statement": "Este item foi anulado e serve apenas de exemplo.",
+      "options": [],
+      "answer": null,
+      "isVoided": true,
+      "passage": null,
+      "topic": "editores-e-planilhas",
+      "unusableReason": null
+    }
+  ]
+}

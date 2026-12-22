@@ -7,7 +7,7 @@ using Rumo.Domain.Import;
 namespace Rumo.Integration.Tests;
 
 [TestClass]
-public sealed class ExamNoticeImporterTests(TestContext testContext)
+public sealed class ContentImporterTests(TestContext testContext)
 {
     private static readonly IReadOnlyList<CatalogSubject> Catalog =
         [new("portugues", "Língua Portuguesa", [new("crase", "Crase"), new("sintaxe", "Sintaxe")])];
@@ -30,7 +30,7 @@ public sealed class ExamNoticeImporterTests(TestContext testContext)
             .Include(e => e.Subjects).ThenInclude(s => s.Items).ThenInclude(i => i.Topics)
             .SingleAsync(Token);
         var subject = Assert.ContainsSingle(examNotice.Subjects);
-        Assert.AreEqual(new ImportSummary(1, 2), summary);
+        Assert.AreEqual(new ImportSummary(1, 2, 0), summary);
         CollectionAssert.AreEqual(
             new[] { "1:crase", "2:sintaxe" },
             subject.Items.OrderBy(i => i.Position).Select(i => $"{i.Position}:{i.Topics.Single().Slug}").ToArray());
@@ -53,9 +53,10 @@ public sealed class ExamNoticeImporterTests(TestContext testContext)
         await ImportAsync(ExamNotice("tj", "crase"));
 
         await using var db = CreateContext();
-        await new ExamNoticeImporter(db).ImportAsync(
+        await new ContentImporter(db).ImportAsync(
             [new("portugues", "Português", [new("crase", "Uso da crase")])],
             [ExamNotice("tj", "crase") with { Name = "TJ retificado", ExamDate = new DateOnly(2027, 6, 14) }],
+            [],
             Token);
 
         await using var check = CreateContext();
@@ -135,7 +136,7 @@ public sealed class ExamNoticeImporterTests(TestContext testContext)
     private async Task<ImportSummary> ImportAsync(params ExamNoticeFile[] examNotices)
     {
         await using var db = CreateContext();
-        return await new ExamNoticeImporter(db).ImportAsync(Catalog, examNotices, Token);
+        return await new ContentImporter(db).ImportAsync(Catalog, examNotices, [], Token);
     }
 
     private async Task<(int, int, int, int, int)> CountRowsAsync()

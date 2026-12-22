@@ -35,6 +35,6 @@ internal static class SampleData
     public static async Task LoadAsync(ApiFactory api, CancellationToken cancellationToken)
     {
         await using var db = api.CreateContext();
-        await new ExamNoticeImporter(db).ImportAsync(Catalog, [Court, Agency], cancellationToken);
+        await new ContentImporter(db).ImportAsync(Catalog, [Court, Agency], [], cancellationToken);
     }
 }

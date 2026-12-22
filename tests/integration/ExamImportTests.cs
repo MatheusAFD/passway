@@ -1,0 +1,184 @@
+using Microsoft.EntityFrameworkCore;
+using Rumo.Data;
+using Rumo.Data.Entities;
+using Rumo.Data.Import;
+using Rumo.Domain.Exams;
+using Rumo.Domain.Import;
+
+namespace Rumo.Integration.Tests;
+
+[TestClass]
+public sealed class ExamImportTests(TestContext testContext)
+{
+    private static readonly IReadOnlyList<CatalogSubject> Catalog =
+        [new("portugues", "Língua Portuguesa", [new("crase", "Crase"), new("sintaxe", "Sintaxe")])];
+
+    private static readonly ExamNoticeFile Notice = new("tj", "TJ", "Tribunal", "FGV", 2027, null,
+        [new("portugues", "Português", 1m, 10, [new("Crase", ["crase"])])]);
+
+    private static readonly QuestionFile First =
+        new(1, QuestionType.TrueFalse, "Julgue.", "Primeira.", [], "C", false, "1", "crase", null);
+
+    private static readonly QuestionFile Second =
+        new(2, QuestionType.MultipleChoice, null, "Segunda.", [new("A", "Um"), new("B", "Dois")], "B", false, null, "sintaxe", null);
+
+    private string _connectionString = string.Empty;
+
+    private CancellationToken Token => testContext.CancellationToken;
+
+    [TestInitialize]
+    public async Task CreateDatabaseAsync() =>
+        _connectionString = await PostgresServer.CreateDatabaseAsync(Token);
+
+    [TestMethod]
+    public async Task ImportAsync_NewExam_ReturnsSummaryAndStoresTree()
+    {
+        var summary = await ImportAsync(Exam(First, Second));
+
+        Assert.AreEqual(new ImportSummary(1, 2, 2), summary);
+        var questions = await GetQuestionsAsync();
+        Assert.AreEqual("Órgão", questions[0].Exam.Organization);
+        Assert.AreEqual("Texto de apoio.", questions[0].Passage?.Text);
+        Assert.AreEqual("crase", questions[0].Topic.Slug);
+        Assert.AreEqual("C", questions[0].CorrectChoice);
+        Assert.IsNull(questions[1].Passage);
+        CollectionAssert.AreEqual(
+            new[] { "A:Um", "B:Dois" },
+            questions[1].Options.OrderBy(o => o.Letter).Select(o => $"{o.Letter}:{o.Text}").ToArray());
+    }
+
+    [TestMethod]
+    public async Task ImportAsync_RunTwice_KeepsSameQuestions()
+    {
+        await ImportAsync(Exam(First, Second));
+        var before = await GetQuestionsAsync();
+
+        await ImportAsync(Exam(First, Second));
+
+        var after = await GetQuestionsAsync();
+        CollectionAssert.AreEqual(before.Select(q => q.Id).ToArray(), after.Select(q => q.Id).ToArray());
+        await using var db = CreateContext();
+        Assert.AreEqual(1, await db.Exams.CountAsync(Token));
+        Assert.AreEqual(1, await db.Set<Passage>().CountAsync(Token));
+        Assert.AreEqual(2, await db.Set<QuestionOption>().CountAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task ImportAsync_CorrectedFile_UpdatesQuestionAndKeepsAnswers()
+    {
+        await ImportAsync(Exam(First, Second));
+        await AnswerAsync(1);
+
+        await ImportAsync(
+            Exam(
+                First with { Answer = "E", Topic = "sintaxe", Passage = null },
+                Second with { Options = [new("A", "Um"), new("C", "Três")], Answer = "C" }) with
+            {
+                Position = "Analista",
+                Passages = [],
+            });
+
+        var questions = await GetQuestionsAsync();
+        Assert.AreEqual("Analista", questions[0].Exam.Position);
+        Assert.AreEqual("E", questions[0].CorrectChoice);
+        Assert.AreEqual("sintaxe", questions[0].Topic.Slug);
+        Assert.IsNull(questions[0].Passage);
+        Assert.HasCount(1, questions[0].Answers);
+        CollectionAssert.AreEquivalent(new[] { "A", "C" }, questions[1].Options.Select(o => o.Letter).ToArray());
+        await using var db = CreateContext();
+        Assert.AreEqual(0, await db.Set<Passage>().CountAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task ImportAsync_QuestionRemovedWithoutAnswers_DeletesIt()
+    {
+        await ImportAsync(Exam(First, Second));
+
+        await ImportAsync(Exam(First));
+
+        Assert.AreEqual(1, Assert.ContainsSingle(await GetQuestionsAsync()).Number);
+    }
+
+    [TestMethod]
+    public async Task ImportAsync_QuestionRemovedWithAnswers_RejectsImport()
+    {
+        await ImportAsync(Exam(First, Second));
+        await AnswerAsync(2);
+
+        var exception = await Assert.ThrowsExactlyAsync<ImportValidationException>(
+            () => ImportAsync(Exam(First with { Statement = "Mudou." })));
+
+        Assert.AreEqual(
+            "prova: questão 2 já foi respondida e não pode sair do arquivo",
+            Assert.ContainsSingle(exception.Errors));
+        var questions = await GetQuestionsAsync();
+        Assert.HasCount(2, questions);
+        Assert.AreEqual("Primeira.", questions[0].Statement);
+    }
+
+    [TestMethod]
+    public async Task ImportAsync_InvalidQuestion_WritesNothing()
+    {
+        await Assert.ThrowsExactlyAsync<ImportValidationException>(
+            () => ImportAsync(Exam(First with { Topic = "craze" })));
+
+        await using var db = CreateContext();
+        Assert.AreEqual(0, await db.ExamNotices.CountAsync(Token));
+        Assert.AreEqual(0, await db.Exams.CountAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task ImportAsync_RepeatedSlug_RejectsImport()
+    {
+        var exception = await Assert.ThrowsExactlyAsync<ImportValidationException>(
+            () => ImportAsync(Exam(First), Exam(First)));
+
+        Assert.AreEqual("prova: aparece em mais de um arquivo", Assert.ContainsSingle(exception.Errors));
+    }
+
+    private static ExamFile Exam(params QuestionFile[] questions) => new(
+        "prova",
+        "Cebraspe",
+        "Órgão",
+        "Técnico",
+        2027,
+        "https://example.com/prova.pdf",
+        [new("1", "Texto de apoio.")],
+        questions);
+
+    private AppDbContext CreateContext() => PostgresServer.CreateContext(_connectionString);
+
+    private async Task<ImportSummary> ImportAsync(params ExamFile[] exams)
+    {
+        await using var db = CreateContext();
+        return await new ContentImporter(db).ImportAsync(Catalog, [Notice], exams, Token);
+    }
+
+    private async Task<List<Question>> GetQuestionsAsync()
+    {
+        await using var db = CreateContext();
+        return await db.Questions
+            .Include(q => q.Exam)
+            .Include(q => q.Passage)
+            .Include(q => q.Topic)
+            .Include(q => q.Options)
+            .Include(q => q.Answers)
+            .OrderBy(q => q.Number)
+            .ToListAsync(Token);
+    }
+
+    private async Task AnswerAsync(int number)
+    {
+        await using var db = CreateContext();
+        var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
+        db.Users.Add(user);
+        db.Answers.Add(new Answer
+        {
+            UserId = user.Id,
+            QuestionId = (await db.Questions.SingleAsync(q => q.Number == number, Token)).Id,
+            Choice = "C",
+            AnsweredAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync(Token);
+    }
+}

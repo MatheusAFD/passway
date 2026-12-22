@@ -1,0 +1,209 @@
+{
+  "slug": "exemplo-analista-judiciario",
+  "board": "FGV",
+  "organization": "Tribunal de exemplo",
+  "position": "Analista Judiciário",
+  "year": 2027,
+  "sourceUrl": "https://example.com/analista-judiciario",
+  "passages": [],
+  "questions": [
+    {
+      "number": 1,
+      "type": "MultipleChoice",
+      "command": null,
+      "statement": "Assinale a frase em que a crase foi usada corretamente.",
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ele começou à estudar."
+        },
+        {
+          "letter": "B",
+          "text": "Fui à biblioteca ontem."
+        },
+        {
+          "letter": "C",
+          "text": "Escrevi à ele uma carta."
+        },
+        {
+          "letter": "D",
+          "text": "Compramos à prazo."
+        },
+        {
+          "letter": "E",
+          "text": "Andamos à pé."
+        }
+      ],
+      "answer": "B",
+      "isVoided": false,
+      "passage": null,
+      "topic": "crase",
+      "unusableReason": null
+    },
+    {
+      "number": 2,
+      "type": "MultipleChoice",
+      "command": null,
+      "statement": "Assinale a frase com a concordância verbal correta.",
+      "options": [
+        {
+          "letter": "A",
+          "text": "Fazem dois anos que estudo."
+        },
+        {
+          "letter": "B",
+          "text": "Houveram muitos inscritos."
+        },
+        {
+          "letter": "C",
+          "text": "Faz dois anos que estudo."
+        },
+        {
+          "letter": "D",
+          "text": "Existe muitas dúvidas."
+        },
+        {
+          "letter": "E",
+          "text": "Faltou três candidatos."
+        }
+      ],
+      "answer": "C",
+      "isVoided": false,
+      "passage": null,
+      "topic": "concordancia",
+      "unusableReason": null
+    },
+    {
+      "number": 3,
+      "type": "MultipleChoice",
+      "command": null,
+      "statement": "Um dado comum é lançado uma vez. A probabilidade de sair um número maior que 4 é",
+      "options": [
+        {
+          "letter": "A",
+          "text": "1/6."
+        },
+        {
+          "letter": "B",
+          "text": "1/3."
+        },
+        {
+          "letter": "C",
+          "text": "1/2."
+        },
+        {
+          "letter": "D",
+          "text": "2/3."
+        },
+        {
+          "letter": "E",
+          "text": "5/6."
+        }
+      ],
+      "answer": "B",
+      "isVoided": false,
+      "passage": null,
+      "topic": "probabilidade",
+      "unusableReason": null
+    },
+    {
+      "number": 4,
+      "type": "MultipleChoice",
+      "command": null,
+      "statement": "Em um grupo de 30 pessoas, 18 estudam de manhã, 15 estudam à noite e 8 estudam nos dois horários. O número de pessoas que não estudam em nenhum dos dois horários é",
+      "options": [
+        {
+          "letter": "A",
+          "text": "3."
+        },
+        {
+          "letter": "B",
+          "text": "4."
+        },
+        {
+          "letter": "C",
+          "text": "5."
+        },
+        {
+          "letter": "D",
+          "text": "7."
+        },
+        {
+          "letter": "E",
+          "text": "8."
+        }
+      ],
+      "answer": "C",
+      "isVoided": false,
+      "passage": null,
+      "topic": "conjuntos",
+      "unusableReason": null
+    },
+    {
+      "number": 5,
+      "type": "MultipleChoice",
+      "command": null,
+      "statement": "Compete ao Supremo Tribunal Federal, precipuamente, a guarda",
+      "options": [
+        {
+          "letter": "A",
+          "text": "do Código Civil."
+        },
+        {
+          "letter": "B",
+          "text": "dos tratados comerciais."
+        },
+        {
+          "letter": "C",
+          "text": "das leis municipais."
+        },
+        {
+          "letter": "D",
+          "text": "da Constituição."
+        },
+        {
+          "letter": "E",
+          "text": "dos regimentos dos tribunais."
+        }
+      ],
+      "answer": "D",
+      "isVoided": false,
+      "passage": null,
+      "topic": "poder-judiciario",
+      "unusableReason": null
+    },
+    {
+      "number": 6,
+      "type": "MultipleChoice",
+      "command": null,
+      "statement": "É modalidade de licitação prevista na Lei n.º 14.133/2021:",
+      "options": [
+        {
+          "letter": "A",
+          "text": "convite."
+        },
+        {
+          "letter": "B",
+          "text": "tomada de preços."
+        },
+        {
+          "letter": "C",
+          "text": "diálogo competitivo."
+        },
+        {
+          "letter": "D",
+          "text": "dispensa."
+        },
+        {
+          "letter": "E",
+          "text": "credenciamento."
+        }
+      ],
+      "answer": "C",
+      "isVoided": false,
+      "passage": null,
+      "topic": "licitacoes-e-contratos",
+      "unusableReason": null
+    }
+  ]
+}
