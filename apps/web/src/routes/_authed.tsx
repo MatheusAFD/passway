@@ -1,3 +1,4 @@
+import { AssistantSheet } from '@/modules/assistant/components/assistant-sheet'
 import { useAuthActions } from '@/modules/auth/hooks/use-auth-actions'
 import { resolveSession } from '@/modules/auth/utils/resolve-session'
 import { getSessionHeaders } from '@/modules/auth/utils/session-headers'
@@ -31,6 +32,7 @@ function AuthedLayout() {
             </span>
           )}
           <span className="truncate text-sm text-muted-foreground">{session.email}</span>
+          <AssistantSheet />
           <Button variant="ghost" size="sm" onClick={async () => setError(await signOut())}>
             Sair
           </Button>

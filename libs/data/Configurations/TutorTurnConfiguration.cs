@@ -9,6 +9,7 @@ internal sealed class TutorTurnConfiguration : IEntityTypeConfiguration<TutorTur
     public void Configure(EntityTypeBuilder<TutorTurn> builder)
     {
         builder.Property(turn => turn.Id).ValueGeneratedNever();
+        builder.PrimitiveCollection(turn => turn.Sources).ElementType().HasConversion<string>();
         builder.HasIndex(turn => new { turn.UserId, turn.AskedAt });
         builder.HasIndex(turn => new { turn.UserId, turn.QuestionId, turn.AskedAt });
         builder.HasOne<User>()

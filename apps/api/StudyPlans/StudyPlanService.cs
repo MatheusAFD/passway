@@ -155,6 +155,27 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         return true;
     }
 
+    public async Task<IReadOnlyList<StudySessionResponse>> GetPlannedSessionsAsync(
+        Guid userId,
+        Guid examNoticeId,
+        CancellationToken cancellationToken)
+    {
+        var startsOn = GetMonday(clock.GetSaoPauloToday());
+        var weekId = await db.StudyWeeks
+            .Where(week => week.UserId == userId
+                && week.StartsOn == startsOn
+                && week.ExamNoticeId == examNoticeId)
+            .Select(week => (Guid?)week.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (weekId is null)
+        {
+            return [];
+        }
+
+        var totals = await GetTopicTotalsAsync(db, examNoticeId, userId, cancellationToken);
+        return await GetSessionsAsync(weekId.Value, totals, cancellationToken);
+    }
+
     private async Task<List<NoticeTopic>> GetTopicsAsync(Guid examNoticeId, CancellationToken cancellationToken)
     {
         var subjects = await db.ExamNotices

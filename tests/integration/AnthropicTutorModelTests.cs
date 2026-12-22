@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Passway.Api.Tutor;
+using Passway.Data.Entities;
 
 namespace Passway.Integration.Tests;
 
@@ -86,7 +88,7 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
         [
             new TutorModelText("O item "),
             new TutorModelText("troca a regra."),
-            new TutorModelUsage("claude-sonnet-5-6", InputTokens: 900, OutputTokens: 120),
+            new TutorModelUsage("claude-sonnet-5-6", InputTokens: 900, CachedInputTokens: 0, OutputTokens: 120),
         ];
         CollectionAssert.AreEqual(expected, events);
     }
@@ -124,8 +126,10 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
     {
         using var handler = new RecordingHandler(
             status,
-            """{"type":"error","error":{"type":"api_error","message":"Falhou"}}""",
-            "application/json");
+            """{"type":"error","error":{"type":"api_error","message":"Falhou"}}""")
+        {
+            MediaType = "application/json",
+        };
 
         await Assert.ThrowsAsync<Exception>(() => ReplyAsync(handler));
 
@@ -157,6 +161,226 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => ReplyAsync(handler, cancellationToken: cancellation.Token));
     }
+
+    [TestMethod]
+    public async Task Reply_WithoutTools_SendsNoToolsAndNoCacheMark()
+    {
+        using var handler = new RecordingHandler(HttpStatusCode.OK, CreateStream("end_turn"));
+
+        await ReplyAsync(handler);
+
+        using var body = JsonDocument.Parse(handler.Body!);
+        foreach (var name in new[] { "tools", "tool_choice", "cache_control" })
+        {
+            Assert.IsFalse(body.RootElement.TryGetProperty(name, out _), name);
+        }
+    }
+
+    [TestMethod]
+    public async Task Reply_AsksForATool_RunsItAndSendsTheResultBack()
+    {
+        var inputs = new List<string?>();
+        using var handler = new RecordingHandler(
+            HttpStatusCode.OK,
+            CreateToolStream(ToolUse("toolu_1", "get_progress", """{"topic":"crase"}""")),
+            CreateStream("end_turn"));
+
+        var events = await ReplyAsync(handler, CreatePromptWithTools(inputs));
+
+        CollectionAssert.AreEqual(new[] { "crase" }, inputs);
+        TutorModelEvent[] expected =
+        [
+            new TutorModelUsage("claude-sonnet-5-6", InputTokens: 150, CachedInputTokens: 2000, OutputTokens: 30),
+            new TutorModelSource(TutorSource.Progress),
+            new TutorModelText("O item "),
+            new TutorModelText("troca a regra."),
+            new TutorModelUsage("claude-sonnet-5-6", InputTokens: 1050, CachedInputTokens: 2000, OutputTokens: 150),
+        ];
+        CollectionAssert.AreEqual(expected, events);
+        var messages = ReadMessages(handler.Bodies[1]);
+        Assert.HasCount(3, messages);
+        var echo = messages[1].GetProperty("content");
+        Assert.AreEqual("assistant", messages[1].GetProperty("role").GetString());
+        Assert.AreEqual("thinking", echo[0].GetProperty("type").GetString());
+        Assert.AreEqual("abc", echo[0].GetProperty("signature").GetString());
+        Assert.AreEqual("toolu_1", echo[1].GetProperty("id").GetString());
+        Assert.AreEqual("crase", echo[1].GetProperty("input").GetProperty("topic").GetString());
+        var result = messages[2].GetProperty("content")[0];
+        Assert.AreEqual("tool_result", result.GetProperty("type").GetString());
+        Assert.AreEqual("toolu_1", result.GetProperty("tool_use_id").GetString());
+        Assert.AreEqual("resultado de get_progress", result.GetProperty("content").GetString());
+        Assert.IsFalse(result.GetProperty("is_error").GetBoolean());
+    }
+
+    [TestMethod]
+    public async Task Reply_WithTools_DescribesThemAndMarksTheCache()
+    {
+        using var handler = new RecordingHandler(HttpStatusCode.OK, CreateStream("end_turn"));
+
+        await ReplyAsync(handler, CreatePromptWithTools([]));
+
+        using var body = JsonDocument.Parse(handler.Body!);
+        var root = body.RootElement;
+        var tool = root.GetProperty("tools")[0];
+        Assert.AreEqual("get_progress", tool.GetProperty("name").GetString());
+        Assert.AreEqual("Acertos", tool.GetProperty("description").GetString());
+        var schema = tool.GetProperty("input_schema");
+        Assert.AreEqual("object", schema.GetProperty("type").GetString());
+        Assert.AreEqual("string", schema.GetProperty("properties").GetProperty("topic").GetProperty("type").GetString());
+        Assert.AreEqual("auto", root.GetProperty("tool_choice").GetProperty("type").GetString());
+        Assert.AreEqual("Instruções", root.GetProperty("system")[0].GetProperty("text").GetString());
+        Assert.AreEqual(
+            "ephemeral",
+            root.GetProperty("system")[0].GetProperty("cache_control").GetProperty("type").GetString());
+        Assert.AreEqual("ephemeral", root.GetProperty("cache_control").GetProperty("type").GetString());
+        Assert.AreEqual("Segunda pergunta", ReadMessages(handler.Body!)[0].GetProperty("content").GetString());
+    }
+
+    [TestMethod]
+    public async Task Reply_AsksForTwoToolsAndOneIsUnknown_AnswersBothInOneMessage()
+    {
+        using var handler = new RecordingHandler(
+            HttpStatusCode.OK,
+            CreateToolStream(ToolUse("toolu_1", "delete_all", "{}"), ToolUse("toolu_2", "get_mock_exams", "{}")),
+            CreateStream("end_turn"));
+
+        var events = await ReplyAsync(handler, CreatePromptWithTools([]));
+
+        var results = ReadMessages(handler.Bodies[1])[2].GetProperty("content");
+        Assert.AreEqual(2, results.GetArrayLength());
+        Assert.IsTrue(results[0].GetProperty("is_error").GetBoolean());
+        Assert.AreEqual("toolu_2", results[1].GetProperty("tool_use_id").GetString());
+        Assert.AreEqual("resultado de get_mock_exams", results[1].GetProperty("content").GetString());
+        Assert.AreEqual(
+            new TutorModelSource(TutorSource.MockExams),
+            Assert.ContainsSingle(events.OfType<TutorModelSource>()));
+    }
+
+    [TestMethod]
+    public async Task Reply_NeverStopsAskingForTools_IsStoppedAfterFourCalls()
+    {
+        using var handler = new RecordingHandler(
+            HttpStatusCode.OK,
+            CreateToolStream(ToolUse("toolu_1", "get_progress", "{}")));
+
+        var exception = await Assert.ThrowsExactlyAsync<TutorModelException>(
+            () => ReplyAsync(handler, CreatePromptWithTools([])));
+
+        Assert.AreEqual(TutorFailure.Interrupted, exception.Failure);
+        CollectionAssert.AreEqual(
+            new[] { "auto", "auto", "auto", "none" },
+            handler.Bodies.Select(ReadToolChoice).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Reply_ModelSwitchedInTheMiddle_SendsBackOnlyTheTextFromBefore()
+    {
+        using var handler = new RecordingHandler(
+            HttpStatusCode.OK,
+            CreateToolStream(
+                """{"type":"text","text":"Vou ver."}""",
+                ToolUse("toolu_old", "get_progress", "{}"),
+                """{"type":"fallback","from":{"model":"claude-sonnet-5-6"},"to":{"model":"claude-sonnet-5"}}""",
+                ToolUse("toolu_new", "get_mock_exams", "{}")),
+            CreateStream("end_turn"));
+
+        await ReplyAsync(handler, CreatePromptWithTools([]));
+
+        var messages = ReadMessages(handler.Bodies[1]);
+        CollectionAssert.AreEqual(
+            new[] { "text", "fallback", "tool_use" },
+            messages[1].GetProperty("content").EnumerateArray()
+                .Select(block => block.GetProperty("type").GetString())
+                .ToArray());
+        var result = Assert.ContainsSingle(messages[2].GetProperty("content").EnumerateArray());
+        Assert.AreEqual("toolu_new", result.GetProperty("tool_use_id").GetString());
+    }
+
+    [TestMethod]
+    public async Task Reply_TextBeforeAndAfterATool_IsSeparated()
+    {
+        const string Block = """
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Vou ver."}}
+
+
+            """;
+        var stream = CreateToolStream("""{"type":"text","text":""}""", ToolUse("toolu_1", "get_progress", "{}"));
+        var end = stream.IndexOf("event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1 }", StringComparison.Ordinal);
+        using var handler = new RecordingHandler(
+            HttpStatusCode.OK,
+            stream.Insert(end, Block),
+            CreateStream("end_turn"));
+
+        var events = await ReplyAsync(handler, CreatePromptWithTools([]));
+
+        Assert.AreEqual(
+            "Vou ver.\n\nO item troca a regra.",
+            string.Concat(events.OfType<TutorModelText>().Select(text => text.Text)));
+    }
+
+    private static TutorPrompt CreatePromptWithTools(List<string?> inputs)
+    {
+        return Prompt with
+        {
+            QuestionContext = null,
+            History = [],
+            Tools = [Create("get_progress", TutorSource.Progress), Create("get_mock_exams", TutorSource.MockExams)],
+        };
+
+        TutorTool Create(string name, TutorSource source) => new(
+            name,
+            "Acertos",
+            source,
+            [new("topic", "string", "Assunto")],
+            (input, _) =>
+            {
+                inputs.Add(input.GetString("topic"));
+                return Task.FromResult($"resultado de {name}");
+            });
+    }
+
+    private static string ToolUse(string id, string name, string input) =>
+        $$"""{"type":"tool_use","id":"{{id}}","name":"{{name}}","input":{{input}},"caller":{"type":"direct"} }""";
+
+    private static string CreateToolStream(params string[] blocks)
+    {
+        string[] allBlocks = ["""{"type":"thinking","thinking":"","signature":"abc"}""", .. blocks];
+        var stream = new StringBuilder("""
+            event: message_start
+            data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":100,"cache_creation_input_tokens":50,"cache_read_input_tokens":2000,"output_tokens":1}}}
+
+
+            """);
+        foreach (var (index, block) in allBlocks.Index())
+        {
+            stream.Append(CultureInfo.InvariantCulture, $$"""
+                event: content_block_start
+                data: {"type":"content_block_start","index":{{index}},"content_block":{{block}} }
+
+                event: content_block_stop
+                data: {"type":"content_block_stop","index":{{index}} }
+
+
+                """);
+        }
+
+        return stream.Append("""
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"output_tokens":30}}
+
+            event: message_stop
+            data: {"type":"message_stop"}
+
+
+            """).ToString();
+    }
+
+    private static List<JsonElement> ReadMessages(string body) =>
+        [.. JsonDocument.Parse(body).RootElement.GetProperty("messages").EnumerateArray()];
+
+    private static string? ReadToolChoice(string body) =>
+        JsonDocument.Parse(body).RootElement.GetProperty("tool_choice").GetProperty("type").GetString();
 
     private static string CreateStream(string stopReason) => """
         event: message_start
@@ -229,12 +453,15 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
         return events;
     }
 
-    private sealed class RecordingHandler(HttpStatusCode status, string body, string mediaType = "text/event-stream")
-        : HttpMessageHandler
+    private sealed class RecordingHandler(HttpStatusCode status, params string[] replies) : HttpMessageHandler
     {
+        public string MediaType { get; init; } = "text/event-stream";
+
+        public List<string> Bodies { get; } = [];
+
         public HttpRequestMessage? Request { get; private set; }
 
-        public string? Body { get; private set; }
+        public string? Body => Bodies.LastOrDefault();
 
         public int Requests { get; private set; }
 
@@ -246,10 +473,16 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
         {
             Requests++;
             Request = request;
-            Body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
             OnRequest?.Invoke();
             cancellationToken.ThrowIfCancellationRequested();
-            return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, mediaType) };
+            return new HttpResponseMessage(status)
+            {
+                Content = new StringContent(
+                    replies[Math.Min(Requests, replies.Length) - 1],
+                    Encoding.UTF8,
+                    MediaType),
+            };
         }
     }
 }

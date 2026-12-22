@@ -46,17 +46,7 @@ internal static class TutorEndpoints
         {
             null => TypedResults.ServerSentEvents(reply!),
             TutorError.QuestionNotFound => TypedResults.NotFound(),
-            TutorError.ExamNoticeRequired => Problem("Escolha um edital antes de tirar dúvidas."),
-            TutorError.AnswerRequired => Problem("Responda à questão antes de tirar dúvidas."),
-            TutorError.MinuteLimit => Problem(
-                "Muitas perguntas seguidas. Espere um minuto e tente de novo.",
-                StatusCodes.Status429TooManyRequests),
-            _ => Problem(
-                $"Você chegou ao limite de {options.Value.TurnsPerDay} perguntas em 24 horas. Volte mais tarde.",
-                StatusCodes.Status429TooManyRequests),
+            _ => TutorProblems.Describe(error.Value, options.Value),
         };
     }
-
-    private static ProblemHttpResult Problem(string detail, int statusCode = StatusCodes.Status409Conflict) =>
-        TypedResults.Problem(detail, statusCode: statusCode);
 }

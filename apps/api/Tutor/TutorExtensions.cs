@@ -21,6 +21,7 @@ internal static class TutorExtensions
                 options => options.TurnsPerDay > 0,
                 "Tutor:TurnsPerDay must be greater than zero.")
             .ValidateOnStart();
+        services.AddScoped<TutorTurnRunner>();
         services.AddScoped<TutorService>();
 
         if (section.GetValue(nameof(TutorOptions.Provider), TutorProvider.Anthropic) == TutorProvider.Sample)

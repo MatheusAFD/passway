@@ -1,4 +1,5 @@
 import '@/services/api-client'
+import { askAssistant, askTutor } from '@repo/api-types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { streamTutorReply } from './stream-tutor-reply'
 
@@ -21,7 +22,13 @@ function streamOf(body: BodyInit) {
 }
 
 function ask(onText = (_text: string) => {}, signal = new AbortController().signal) {
-  return streamTutorReply({ questionId, message: 'Por que errei?', signal, onText })
+  return streamTutorReply({
+    ask: (options) => askTutor({ ...options, path: { id: questionId } }),
+    message: 'Por que errei?',
+    signal,
+    onText,
+    onSource: () => {},
+  })
 }
 
 describe('streamTutorReply', () => {
@@ -51,7 +58,7 @@ describe('streamTutorReply', () => {
     expect(pieces).toEqual(['O item ', 'troca a regra. '])
     expect(outcome).toEqual({
       status: 'done',
-      turn: { id: turnId, message: 'Por que errei?', reply: 'O item troca a regra.' },
+      turn: { id: turnId, message: 'Por que errei?', reply: 'O item troca a regra.', sources: [] },
     })
     const request = fetchMock.mock.calls[0]?.[0]
     expect(request).toMatchObject({
@@ -60,6 +67,40 @@ describe('streamTutorReply', () => {
       credentials: 'include',
     })
     await expect(request?.json()).resolves.toEqual({ message: 'Por que errei?' })
+  })
+
+  it('tells which data was read before the reply', async () => {
+    const fetchMock = respondWith(() =>
+      streamOf(
+        toEvents(
+          { type: 'source', source: 'StudyWeek' },
+          { type: 'source', source: 'Progress' },
+          { type: 'delta', text: 'Hoje tem crase.' },
+          { type: 'done', turnId },
+        ),
+      ),
+    )
+    const sources: string[] = []
+
+    const outcome = await streamTutorReply({
+      ask: askAssistant,
+      message: 'O que estudo hoje?',
+      signal: new AbortController().signal,
+      onText: () => {},
+      onSource: (source) => sources.push(source),
+    })
+
+    expect(sources).toEqual(['StudyWeek', 'Progress'])
+    expect(outcome).toEqual({
+      status: 'done',
+      turn: {
+        id: turnId,
+        message: 'O que estudo hoje?',
+        reply: 'Hoje tem crase.',
+        sources: ['StudyWeek', 'Progress'],
+      },
+    })
+    expect(fetchMock.mock.calls[0]?.[0].url).toBe('http://localhost:4000/api/assistant/turns')
   })
 
   it('says why the tutor gave up', async () => {

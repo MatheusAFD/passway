@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.ServerSentEvents;
@@ -83,6 +82,7 @@ public sealed class TutorTests(TestContext testContext)
         var turn = await db.TutorTurns.SingleAsync(Token);
         Assert.AreEqual("fake-model", turn.Model);
         Assert.AreEqual(900, turn.InputTokens);
+        Assert.AreEqual(700, turn.CachedInputTokens);
         Assert.AreEqual(120, turn.OutputTokens);
     }
 
@@ -107,7 +107,7 @@ public sealed class TutorTests(TestContext testContext)
         ];
         foreach (var text in expected)
         {
-            Assert.Contains(text, prompt.QuestionContext);
+            Assert.Contains(text, prompt.QuestionContext!);
         }
     }
 
@@ -116,7 +116,7 @@ public sealed class TutorTests(TestContext testContext)
     {
         await AskAsync(await AnswerAsync("Múltipla escolha", "A"));
 
-        var context = Assert.ContainsSingle(_api.Tutor.Prompts).QuestionContext;
+        var context = Assert.ContainsSingle(_api.Tutor.Prompts).QuestionContext!;
         Assert.Contains("A) Primeira", context);
         Assert.Contains("B) Segunda", context);
         Assert.Contains("<gabarito_oficial>B</gabarito_oficial>", context);
@@ -133,7 +133,7 @@ public sealed class TutorTests(TestContext testContext)
 
         Assert.Contains(
             "<resposta_da_pessoa>B</resposta_da_pessoa>",
-            Assert.ContainsSingle(_api.Tutor.Prompts).QuestionContext);
+            Assert.ContainsSingle(_api.Tutor.Prompts).QuestionContext!);
     }
 
     [TestMethod]
@@ -537,29 +537,4 @@ public sealed class TutorTests(TestContext testContext)
     private sealed record Event(string Type, string? Text = null, Guid? TurnId = null, string? Message = null);
 
     private sealed record Turn(Guid Id, string Message, string Reply);
-
-    private sealed class RecordingLoggerProvider : ILoggerProvider, ILogger
-    {
-        private readonly ConcurrentQueue<string> _lines = new();
-
-        public IReadOnlyCollection<string> Lines => _lines;
-
-        public ILogger CreateLogger(string categoryName) => this;
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter) => _lines.Enqueue($"{formatter(state, exception)} {exception}");
-
-        public void Dispose()
-        {
-        }
-    }
 }

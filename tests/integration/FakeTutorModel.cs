@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Passway.Api.Tutor;
 
 namespace Passway.Integration.Tests;
@@ -8,11 +9,17 @@ public sealed class FakeTutorModel : ITutorModel
 {
     private readonly ConcurrentQueue<TutorPrompt> _prompts = new();
 
+    private readonly ConcurrentQueue<string> _toolResults = new();
+
     private readonly TaskCompletionSource _cancelled = new();
 
     public IReadOnlyCollection<TutorPrompt> Prompts => _prompts;
 
     public IReadOnlyList<string> Pieces { get; set; } = ["O item troca ", "a regra pela exceção."];
+
+    public IReadOnlyList<ToolCall> ToolCalls { get; set; } = [];
+
+    public IReadOnlyList<string> ToolResults => [.. _toolResults];
 
     public Exception? Failure { get; set; }
 
@@ -26,6 +33,16 @@ public sealed class FakeTutorModel : ITutorModel
     {
         await using var registration = cancellationToken.Register(() => _cancelled.TrySetResult());
         _prompts.Enqueue(prompt);
+        foreach (var (name, input) in ToolCalls)
+        {
+            var tool = prompt.Tools.Single(tool => tool.Name == name);
+            yield return new TutorModelSource(tool.Source);
+            var values = JsonSerializer.SerializeToElement(input ?? new { })
+                .EnumerateObject()
+                .ToDictionary(property => property.Name, property => property.Value);
+            _toolResults.Enqueue(await tool.RunAsync(new TutorToolInput(values), cancellationToken));
+        }
+
         foreach (var piece in Pieces)
         {
             yield return new TutorModelText(piece);
@@ -36,10 +53,12 @@ public sealed class FakeTutorModel : ITutorModel
             await Task.Delay(Timeout.Infinite, cancellationToken);
         }
 
-        yield return new TutorModelUsage("fake-model", InputTokens: 900, OutputTokens: 120);
+        yield return new TutorModelUsage("fake-model", InputTokens: 900, CachedInputTokens: 700, OutputTokens: 120);
         if (Failure is not null)
         {
             throw Failure;
         }
     }
+
+    public sealed record ToolCall(string Name, object? Input = null);
 }

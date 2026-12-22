@@ -67,6 +67,29 @@ public sealed class SchemaTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task TutorTurn_WithoutQuestion_KeepsItsSourcesByName()
+    {
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
+        var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
+        db.Users.Add(user);
+        db.TutorTurns.Add(new TutorTurn
+        {
+            UserId = user.Id,
+            Message = "Onde estou pior?",
+            AskedAt = DateTimeOffset.UtcNow,
+            Sources = [TutorSource.Progress, TutorSource.MockExams],
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        var names = await db.Database
+            .SqlQuery<string>($"""SELECT unnest("Sources") AS "Value" FROM "TutorTurns" """)
+            .ToListAsync(cancellationToken);
+
+        CollectionAssert.AreEqual(new[] { "Progress", "MockExams" }, names);
+    }
+
+    [TestMethod]
     public async Task MockExam_SecondOneOpenForTheSamePerson_IsRejectedByDatabase()
     {
         var cancellationToken = testContext.CancellationToken;
