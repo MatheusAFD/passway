@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Rumo.Api.Auth;
 using Rumo.Api.Email;
+using Rumo.Api.ExamNotices;
+using Rumo.Api.StudyGoals;
 using Rumo.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,5 +43,7 @@ app.UseAuthorization();
 
 app.MapGet("/health", () => TypedResults.Ok()).ExcludeFromDescription();
 app.MapAuth();
+app.MapExamNotices();
+app.MapStudyGoal();
 
 app.Run();

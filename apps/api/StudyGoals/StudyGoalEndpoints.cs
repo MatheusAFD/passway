@@ -1,0 +1,80 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Rumo.Api.Auth;
+using Rumo.Data;
+
+namespace Rumo.Api.StudyGoals;
+
+internal static class StudyGoalEndpoints
+{
+    private static readonly TimeZoneInfo SaoPaulo = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+
+    public static void MapStudyGoal(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/study-goal").WithTags("StudyGoal").RequireAuthorization();
+
+        group.MapGet("/", GetAsync);
+        group.MapPut("/", SetAsync);
+    }
+
+    private static async Task<Results<Ok<StudyGoalResponse>, NoContent>> GetAsync(
+        ClaimsPrincipal user,
+        AppDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var userId = user.GetUserId();
+        var goal = await db.StudyGoals
+            .AsNoTracking()
+            .Where(g => g.UserId == userId)
+            .Select(g => new StudyGoalResponse(
+                g.ExamNotice.Slug,
+                g.ExamNotice.Name,
+                g.ExamDate ?? g.ExamNotice.ExamDate))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return goal is null ? TypedResults.NoContent() : TypedResults.Ok(goal);
+    }
+
+    private static async Task<Results<Ok<StudyGoalResponse>, NotFound, ProblemHttpResult>> SetAsync(
+        SetStudyGoalRequest request,
+        ClaimsPrincipal user,
+        AppDbContext db,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, SaoPaulo).DateTime);
+        if (request.ExamDate < today)
+        {
+            return TypedResults.Problem(
+                "A data da prova já passou.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var notice = await db.ExamNotices
+            .AsNoTracking()
+            .SingleOrDefaultAsync(n => n.Slug == request.ExamNoticeSlug, cancellationToken);
+        if (notice is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        // Upsert in one statement so a double click cannot violate the one-goal-per-user key.
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "StudyGoals" ("UserId", "ExamNoticeId", "ExamDate", "UpdatedAt")
+            VALUES ({user.GetUserId()}, {notice.Id}, {request.ExamDate}, {now})
+            ON CONFLICT ("UserId") DO UPDATE SET
+                "ExamNoticeId" = EXCLUDED."ExamNoticeId",
+                "ExamDate" = EXCLUDED."ExamDate",
+                "UpdatedAt" = EXCLUDED."UpdatedAt"
+            """,
+            cancellationToken);
+
+        return TypedResults.Ok(new StudyGoalResponse(
+            notice.Slug,
+            notice.Name,
+            request.ExamDate ?? notice.ExamDate));
+    }
+}

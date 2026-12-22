@@ -218,6 +218,18 @@ public sealed class AuthTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Me_AccountNoLongerExists_Returns401()
+    {
+        var client = await _api.CreateSignedInClientAsync(Email, Token);
+        await using var db = _api.CreateContext();
+        await db.Users.ExecuteDeleteAsync(Token);
+
+        var response = await client.GetAsync("/api/auth/me", Token);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [TestMethod]
     [DataRow(ApiFactory.WebOrigin, true)]
     [DataRow("https://evil.test", false)]
     public async Task Cors_OnlyWebOriginIsAllowed(string origin, bool allowed)
