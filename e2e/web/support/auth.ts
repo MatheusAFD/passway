@@ -13,12 +13,14 @@ export async function readLoginLink(request: APIRequestContext, email: string) {
     const response = await request.get(`${mailpitUrl}/api/v1/search`, {
       params: { query: `to:"${email}"` },
     })
-    messageId = (await response.json()).messages[0]?.ID
+    const { messages }: { messages: { ID: string }[] } = await response.json()
+    messageId = messages[0]?.ID
     expect(messageId).toBeDefined()
   }).toPass({ timeout: 10_000 })
 
   const response = await request.get(`${mailpitUrl}/api/v1/message/${messageId}`)
-  const link = /https?:\S+#token=\S+/.exec((await response.json()).Text)?.[0]
+  const { Text: text }: { Text: string } = await response.json()
+  const link = /https?:\S+#token=\S+/.exec(text)?.[0]
   if (!link) throw new Error('The email has no login link')
   return link
 }

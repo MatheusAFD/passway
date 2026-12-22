@@ -1,0 +1,11 @@
+{
+  "name": "e2e",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "lint": {
+      "command": "biome check . ../playwright.config.ts",
+      "options": { "cwd": "{projectRoot}" },
+      "inputs": ["default", "{workspaceRoot}/playwright.config.ts"]
+    }
+  }
+}
