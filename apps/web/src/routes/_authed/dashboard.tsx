@@ -40,9 +40,7 @@ function DashboardPage() {
               Praticar
             </Link>
             <Link to="/mock-exams" className={buttonVariants({ variant: 'outline' })}>
-              {mockExams?.open
-                ? `Simulado aberto: ${describeOpen(mockExams.open)}`
-                : 'Fazer simulado'}
+              {mockExams?.open ? describeOpen(mockExams.open) : 'Fazer simulado'}
             </Link>
             <Link
               to="/exam-notices/$slug"
@@ -63,5 +61,7 @@ function DashboardPage() {
 }
 
 function describeOpen({ secondsLeft }: OpenMockExamResponse): string {
-  return secondsLeft === 0 ? 'ver resultado' : `faltam ${formatTimeLeft(secondsLeft)}`
+  return secondsLeft === 0
+    ? 'Simulado encerrado: ver resultado'
+    : `Simulado aberto: ${formatTimeLeft(secondsLeft)}`
 }

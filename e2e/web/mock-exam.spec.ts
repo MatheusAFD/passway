@@ -83,7 +83,32 @@ test('takes a whole exam and compares it with the minimum of the notice', async 
   await expect(page.getByText(/aprovad/i)).toHaveCount(0)
 })
 
+test('keeps the question and the subject scores in view on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 400 })
+  await openMockExams(page)
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+
+  for (const [button, position] of [
+    ['Próxima', 2],
+    ['Questão 7, em branco', 7],
+    ['Anterior', 6],
+  ] as const) {
+    await page.getByRole('button', { name: button }).click()
+    const question = page.getByRole('article', { name: `Questão ${position} de 8` })
+    await expect(question).toBeFocused()
+    await expect(page.getByText(`Questão ${position} de 8`)).toBeInViewport()
+    const timer = await page.getByRole('timer').boundingBox()
+    const card = await question.boundingBox()
+    expect(card?.y).toBeGreaterThan((timer?.y ?? 0) + (timer?.height ?? 0))
+  }
+
+  await submit(page)
+  await page.getByRole('columnheader', { name: 'Matéria' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('columnheader', { name: 'Em branco' })).toBeInViewport({ ratio: 1 })
+})
+
 test('submits by itself when the time runs out', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 400 })
   await openMockExams(page)
   await page.clock.install()
   await page.reload()
@@ -92,7 +117,8 @@ test('submits by itself when the time runs out', async ({ page }) => {
 
   await page.clock.fastForward(5 * MINUTE)
   await expect(page.getByRole('timer')).toHaveText(/faltam (8:\d\d|9:00)/)
-  await expect(page.getByText('Reta final: menos de 10 minutos.')).toBeVisible()
+  await page.getByRole('button', { name: 'Entregar' }).scrollIntoViewIfNeeded()
+  await expect(page.getByText('Reta final: menos de 10 minutos.')).toBeInViewport()
   await answer(page, 2, 'Certo')
   await expect(page.getByRole('timer')).toHaveText(/faltam 8:\d\d/)
 

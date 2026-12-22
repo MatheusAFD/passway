@@ -12,6 +12,7 @@ import {
 } from '@repo/ui/components/table'
 import { Link } from '@tanstack/react-router'
 import {
+  formatMinimum,
   formatNumber,
   formatPenalty,
   formatPoints,
@@ -50,9 +51,7 @@ export function MockExamResult({ result }: MockExamResultProps) {
             </p>
             {reachedMinimum !== null && (
               <p>
-                {reachedMinimum ? 'Acima do mínimo do edital' : 'Abaixo do mínimo do edital'}
-                {minimumPoints !== null && ` (${formatNumber(minimumPoints)})`}. O mínimo não
-                garante vaga.
+                {`${formatMinimum({ points, minimumPoints, reachedMinimum })} O mínimo não garante vaga.`}
               </p>
             )}
             {!isFullExam && <p>É uma estimativa: com poucas questões, a nota oscila bastante.</p>}
@@ -62,7 +61,7 @@ export function MockExamResult({ result }: MockExamResultProps) {
             {result.voided > 0 && ` · Anuladas ${result.voided}`}
           </p>
           <p className="text-sm text-muted-foreground">
-            {`Nesta prova, ${formatPenalty(result.wrongAnswerPenalty)}.`}
+            {`Questão ${formatPenalty(result.wrongAnswerPenalty)}.`}
             {result.voided > 0 && ' Anulada dá o ponto a todos.'}
           </p>
           {parts.length > 0 && (
@@ -87,19 +86,19 @@ export function MockExamResult({ result }: MockExamResultProps) {
           <h2 className="font-semibold">Por matéria</h2>
         </CardHeader>
         <CardContent>
-          <Table>
+          <Table className="max-sm:[&_:is(td,th)]:px-1">
             <TableHeader>
               <TableRow>
                 <TableHead>Matéria</TableHead>
                 <TableHead className="text-right">Certas</TableHead>
                 <TableHead className="text-right">Erradas</TableHead>
-                <TableHead className="text-right">Em branco</TableHead>
+                <TableHead className="whitespace-normal text-right">Em branco</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {subjects.map((subject) => (
                 <TableRow key={subject.name}>
-                  <TableCell>{subject.name}</TableCell>
+                  <TableCell className="whitespace-normal">{subject.name}</TableCell>
                   <TableCell className="text-right tabular-nums">{subject.correct}</TableCell>
                   <TableCell className="text-right tabular-nums">{subject.wrong}</TableCell>
                   <TableCell className="text-right tabular-nums">{subject.blank}</TableCell>

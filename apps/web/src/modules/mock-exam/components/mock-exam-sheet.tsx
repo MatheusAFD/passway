@@ -45,7 +45,8 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
 
   function goTo(next: number) {
     setPosition(next)
-    cardRef.current?.focus()
+    cardRef.current?.focus({ preventScroll: true })
+    cardRef.current?.scrollIntoView()
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: must run once, when the time runs out
@@ -59,7 +60,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
         <h1 className="text-2xl font-semibold">O tempo acabou</h1>
         <p className="max-w-md text-muted-foreground">
           {submit.isError
-            ? 'Não deu para entregar agora. O que você marcou está salvo.'
+            ? 'Não deu para entregar agora. As respostas salvas não se perdem.'
             : 'Entregando o que você marcou.'}
         </p>
         {submit.isError && <Button onClick={finish}>Tentar de novo</Button>}
@@ -69,21 +70,23 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
 
   return (
     <div className="space-y-4">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-muted py-3">
-        <h1 className="min-w-0 font-semibold">{mockExam.name}</h1>
-        <p role="timer" className="font-medium tabular-nums">
-          faltam {formatTimeLeft(secondsLeft)}
-        </p>
+      <header className="sticky top-0 z-10 border-b bg-muted py-3">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="truncate font-semibold">{mockExam.name}</h1>
+          <p role="timer" className="shrink-0 font-medium tabular-nums">
+            {formatTimeLeft(secondsLeft)}
+          </p>
+        </div>
+        <output className="block text-sm font-medium empty:hidden">
+          {secondsLeft <= FINAL_SECONDS && 'Reta final: menos de 10 minutos.'}
+        </output>
       </header>
-      <output className="block text-sm font-medium empty:hidden">
-        {secondsLeft <= FINAL_SECONDS && 'Reta final: menos de 10 minutos.'}
-      </output>
 
       <article
         ref={cardRef}
         tabIndex={-1}
         aria-label={`Questão ${position} de ${total}`}
-        className="outline-none"
+        className="scroll-mt-20 outline-none"
       >
         <Card>
           <CardHeader className="text-sm text-muted-foreground">

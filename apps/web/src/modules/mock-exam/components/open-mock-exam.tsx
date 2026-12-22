@@ -29,7 +29,7 @@ export function OpenMockExam({ mockExam }: OpenMockExamProps) {
         </h2>
         <CardDescription>
           {`${name} · ${formatQuestionCount(questionCount)}`}
-          {!isTimeOver && ` · faltam ${formatTimeLeft(secondsLeft)}`}
+          {!isTimeOver && ` · ${formatTimeLeft(secondsLeft)}`}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

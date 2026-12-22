@@ -75,7 +75,7 @@ export function MockExamOptions({ options }: MockExamOptionsProps) {
         <CardHeader>
           <h2 className="font-semibold">Simulado curto</h2>
           <CardDescription>
-            {`Questões sorteadas na proporção do seu edital, no mesmo ritmo da prova. Uma ${formatPenalty(wrongAnswerPenalty)}.`}
+            {`Questões sorteadas na proporção do seu edital, no mesmo ritmo da prova. Questão ${formatPenalty(wrongAnswerPenalty)}.`}
           </CardDescription>
         </CardHeader>
         <CardContent>
