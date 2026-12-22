@@ -183,6 +183,22 @@ test('waits for an answer on its way before submitting, and warns if it fails', 
   await expect(confirm).toBeEnabled()
 })
 
+test('explains that it cannot start offline and does not start later by itself', async ({
+  page,
+  context,
+}) => {
+  await openMockExams(page)
+  const start = page.getByRole('button', { name: 'Começar: 8 questões' })
+  await context.setOffline(true)
+  await start.click()
+  await expect(page.getByText('Não deu para começar. Tente de novo em instantes.')).toBeVisible()
+
+  await context.setOffline(false)
+  await expect(start).toBeEnabled()
+  await page.reload()
+  await expect(start).toBeEnabled()
+})
+
 test('leaves, comes back and discards the open exam', async ({ page }) => {
   await openMockExams(page)
   await page.getByRole('button', { name: 'Começar: 8 questões' }).click()

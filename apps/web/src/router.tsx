@@ -13,6 +13,8 @@ export function getRouter() {
         retry: (failureCount, error) =>
           failureCount < 2 && !(error instanceof ApiError && error.status < 500),
       },
+      // By default an offline mutation waits silently and runs by itself when the connection is back.
+      mutations: { networkMode: 'always' },
     },
   })
   const router = createTanStackRouter({
