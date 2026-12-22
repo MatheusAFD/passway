@@ -180,6 +180,21 @@ public sealed class AuthTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task RequestLink_AfterThreeFailedSends_StillSends()
+    {
+        _api.Emails.IsDown = true;
+        for (var request = 0; request < 3; request++)
+        {
+            Assert.AreEqual(HttpStatusCode.InternalServerError, (await RequestAsync(_client, Email)).StatusCode);
+        }
+
+        _api.Emails.IsDown = false;
+        await RequestAsync(_client, Email);
+
+        Assert.ContainsSingle(_api.Emails.Sent);
+    }
+
+    [TestMethod]
     public async Task RequestLink_AfterSigningInThreeTimes_StillSends()
     {
         for (var signIn = 0; signIn < 3; signIn++)

@@ -30,27 +30,37 @@ internal sealed class MagicLinkService(
         }
 
         var (token, hash) = LoginToken.Create();
-        db.LoginLinks.Add(new LoginLink
+        var link = new LoginLink
         {
             Email = email,
             TokenHash = hash,
             CreatedAt = now,
             ExpiresAt = now + Lifetime,
-        });
+        };
+        db.LoginLinks.Add(link);
         await db.SaveChangesAsync(cancellationToken);
 
-        await emailSender.SendAsync(
-            email,
-            "Seu link para entrar no Passway",
-            $"""
-            Oi! Para entrar no Passway, abra este link:
+        try
+        {
+            await emailSender.SendAsync(
+                email,
+                "Seu link para entrar no Passway",
+                $"""
+                Oi! Para entrar no Passway, abra este link:
 
-            {options.Value.WebBaseUrl}/auth/verify#token={token}
+                {options.Value.WebBaseUrl}/auth/verify#token={token}
 
-            Ele vale por {Lifetime.TotalMinutes} minutos e só funciona uma vez.
-            Se não foi você que pediu, pode ignorar este e-mail.
-            """,
-            cancellationToken);
+                Ele vale por {Lifetime.TotalMinutes} minutos e só funciona uma vez.
+                Se não foi você que pediu, pode ignorar este e-mail.
+                """,
+                cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            db.LoginLinks.Remove(link);
+            await db.SaveChangesAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<User?> ConsumeAsync(string token, CancellationToken cancellationToken)

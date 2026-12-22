@@ -14,8 +14,15 @@ public sealed class FakeEmailSender : IEmailSender
 
     public IReadOnlyCollection<SentEmail> Sent => _sent;
 
+    public bool IsDown { get; set; }
+
     public Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken)
     {
+        if (IsDown)
+        {
+            throw new HttpRequestException("The e-mail provider is down.");
+        }
+
         _sent.Enqueue(new SentEmail(recipient, subject, body));
         return Task.CompletedTask;
     }
