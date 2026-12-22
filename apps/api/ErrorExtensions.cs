@@ -5,7 +5,6 @@ internal static class ErrorExtensions
     public static IServiceCollection AddJsonErrors(this IServiceCollection services)
     {
         services.AddProblemDetails();
-        // The default writer sends plain text when the Accept header does not allow JSON.
         return services.AddSingleton<IProblemDetailsWriter, JsonProblemDetailsWriter>();
     }
 
