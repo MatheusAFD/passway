@@ -34,6 +34,7 @@ export {
   SelectSeparator,
 } from './components/select'
 export { Checkbox } from './components/checkbox'
+export { Radio } from './components/radio'
 export {
   Table,
   TableHeader,
