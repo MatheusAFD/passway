@@ -9,10 +9,15 @@ internal static class ExamNoticesEndpoints
 {
     public static void MapExamNotices(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/exam-notices").WithTags("ExamNotices").RequireAuthorization();
+        var group = app.MapGroup("/api/exam-notices")
+            .WithTags("ExamNotices")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        group.MapGet("/", ListAsync);
-        group.MapGet("/{slug}", GetAsync);
+        group.MapGet("/", ListAsync).WithName("ListExamNotices");
+        group.MapGet("/{slug}", GetAsync)
+            .WithName("GetExamNotice")
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Ok<List<ExamNoticeSummaryResponse>>> ListAsync(

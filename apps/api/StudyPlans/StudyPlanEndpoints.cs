@@ -9,13 +9,24 @@ internal static class StudyPlanEndpoints
 {
     public static void MapStudyPlan(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/study-plan").WithTags("StudyPlan").RequireAuthorization();
+        var group = app.MapGroup("/api/study-plan")
+            .WithTags("StudyPlan")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        group.MapGet("/routine", GetRoutineAsync);
-        group.MapPut("/routine", SetRoutineAsync);
-        group.MapPut("/week", EnsureWeekAsync);
-        group.MapPut("/sessions/{id:guid}/completion", CompleteAsync);
-        group.MapDelete("/sessions/{id:guid}/completion", UndoCompletionAsync);
+        group.MapGet("/routine", GetRoutineAsync).WithName("GetStudyRoutine");
+        group.MapPut("/routine", SetRoutineAsync)
+            .WithName("SetStudyRoutine")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+        group.MapPut("/week", EnsureWeekAsync)
+            .WithName("EnsureStudyWeek")
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/sessions/{id:guid}/completion", CompleteAsync)
+            .WithName("CompleteStudySession")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        group.MapDelete("/sessions/{id:guid}/completion", UndoCompletionAsync)
+            .WithName("UndoStudySessionCompletion")
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Ok<StudyRoutineResponse>> GetRoutineAsync(

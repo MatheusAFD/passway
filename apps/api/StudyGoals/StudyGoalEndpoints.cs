@@ -12,10 +12,16 @@ internal static class StudyGoalEndpoints
 
     public static void MapStudyGoal(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/study-goal").WithTags("StudyGoal").RequireAuthorization();
+        var group = app.MapGroup("/api/study-goal")
+            .WithTags("StudyGoal")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        group.MapGet("/", GetAsync);
-        group.MapPut("/", SetAsync);
+        group.MapGet("/", GetAsync).WithName("GetStudyGoal");
+        group.MapPut("/", SetAsync)
+            .WithName("SetStudyGoal")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Results<Ok<StudyGoalResponse>, NoContent>> GetAsync(

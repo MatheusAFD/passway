@@ -12,11 +12,24 @@ internal static class PracticeEndpoints
 {
     public static void MapPractice(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/practice").WithTags("Practice").RequireAuthorization();
+        var group = app.MapGroup("/api/practice")
+            .WithTags("Practice")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        group.MapGet("/questions/next", GetNextAsync);
-        group.MapPost("/answers", AnswerAsync);
-        group.MapGet("/progress", GetProgressAsync);
+        group.MapGet("/questions/next", GetNextAsync)
+            .WithName("GetNextQuestion")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPost("/answers", AnswerAsync)
+            .WithName("SubmitAnswer")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapGet("/progress", GetProgressAsync)
+            .WithName("GetPracticeProgress")
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<Results<Ok<PracticeQuestionResponse>, NoContent, NotFound, ProblemHttpResult>> GetNextAsync(

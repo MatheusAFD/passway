@@ -9,16 +9,43 @@ internal static class MockExamEndpoints
 {
     public static void MapMockExams(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/mock-exams").WithTags("MockExams").RequireAuthorization();
+        var group = app.MapGroup("/api/mock-exams")
+            .WithTags("MockExams")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        group.MapGet("/", GetOptionsAsync);
-        group.MapPost("/", StartAsync);
-        group.MapGet("/{id:guid}", GetAsync);
-        group.MapDelete("/{id:guid}", DiscardAsync);
-        group.MapPut("/{id:guid}/questions/{position:int}/choice", SetChoiceAsync);
-        group.MapDelete("/{id:guid}/questions/{position:int}/choice", ClearChoiceAsync);
-        group.MapPut("/{id:guid}/submission", SubmitAsync);
-        group.MapGet("/{id:guid}/result", GetResultAsync);
+        group.MapGet("/", GetOptionsAsync)
+            .WithName("GetMockExamOptions")
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPost("/", StartAsync)
+            .WithName("StartMockExam")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapGet("/{id:guid}", GetAsync)
+            .WithName("GetMockExam")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapDelete("/{id:guid}", DiscardAsync)
+            .WithName("DiscardMockExam")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/{id:guid}/questions/{position:int}/choice", SetChoiceAsync)
+            .WithName("SetMockExamChoice")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapDelete("/{id:guid}/questions/{position:int}/choice", ClearChoiceAsync)
+            .WithName("ClearMockExamChoice")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/{id:guid}/submission", SubmitAsync)
+            .WithName("SubmitMockExam")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        group.MapGet("/{id:guid}/result", GetResultAsync)
+            .WithName("GetMockExamResult")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<Results<Ok<MockExamOptionsResponse>, ProblemHttpResult>> GetOptionsAsync(
