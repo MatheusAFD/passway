@@ -1,0 +1,300 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Passway.Domain.Exams;
+
+namespace Passway.Integration.Tests;
+
+[TestClass]
+public sealed class PracticeTests(TestContext testContext)
+{
+    private const string NextUrl = "/api/practice/questions/next";
+
+    private static readonly QuestionFile[] NewerQuestions =
+    [
+        TrueFalse(1, "crase", "N1", "C") with { Passage = "1" },
+        TrueFalse(2, "sintaxe", "N2", "E"),
+        TrueFalse(3, "crase", "N3 anulada", null) with { IsVoided = true },
+        TrueFalse(4, "crase", "N4 com figura", "C") with { UnusableReason = "depende de figura" },
+        TrueFalse(5, "atos", "N5", "C") with
+        {
+            Type = QuestionType.MultipleChoice,
+            Options = [new("A", "Um"), new("B", "Dois")],
+            Answer = "B",
+        },
+    ];
+
+    private static readonly ExamFile Newer = new(
+        "newer", "Cebraspe", "STM", "Técnico", 2026, "https://example.com/n.pdf", [new("1", "Texto.")], NewerQuestions);
+
+    private static readonly ExamFile Older = new(
+        "older", "FGV", "TJ", "Analista", 2024, "https://example.com/o.pdf", [], [TrueFalse(1, "crase", "O1", "C")]);
+
+    private ApiFactory _api = null!;
+    private HttpClient _client = null!;
+
+    private CancellationToken Token => testContext.CancellationToken;
+
+    [TestInitialize]
+    public async Task StartAsync()
+    {
+        _api = await ApiFactory.CreateAsync(Token);
+        await SampleData.LoadAsync(_api, Token, Older, Newer);
+        _client = await SignInAsync("ana@example.com", "court");
+    }
+
+    [TestCleanup]
+    public async Task StopAsync() => await _api.DisposeAsync();
+
+    [TestMethod]
+    [DataRow(NextUrl)]
+    [DataRow("/api/practice/progress")]
+    public async Task Get_WithoutLogin_Returns401(string url)
+    {
+        var response = await _api.CreateBrowser().GetAsync(url, Token);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow(NextUrl)]
+    [DataRow("/api/practice/progress")]
+    public async Task Get_WithoutStudyGoal_Returns409(string url)
+    {
+        var client = await _api.CreateSignedInClientAsync("bia@example.com", Token);
+
+        var response = await client.GetAsync(url, Token);
+
+        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Next_FirstQuestion_HasContextAndNoAnswer()
+    {
+        var json = await _client.GetStringAsync(NextUrl, Token);
+
+        var question = JsonSerializer.Deserialize<JsonElement>(json);
+        Assert.AreEqual("N1", question.GetProperty("statement").GetString());
+        Assert.AreEqual("Texto.", question.GetProperty("passage").GetString());
+        Assert.AreEqual("TrueFalse", question.GetProperty("type").GetString());
+        Assert.AreEqual("Cebraspe", question.GetProperty("board").GetString());
+        Assert.AreEqual("Língua Portuguesa", question.GetProperty("subjectName").GetString());
+        Assert.AreEqual("Crase", question.GetProperty("topicName").GetString());
+        Assert.DoesNotContain("correct", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("answer", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [TestMethod]
+    public async Task Next_SkippingToTheEnd_GoesFromNewestExamAndHidesUnavailable()
+    {
+        CollectionAssert.AreEqual(new[] { "N1", "N2", "N5", "O1" }, await WalkAsync());
+    }
+
+    [TestMethod]
+    [DataRow("subject=portugues", "N1 N2 O1")]
+    [DataRow("topic=crase", "N1 O1")]
+    [DataRow("subject=direito", "N5")]
+    [DataRow("subject=direito&topic=crase", "")]
+    public async Task Next_Filtered_ReturnsOnlyMatches(string filter, string expected)
+    {
+        Assert.AreEqual(expected, string.Join(' ', await WalkAsync(filter)));
+    }
+
+    [TestMethod]
+    public async Task Next_ExamNoticeWithoutTopic_HidesItsQuestions()
+    {
+        var client = await SignInAsync("bia@example.com", "agency");
+
+        CollectionAssert.AreEqual(new[] { "N1", "O1" }, await WalkAsync(client: client));
+    }
+
+    [TestMethod]
+    public async Task Next_AnsweredQuestion_IsNotNewAnymore()
+    {
+        await AnswerAsync("N1", "C");
+
+        CollectionAssert.AreEqual(new[] { "N2", "N5", "O1" }, await WalkAsync());
+    }
+
+    [TestMethod]
+    public async Task Next_UnknownCursor_Returns404()
+    {
+        var response = await _client.GetAsync($"{NextUrl}?after={Guid.NewGuid()}", Token);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Next_WrongMode_ReturnsOnlyQuestionsWhoseLastAnswerIsWrong()
+    {
+        await AnswerAsync("N1", "E");
+        await AnswerAsync("N2", "C");
+        await AnswerAsync("O1", "C");
+        await AnswerAsync("N2", "E");
+
+        CollectionAssert.AreEqual(new[] { "N1" }, await WalkAsync("mode=Wrong"));
+    }
+
+    [TestMethod]
+    public async Task Next_WrongModeMissedAgain_MovesPastIt()
+    {
+        await AnswerAsync("N1", "E");
+        await AnswerAsync("N2", "C");
+        var first = await NextAsync("mode=Wrong");
+        await AnswerAsync("N1", "E");
+
+        var second = await NextAsync($"mode=Wrong&after={first!.Id}");
+
+        Assert.AreEqual("N2", second?.Statement);
+    }
+
+    [TestMethod]
+    [DataRow("N1", "C", true, "C")]
+    [DataRow("N1", "E", false, "C")]
+    [DataRow("N5", "A", false, "B")]
+    [DataRow("N5", "B", true, "B")]
+    public async Task Answer_ValidChoice_ReturnsResult(
+        string statement,
+        string choice,
+        bool isCorrect,
+        string correctChoice)
+    {
+        var response = await AnswerAsync(statement, choice);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual(
+            new Result(isCorrect, correctChoice),
+            await response.Content.ReadFromJsonAsync<Result>(Token));
+    }
+
+    [TestMethod]
+    [DataRow("N1", "A")]
+    [DataRow("N1", "")]
+    [DataRow("N5", "C")]
+    public async Task Answer_InvalidChoice_Returns400AndStoresNothing(string statement, string choice)
+    {
+        var response = await AnswerAsync(statement, choice);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        await using var db = _api.CreateContext();
+        Assert.AreEqual(0, await db.Answers.CountAsync(Token));
+    }
+
+    [TestMethod]
+    [DataRow("N3 anulada")]
+    [DataRow("N4 com figura")]
+    public async Task Answer_UnavailableQuestion_Returns404(string statement)
+    {
+        Assert.AreEqual(HttpStatusCode.NotFound, (await AnswerAsync(statement, "C")).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Answer_QuestionOutsideExamNotice_Returns404()
+    {
+        var client = await SignInAsync("bia@example.com", "agency");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await AnswerAsync("N2", "C", client)).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Progress_SeveralAnswers_UsesTheLastOfEachQuestion()
+    {
+        await AnswerAsync("N1", "E");
+        await AnswerAsync("N1", "C");
+        await AnswerAsync("N2", "C");
+
+        var progress = await GetProgressAsync(_client);
+
+        Assert.AreEqual("Tribunal", progress.ExamNoticeName);
+        Assert.AreEqual("4 2 1", $"{progress.Available} {progress.Answered} {progress.Correct}");
+        CollectionAssert.AreEqual(
+            new[] { "portugues 3 2 1", "direito 1 0 0" },
+            progress.Subjects.Select(s => $"{s.Slug} {s.Available} {s.Answered} {s.Correct}").ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "crase 2 1 1", "sintaxe 1 1 0" },
+            progress.Subjects[0].Topics.Select(t => $"{t.Slug} {t.Available} {t.Answered} {t.Correct}").ToArray());
+    }
+
+    [TestMethod]
+    public async Task Progress_AnotherPerson_StartsEmpty()
+    {
+        await AnswerAsync("N1", "C");
+        var client = await SignInAsync("bia@example.com", "court");
+
+        Assert.AreEqual(0, (await GetProgressAsync(client)).Answered);
+    }
+
+    [TestMethod]
+    public async Task Progress_CorrectedKey_ChangesPastResult()
+    {
+        await AnswerAsync("N1", "C");
+
+        await SampleData.LoadAsync(
+            _api,
+            Token,
+            Newer with { Questions = [NewerQuestions[0] with { Answer = "E" }, .. NewerQuestions[1..]] });
+
+        var progress = await GetProgressAsync(_client);
+        Assert.AreEqual("1 0", $"{progress.Answered} {progress.Correct}");
+    }
+
+    private static QuestionFile TrueFalse(int number, string topic, string statement, string? answer) =>
+        new(number, QuestionType.TrueFalse, "Julgue.", statement, [], answer, false, null, topic, null);
+
+    private async Task<HttpClient> SignInAsync(string email, string examNotice)
+    {
+        var client = await _api.CreateSignedInClientAsync(email, Token);
+        var response = await client.PutAsJsonAsync("/api/study-goal", new { examNoticeSlug = examNotice }, Token);
+        response.EnsureSuccessStatusCode();
+        return client;
+    }
+
+    private async Task<Question?> NextAsync(string query, HttpClient? client = null)
+    {
+        var response = await (client ?? _client).GetAsync($"{NextUrl}?{query}", Token);
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.NoContent
+            ? null
+            : await response.Content.ReadFromJsonAsync<Question>(Token);
+    }
+
+    private async Task<string[]> WalkAsync(string filter = "", HttpClient? client = null)
+    {
+        var statements = new List<string>();
+        var question = await NextAsync(filter, client);
+        while (question is not null && statements.Count < 10)
+        {
+            statements.Add(question.Statement);
+            question = await NextAsync($"{filter}&after={question.Id}", client);
+        }
+
+        return [.. statements];
+    }
+
+    private async Task<HttpResponseMessage> AnswerAsync(string statement, string choice, HttpClient? client = null)
+    {
+        await using var db = _api.CreateContext();
+        var questionId = await db.Questions.Where(q => q.Statement == statement).Select(q => q.Id).SingleAsync(Token);
+        _api.Clock.Now += TimeSpan.FromSeconds(1);
+        return await (client ?? _client).PostAsJsonAsync("/api/practice/answers", new { questionId, choice }, Token);
+    }
+
+    private async Task<Progress> GetProgressAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<Progress>("/api/practice/progress", Token))!;
+
+    private sealed record Question(Guid Id, string Statement);
+
+    private sealed record Result(bool IsCorrect, string CorrectChoice);
+
+    private sealed record Topic(string Slug, int Available, int Answered, int Correct);
+
+    private sealed record Subject(string Slug, int Available, int Answered, int Correct, List<Topic> Topics);
+
+    private sealed record Progress(
+        string ExamNoticeName,
+        int Available,
+        int Answered,
+        int Correct,
+        List<Subject> Subjects);
+}
