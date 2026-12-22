@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Passway.Api.Auth;
 using Passway.Api.Email;
 using Passway.Api.ExamNotices;
+using Passway.Api.MockExams;
 using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
 using Passway.Api.StudyPlans;
@@ -20,6 +21,7 @@ services.AddDbContext<AppDbContext>(options =>
 services.AddEmail(configuration);
 services.AddMagicLinkAuth(configuration);
 services.AddScoped<StudyPlanService>();
+services.AddScoped<MockExamService>();
 
 services.ConfigureHttpJsonOptions(options =>
 {
@@ -51,5 +53,6 @@ app.MapExamNotices();
 app.MapStudyGoal();
 app.MapPractice();
 app.MapStudyPlan();
+app.MapMockExams();
 
 app.Run();

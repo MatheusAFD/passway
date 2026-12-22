@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Passway.Api.Practice;
 using Passway.Data;
 using Passway.Data.Entities;
@@ -42,7 +41,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
 
     public async Task SetRoutineAsync(Guid userId, StudyRoutine routine, CancellationToken cancellationToken)
     {
-        await using var transaction = await LockPlanAsync(userId, cancellationToken);
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
         await db.StudyAvailabilities.Where(time => time.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.StudyRestrictions.Where(time => time.UserId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -78,7 +77,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         Guid userId,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LockPlanAsync(userId, cancellationToken);
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
         var now = clock.GetSaoPauloNow();
         var today = DateOnly.FromDateTime(now);
@@ -138,7 +137,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         bool isCompleted,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LockPlanAsync(userId, cancellationToken);
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
         var startsOn = GetMonday(DateOnly.FromDateTime(clock.GetSaoPauloNow()));
         var session = await db.StudyWeeks
@@ -154,16 +153,6 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
-    }
-
-    // Two tabs of the same person take turns, so a week is never planned twice or over a stale routine.
-    private async Task<IDbContextTransaction> LockPlanAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlAsync(
-            $"""SELECT 1 FROM "Users" WHERE "Id" = {userId} FOR NO KEY UPDATE""",
-            cancellationToken);
-        return transaction;
     }
 
     private async Task<List<NoticeTopic>> GetTopicsAsync(Guid examNoticeId, CancellationToken cancellationToken)
