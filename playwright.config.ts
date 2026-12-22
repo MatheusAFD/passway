@@ -10,7 +10,8 @@ export default defineConfig({
 
   webServer: [
     {
-      command: 'pnpm db:migrate && pnpm db:seed && pnpm nx dev Rumo.Api',
+      // Not `nx dev`: its `dotnet watch` ignores SIGTERM and would outlive the test run.
+      command: 'pnpm db:migrate && pnpm db:seed && dotnet run --project apps/api',
       url: 'http://localhost:4000/health',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
