@@ -19,7 +19,7 @@ internal static class MockExamEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
         group.MapPost("/", StartAsync)
             .WithName("StartMockExam")
-            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
         group.MapGet("/{id:guid}", GetAsync)

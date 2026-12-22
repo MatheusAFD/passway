@@ -21,7 +21,7 @@ internal static class PracticeEndpoints
 
         group.MapGet("/questions/next", GetNextAsync)
             .WithName("GetNextQuestion")
-            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
         group.MapPost("/answers", AnswerAsync)

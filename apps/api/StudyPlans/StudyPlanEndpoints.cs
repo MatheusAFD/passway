@@ -17,7 +17,7 @@ internal static class StudyPlanEndpoints
         group.MapGet("/routine", GetRoutineAsync).WithName("GetStudyRoutine");
         group.MapPut("/routine", SetRoutineAsync)
             .WithName("SetStudyRoutine")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesValidationProblem();
         group.MapPut("/week", EnsureWeekAsync)
             .WithName("EnsureStudyWeek")
             .ProducesProblem(StatusCodes.Status409Conflict);

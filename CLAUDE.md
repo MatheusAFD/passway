@@ -54,7 +54,7 @@ Code, routes, database and commits are in English. Only text shown to people is 
 - Package versions live only in `Directory.Packages.props`; warnings are errors.
 - One folder per module in `apps/api`, with `*Endpoints.cs` and `*Contracts.cs`. Payloads are records named `...Request` / `...Response`; never return an entity.
 - Endpoints return `TypedResults` and errors are `ProblemDetails`. The return type feeds OpenAPI, which feeds the generated client.
-- Every endpoint has `.WithName(...)`, which names the generated function, and `.ProducesProblem(...)` for each error it returns.
+- Every endpoint has `.WithName(...)`, which names the generated function, and `.ProducesProblem(...)` for each error it returns; when the input has validation attributes, the 400 is `.ProducesValidationProblem()`.
 - Every endpoint requires sign in unless it is part of signing in. The fallback policy closes a route that forgot to say so; an open one needs `.AllowAnonymous()` and a line in `RouteProtectionTests`.
 - Validate the shape of the input with attributes on the `...Request` record, checked by `AddValidation()`, and business rules in the domain. Requests are `public`: `AddValidation()` silently skips internal types.
 - Every error is `application/problem+json`, whatever the `Accept` header says.

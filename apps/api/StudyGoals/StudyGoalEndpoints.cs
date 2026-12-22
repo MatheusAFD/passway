@@ -20,7 +20,7 @@ internal static class StudyGoalEndpoints
         group.MapGet("/", GetAsync).WithName("GetStudyGoal");
         group.MapPut("/", SetAsync)
             .WithName("SetStudyGoal")
-            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 

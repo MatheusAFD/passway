@@ -93,6 +93,19 @@ public sealed class ErrorResponseTests(TestContext testContext)
     [TestMethod]
     [DataRow("application/json")]
     [DataRow("text/html")]
+    public async Task InvalidField_IsNamedInTheErrors(string accept)
+    {
+        var response = await SendAsync(_client, "PUT", Goal, """{"examNoticeSlug":"\u0000"}""", accept);
+
+        await AssertProblemAsync(HttpStatusCode.BadRequest, response);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        var field = Assert.ContainsSingle(problem.RootElement.GetProperty("errors").EnumerateObject());
+        Assert.AreEqual("examNoticeSlug", field.Name, ignoreCase: true);
+    }
+
+    [TestMethod]
+    [DataRow("application/json")]
+    [DataRow("text/html")]
     public async Task TooManyRequests_IsProblemJson(string accept)
     {
         await using var api = await ApiFactory.CreateAsync(Token, requestsPerMinute: 1);

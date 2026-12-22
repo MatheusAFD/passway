@@ -1,10 +1,8 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { logger } from '@/common/utils/logger'
 import { env } from '@/env'
-import { type ProblemDetails, client } from '@repo/api-types'
+import { type HttpValidationProblemDetails, client } from '@repo/api-types'
 import { ApiError } from './error'
-
-type ErrorBody = ProblemDetails & { errors?: Record<string, string[]> }
 
 const startTimes = new WeakMap<Request, number>()
 
@@ -49,7 +47,8 @@ function toApiError(body: unknown, response: Response | undefined, request: Requ
     })
   }
 
-  const problem: ErrorBody = typeof body === 'object' && body !== null ? body : {}
+  const problem: HttpValidationProblemDetails =
+    typeof body === 'object' && body !== null ? body : {}
   return new ApiError({
     status: response.status,
     statusText: response.statusText,
