@@ -51,7 +51,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: must run once, when the time runs out
   useEffect(() => {
-    if (isTimeOver && submit.isIdle) finish()
+    if (isTimeOver && !submit.isPending && !submit.isSuccess) finish()
   }, [isTimeOver])
 
   if (isTimeOver) {

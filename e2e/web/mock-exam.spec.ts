@@ -127,6 +127,24 @@ test('submits by itself when the time runs out', async ({ page }) => {
   await expect(page.getByText('1 ponto de 8 (12%)')).toBeVisible()
 })
 
+test('submits when the time runs out even after a submission failed', async ({ page }) => {
+  await openMockExams(page)
+  await page.clock.install()
+  await page.reload()
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+  await answer(page, 2, 'Certo')
+
+  await page.route('**/submission', (route) => route.abort())
+  await page.getByRole('button', { name: 'Entregar' }).click()
+  await page.getByRole('button', { name: 'Entregar simulado' }).click()
+  await expect(page.getByText('Não deu para entregar. Tente de novo em instantes.')).toBeVisible()
+  await page.unroute('**/submission')
+
+  await page.clock.fastForward(14 * MINUTE)
+  await expect(page.getByRole('heading', { name: 'Resultado' })).toBeVisible()
+  await expect(page.getByText('1 ponto de 8 (12%)')).toBeVisible()
+})
+
 test('shows an answer that was not saved and saves it again', async ({ page }) => {
   await openMockExams(page)
   await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
