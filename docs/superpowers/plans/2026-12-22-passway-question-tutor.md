@@ -35,8 +35,8 @@
 
 **Produces:** `TutorTurn { Id, UserId, QuestionId, Message, Reply?, AskedAt, Model?, InputTokens?, OutputTokens? }`, `AppDbContext.TutorTurns`.
 
-- [ ] Schema test: deleting the person deletes their turns; a question with turns cannot be deleted.
-- [ ] Commit `feat(data): store tutor turns`.
+- [x] Schema test: deleting the person deletes their turns; a question with turns cannot be deleted.
+- [x] Commit `feat(data): store tutor turns`.
 
 ### Task 2: API
 
@@ -47,15 +47,15 @@
 - `TutorPrompt(string Instructions, string QuestionContext, IReadOnlyList<TutorExchange> History, string Message)`
 - `GetTutorTurns` → `TutorTurnResponse(Guid Id, string Message, string Reply)[]`; `AskTutor` ← `AskTutorRequest(string Message)` → `TutorEvent`: `delta {text}`, `done {turnId}`, `failed {message}`
 
-- [ ] Tests: prompt has statement, passage, options, answer key and last choice, and no e-mail; follow-up carries the history; unanswered → 409 without calling the model; no exam notice → 409; unknown, voided or foreign question → 404; invalid message → 400; both limits → 429 with their reason, and failed turns count; parallel requests respect the limit; failure, refusal and empty reply → `failed`, nothing listed; leaving cancels the call; another person's turns stay apart; nothing private in the log; missing key, empty model and zero limits stop the start.
-- [ ] Commit `feat(api): answer questions about an exam question`.
+- [x] Tests: prompt has statement, passage, options, answer key and last choice, and no e-mail; follow-up carries the history; unanswered → 409 without calling the model; no exam notice → 409; unknown, voided or foreign question → 404; invalid message → 400; both limits → 429 with their reason, and failed turns count; parallel requests respect the limit; failure, refusal and empty reply → `failed`, nothing listed; leaving cancels the call; another person's turns stay apart; nothing private in the log; missing key, empty model and zero limits stop the start.
+- [x] Commit `feat(api): answer questions about an exam question`.
 
 ### Task 3: Anthropic
 
 **Files:** `Directory.Packages.props`, `apps/api/Passway.Api.csproj` (package and `UserSecretsId`), `apps/api/Tutor/AnthropicTutorModel.cs`; test `AnthropicTutorModelTests.cs`.
 
-- [ ] Tests against a fake HTTP handler: request has key, model, effort, cap, fallback and messages in order; text arrives in pieces, then usage; `refusal` → `Declined`; `max_tokens` → `Interrupted`; HTTP 529 → throws after one request; cancelled → `OperationCanceledException`; Haiku sends no fallback.
-- [ ] Commit `feat(api): connect the tutor to claude`.
+- [x] Tests against a fake HTTP handler: request has key, model, effort, cap, fallback and messages in order; text arrives in pieces, then usage; `refusal` → `Declined`; `max_tokens` → `Interrupted`; HTTP 529 → throws after one request; cancelled → `OperationCanceledException`; Haiku sends no fallback.
+- [x] Commit `feat(api): connect the tutor to claude`.
 
 ### Task 4: Web
 
@@ -63,16 +63,16 @@
 
 **Produces:** `streamTutorReply({ questionId, message, signal, onText })` → `{ status: 'done', turn } | { status: 'stopped' } | { status: 'failed', reason }`.
 
-- [ ] Tests: pieces in order, then the turn; `failed` event; 429 shows the API's reason; dropped network fails after one call; stream that ends early fails; abort → `stopped`.
-- [ ] Commit `feat(web): ask about an answered question`.
+- [x] Tests: pieces in order, then the turn; `failed` event; 429 shows the API's reason; dropped network fails after one call; stream that ends early fails; abort → `stopped`.
+- [x] Commit `feat(web): ask about an answered question`.
 
 ### Task 5: Browser tests and docs
 
 **Files:** `playwright.config.ts`, `e2e/web/tutor.spec.ts`, `README.md`, `CLAUDE.md`, `apps/web/src/services/CLAUDE.md`, `docs/{ARCHITECTURE,TESTING}.md`.
 
-- [ ] Browser: ask with a suggestion, follow up, reload and find it again; stop returns the message; phone width without sideways scrolling; keyboard only.
-- [ ] Commit `test(e2e): cover the question tutor` and `docs: explain the question tutor`.
+- [x] Browser: ask with a suggestion, follow up, reload and find it again; stop returns the message; phone width without sideways scrolling; keyboard only.
+- [x] Commit `test(e2e): cover the question tutor` and `docs: explain the question tutor`.
 
 ### Task 6: Whole check
 
-- [ ] Self-review of the branch against the spec, then build, typecheck, lint, format and every test.
+- [x] Self-review of the branch against the spec, then build, typecheck, lint, format and every test.

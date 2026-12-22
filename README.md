@@ -1,13 +1,13 @@
 # Passway
 
-App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões, acompanha o % de acertos por assunto, recebe um plano de estudo semanal que cabe na sua rotina e faz simulados com tempo e nota.
+App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões, acompanha o % de acertos por assunto, recebe um plano de estudo semanal que cabe na sua rotina, faz simulados com tempo e nota e tira dúvidas com IA das questões que já respondeu.
 
 ## Stack
 
 | Projeto | Tecnologia |
 |---|---|
 | **Web** (`apps/web`) | TanStack Start, React 19, TanStack Query |
-| **API** (`apps/api`) | .NET 10, minimal APIs, autenticação por cookie |
+| **API** (`apps/api`) | .NET 10, minimal APIs, autenticação por cookie, Claude pelo SDK da Anthropic |
 | **Importador** (`apps/importer`) | .NET 10, carrega editais e questões e lê provas em PDF |
 | **Domínio** (`libs/domain`) | C# puro, regras de negócio |
 | **Dados** (`libs/data`) | EF Core 10, PostgreSQL |
@@ -82,6 +82,29 @@ Para carregar uma prova da Cebraspe:
 
 `data/private/` só existe na sua máquina: guarde uma cópia.
 
+## Tira-dúvidas com IA
+
+Em desenvolvimento o tira-dúvidas devolve um texto de exemplo, sem conta e sem custo. Para usar a IA de verdade, crie uma chave no [Console da Anthropic](https://platform.claude.com/) e guarde-a fora do repositório:
+
+```bash
+dotnet user-secrets set Tutor:AnthropicApiKey "sua-chave" --project apps/api
+dotnet user-secrets set Tutor:Provider Anthropic --project apps/api
+```
+
+Para voltar ao exemplo:
+
+```bash
+dotnet user-secrets remove Tutor:Provider --project apps/api
+```
+
+Cada pergunta é cobrada na sua conta da Anthropic e envia para ela o texto da questão e a conversa, sem nome nem e-mail. O modelo padrão, `claude-opus-5-6`, exige que a Anthropic guarde esses dados por 30 dias.
+
+| Configuração | Padrão |
+|---|---|
+| `Tutor:Model` | `claude-opus-5-6` |
+| `Tutor:TurnsPerMinute` | 10 por pessoa |
+| `Tutor:TurnsPerDay` | 50 por pessoa |
+
 ## Produção
 
 Configuração da API por variáveis de ambiente:
@@ -93,11 +116,13 @@ Configuração da API por variáveis de ambiente:
 | `AllowedOrigins__0` | origem do site, para o CORS |
 | `Email__From` | remetente, em um domínio verificado no Resend |
 | `Email__ResendApiKey` | chave do Resend |
+| `Tutor__AnthropicApiKey` | chave da Anthropic, usada pelo tira-dúvidas |
 
 Todas são obrigatórias. Se faltar alguma, a API não liga e o erro diz qual.
 
 Antes de publicar:
 
 - Web e API precisam responder no mesmo host (por exemplo, `/api` no mesmo domínio). O cookie `__Host-passway` não vale entre subdomínios.
+- Um proxy não pode juntar as respostas `text/event-stream` antes de repassar. Se juntar, o tira-dúvidas só aparece no fim.
 - Atrás de um proxy, a API precisa receber o IP real da pessoa. Sem isso, o limite de pedidos de login vale para todo mundo junto.
 - As chaves do ASP.NET Data Protection precisam ficar guardadas entre publicações. Sem isso, cada publicação desloga todo mundo.

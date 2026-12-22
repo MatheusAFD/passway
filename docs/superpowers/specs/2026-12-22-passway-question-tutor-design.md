@@ -1,6 +1,6 @@
 # Passway: design da IA e da parte 5 (tira-dúvidas da questão)
 
-Status: aguardando aprovação.
+Status: aprovado e implementado.
 
 ## Por quê
 
