@@ -1,0 +1,239 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rumo.Integration.Tests;
+
+[TestClass]
+public sealed class AuthTests(TestContext testContext)
+{
+    private const string Email = "ana@example.com";
+
+    private ApiFactory _api = null!;
+    private HttpClient _client = null!;
+
+    private CancellationToken Token => testContext.CancellationToken;
+
+    [TestInitialize]
+    public async Task StartAsync()
+    {
+        _api = await ApiFactory.CreateAsync(Token);
+        _client = _api.CreateBrowser();
+    }
+
+    [TestCleanup]
+    public async Task StopAsync() => await _api.DisposeAsync();
+
+    [TestMethod]
+    public async Task Me_WithoutCookie_Returns401()
+    {
+        var response = await _client.GetAsync("/api/auth/me", Token);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Verify_NewEmail_CreatesAccountAndSignsIn()
+    {
+        var token = await _api.RequestTokenAsync(_client, Email, Token);
+
+        var response = await VerifyAsync(_client, token);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+        var me = await _client.GetFromJsonAsync<Dictionary<string, string>>("/api/auth/me", Token);
+        Assert.AreEqual(Email, me!["email"]);
+        await using var db = _api.CreateContext();
+        Assert.AreEqual(Email, (await db.Users.SingleAsync(Token)).Email);
+    }
+
+    [TestMethod]
+    public async Task Verify_ExistingEmail_ReusesAccount()
+    {
+        await _api.CreateSignedInClientAsync("ana@example.com", Token);
+
+        await _api.CreateSignedInClientAsync("ANA@Example.com", Token);
+
+        await using var db = _api.CreateContext();
+        Assert.AreEqual(1, await db.Users.CountAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task Verify_SetsHardenedCookie()
+    {
+        var token = await _api.RequestTokenAsync(_client, Email, Token);
+
+        var response = await VerifyAsync(_client, token);
+
+        var cookie = Assert.ContainsSingle(response.Headers.GetValues("Set-Cookie"));
+        var attributes = cookie.Split("; ").Skip(1).ToArray();
+        Assert.StartsWith("__Host-rumo=", cookie);
+        Assert.Contains("httponly", attributes);
+        Assert.Contains("secure", attributes);
+        Assert.Contains("samesite=lax", attributes);
+        Assert.Contains("path=/", attributes);
+        Assert.DoesNotContain("domain=", cookie);
+    }
+
+    [TestMethod]
+    public async Task Verify_SameTokenTwice_Returns400()
+    {
+        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        await VerifyAsync(_client, token);
+
+        var response = await VerifyAsync(_api.CreateBrowser(), token);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.IsFalse(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [TestMethod]
+    public async Task Verify_SameTokenTwiceAtOnce_SignsInOnce()
+    {
+        var token = await _api.RequestTokenAsync(_client, Email, Token);
+
+        var responses = await Task.WhenAll(
+            VerifyAsync(_api.CreateBrowser(), token),
+            VerifyAsync(_api.CreateBrowser(), token));
+
+        CollectionAssert.AreEquivalent(
+            new[] { HttpStatusCode.NoContent, HttpStatusCode.BadRequest },
+            responses.Select(response => response.StatusCode).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Verify_OlderLinkAfterSignIn_Returns400()
+    {
+        var older = await _api.RequestTokenAsync(_client, Email, Token);
+        var newer = await _api.RequestTokenAsync(_client, Email, Token);
+        await VerifyAsync(_client, newer);
+
+        var response = await VerifyAsync(_api.CreateBrowser(), older);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow(14, HttpStatusCode.NoContent)]
+    [DataRow(15, HttpStatusCode.BadRequest)]
+    public async Task Verify_AfterSomeMinutes_RespectsExpiration(int minutes, HttpStatusCode expected)
+    {
+        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        _api.Clock.Now += TimeSpan.FromMinutes(minutes);
+
+        var response = await VerifyAsync(_client, token);
+
+        Assert.AreEqual(expected, response.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("nao-existe")]
+    public async Task Verify_UnknownToken_Returns400(string token)
+    {
+        var response = await VerifyAsync(_client, token);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task RequestLink_StoresOnlyTheHash()
+    {
+        var token = await _api.RequestTokenAsync(_client, Email, Token);
+
+        await using var db = _api.CreateContext();
+        var link = await db.LoginLinks.SingleAsync(Token);
+        CollectionAssert.AreEqual(SHA256.HashData(Encoding.UTF8.GetBytes(token)), link.TokenHash);
+    }
+
+    [TestMethod]
+    public async Task RequestLink_KnownAndUnknownEmail_SameResponse()
+    {
+        await _api.CreateSignedInClientAsync(Email, Token);
+
+        var known = await RequestAsync(_client, Email);
+        var unknown = await RequestAsync(_client, "bia@example.com");
+
+        Assert.AreEqual(HttpStatusCode.Accepted, known.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Accepted, unknown.StatusCode);
+        Assert.AreEqual(
+            await known.Content.ReadAsStringAsync(Token),
+            await unknown.Content.ReadAsStringAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task RequestLink_FourthInFifteenMinutes_SendsNothing()
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            var response = await RequestAsync(_client, Email);
+            Assert.AreEqual(HttpStatusCode.Accepted, response.StatusCode);
+        }
+
+        Assert.HasCount(3, _api.Emails.Sent);
+
+        _api.Clock.Now += TimeSpan.FromMinutes(15);
+        await RequestAsync(_client, Email);
+
+        Assert.HasCount(4, _api.Emails.Sent);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("ana")]
+    [DataRow("Ana <ana@example.com>")]
+    [DataRow("ana@example.com\r\nBcc: x@example.com")]
+    public async Task RequestLink_MalformedEmail_Returns400(string email)
+    {
+        var response = await RequestAsync(_client, email);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.IsEmpty(_api.Emails.Sent);
+    }
+
+    [TestMethod]
+    public async Task RequestLink_TooManyFromSameIp_Returns429()
+    {
+        await using var api = await ApiFactory.CreateAsync(Token, requestsPerMinute: 2);
+        var client = api.CreateBrowser();
+        await RequestAsync(client, "a@example.com");
+        await RequestAsync(client, "b@example.com");
+
+        var response = await RequestAsync(client, "c@example.com");
+
+        Assert.AreEqual(HttpStatusCode.TooManyRequests, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Logout_ClearsSession()
+    {
+        var client = await _api.CreateSignedInClientAsync(Email, Token);
+
+        var response = await client.PostAsync("/api/auth/logout", null, Token);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+        var me = await client.GetAsync("/api/auth/me", Token);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, me.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow(ApiFactory.WebOrigin, true)]
+    [DataRow("https://evil.test", false)]
+    public async Task Cors_OnlyWebOriginIsAllowed(string origin, bool allowed)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/health");
+        request.Headers.Add("Origin", origin);
+
+        var response = await _client.SendAsync(request, Token);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    private Task<HttpResponseMessage> RequestAsync(HttpClient client, string email) =>
+        client.PostAsJsonAsync("/api/auth/magic-link", new { email }, Token);
+
+    private Task<HttpResponseMessage> VerifyAsync(HttpClient client, string token) =>
+        client.PostAsJsonAsync("/api/auth/magic-link/verify", new { token }, Token);
+}

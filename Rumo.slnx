@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/apps/" />
+  <Folder Name="/apps/api/">
+    <Project Path="apps/api/Rumo.Api.csproj" />
+  </Folder>
   <Folder Name="/apps/importer/">
     <Project Path="apps/importer/Rumo.Importer.csproj" />
   </Folder>

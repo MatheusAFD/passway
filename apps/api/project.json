@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "dev": {
+      "command": "dotnet watch run --non-interactive",
+      "options": { "cwd": "{projectRoot}" },
+      "continuous": true
+    }
+  }
+}

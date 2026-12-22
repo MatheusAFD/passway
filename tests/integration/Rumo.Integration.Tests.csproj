@@ -3,9 +3,11 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../apps/api/Rumo.Api.csproj" />
     <ProjectReference Include="../../libs/data/Rumo.Data.csproj" />
   </ItemGroup>
 </Project>
