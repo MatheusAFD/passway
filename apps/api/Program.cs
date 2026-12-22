@@ -1,5 +1,5 @@
+using System.Reflection;
 using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore;
 using Passway.Api;
 using Passway.Api.Auth;
 using Passway.Api.Email;
@@ -8,17 +8,21 @@ using Passway.Api.MockExams;
 using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
 using Passway.Api.StudyPlans;
-using Passway.Data;
 
-var builder = WebApplication.CreateBuilder(args);
+var isGeneratingOpenApi = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    EnvironmentName = isGeneratingOpenApi ? Environments.Development : null,
+});
 var services = builder.Services;
 var configuration = builder.Configuration;
 
 services.AddOpenApi();
 services.AddProblemDetails();
 services.AddSingleton(TimeProvider.System);
-services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(configuration.GetConnectionString("Default")));
+services.AddDatabase(configuration);
+services.AddWebCors(configuration);
 services.AddEmail(configuration);
 services.AddMagicLinkAuth(configuration);
 services.AddScoped<StudyPlanService>();
@@ -31,12 +35,6 @@ services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RespectNullableAnnotations = true;
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
-
-services.AddCors(options => options.AddDefaultPolicy(policy => policy
-    .WithOrigins(configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
-    .WithHeaders("Content-Type")
-    .WithMethods("GET", "POST", "PUT", "DELETE")
-    .AllowCredentials()));
 
 var app = builder.Build();
 

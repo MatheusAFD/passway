@@ -23,7 +23,15 @@ internal static class AuthExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.Section));
+        services.AddOptions<AuthOptions>()
+            .Bind(configuration.GetSection(AuthOptions.Section))
+            .Validate(
+                options => IsWebAddress(options.WebBaseUrl),
+                "Auth:WebBaseUrl must have the full address of the site, such as https://example.com.")
+            .Validate(
+                options => options.RequestsPerMinute > 0,
+                "Auth:RequestsPerMinute must be greater than zero.")
+            .ValidateOnStart();
         services.AddScoped<MagicLinkService>();
 
         services
@@ -58,6 +66,10 @@ internal static class AuthExtensions
 
         return services;
     }
+
+    private static bool IsWebAddress(string address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     private static async Task RejectDeletedAccountAsync(CookieValidatePrincipalContext context)
     {

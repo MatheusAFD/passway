@@ -77,6 +77,9 @@ public sealed class ResendEmailSenderTests(TestContext testContext)
         await using var api = factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
+            builder.UseSetting("ConnectionStrings:Default", "Host=localhost;Database=never-opened");
+            builder.UseSetting("AllowedOrigins:0", ApiFactory.WebOrigin);
+            builder.UseSetting("Auth:WebBaseUrl", ApiFactory.WebOrigin);
             builder.UseSetting("Email:From", "Passway <passway@example.com>");
             builder.UseSetting("Email:ResendApiKey", "test-key");
             builder.ConfigureTestServices(services => services.ConfigureHttpClientDefaults(

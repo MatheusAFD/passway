@@ -65,6 +65,8 @@ public sealed class ApiFactory(string connectionString, int requestsPerMinute = 
         builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.UseSetting("AllowedOrigins:0", WebOrigin);
         builder.UseSetting("Auth:WebBaseUrl", WebOrigin);
+        builder.UseSetting("Email:Provider", "Smtp");
+        builder.UseSetting("Email:From", "Passway <passway@web.test>");
         builder.UseSetting("Auth:RequestsPerMinute", $"{requestsPerMinute}");
         builder.ConfigureTestServices(services =>
         {

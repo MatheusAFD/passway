@@ -7,7 +7,15 @@ internal static class EmailExtensions
     public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(EmailOptions.Section);
-        services.Configure<EmailOptions>(section);
+        services.AddOptions<EmailOptions>()
+            .Bind(section)
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.From),
+                "Email:From must have the sender of the login e-mail.")
+            .Validate(
+                options => options.Provider != EmailProvider.Resend || !string.IsNullOrWhiteSpace(options.ResendApiKey),
+                "Email:ResendApiKey must have the Resend key.")
+            .ValidateOnStart();
 
         if (section.GetValue(nameof(EmailOptions.Provider), EmailProvider.Resend) == EmailProvider.Smtp)
         {

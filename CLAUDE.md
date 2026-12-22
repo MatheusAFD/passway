@@ -58,6 +58,7 @@ Code, routes, database and commits are in English. Only text shown to people is 
 - Every endpoint requires sign in unless it is part of signing in.
 - `sealed` classes, `CancellationToken` in every I/O call, `AsNoTracking` for reads, `TimeProvider` instead of `DateTime.UtcNow`.
 - The API must not touch the database at startup: the build runs it to generate OpenAPI.
+- Settings are options classes with `.Validate(...).ValidateOnStart()`, and each message starts with the setting's key. Each module registers its own in an `Add...` method, called by `Program.cs`.
 - Never log login tokens or e-mails.
 
 ## Exam content

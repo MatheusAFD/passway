@@ -94,6 +94,8 @@ Configuração da API por variáveis de ambiente:
 | `Email__From` | remetente, em um domínio verificado no Resend |
 | `Email__ResendApiKey` | chave do Resend |
 
+Todas são obrigatórias. Se faltar alguma, a API não liga e o erro diz qual.
+
 Antes de publicar:
 
 - Web e API precisam responder no mesmo host (por exemplo, `/api` no mesmo domínio). O cookie `__Host-passway` não vale entre subdomínios.
