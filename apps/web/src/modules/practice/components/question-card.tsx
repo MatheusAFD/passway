@@ -1,7 +1,8 @@
+import { TutorPanel } from '@/modules/tutor/components/tutor-panel'
 import type { PracticeQuestionResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSubmitAnswer } from '../hooks/use-submit-answer'
 import { formatChoice } from '../utils/format'
 import { QuestionBody } from './question-body'
@@ -17,6 +18,7 @@ export function QuestionCard({ question, focusOnMount, onNext }: QuestionCardPro
   const submitAnswer = useSubmitAnswer()
   const cardRef = useRef<HTMLElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
+  const [isTutorOpen, setIsTutorOpen] = useState(false)
   const result = submitAnswer.data
 
   useEffect(() => {
@@ -78,15 +80,26 @@ export function QuestionCard({ question, focusOnMount, onNext }: QuestionCardPro
                 `${result.isCorrect ? 'Isso!' : 'Não foi dessa vez.'} O gabarito é ${formatChoice(question.type, result.correctChoice)}.`}
             </output>
             {result ? (
-              <Button ref={nextRef} onClick={onNext}>
-                Próxima
-              </Button>
+              <div className="flex gap-2">
+                {!isTutorOpen && (
+                  <Button variant="outline" onClick={() => setIsTutorOpen(true)}>
+                    Tirar dúvida
+                  </Button>
+                )}
+                <Button ref={nextRef} onClick={onNext}>
+                  Próxima
+                </Button>
+              </div>
             ) : (
               <Button variant="ghost" disabled={submitAnswer.isPending} onClick={onNext}>
                 Pular
               </Button>
             )}
           </div>
+
+          {result && isTutorOpen && (
+            <TutorPanel questionId={question.id} isCorrect={result.isCorrect} />
+          )}
         </CardContent>
       </Card>
     </article>

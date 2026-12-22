@@ -69,6 +69,16 @@ function logError(error: unknown, _response: Response | undefined, request: Requ
   return error
 }
 
+/** The generated client drops the body of a failed stream, and the reason for the refusal is in it. */
+export async function fetchEventStream(input: RequestInfo | URL, init?: RequestInit) {
+  const request = new Request(input, init)
+  const response = await fetch(request)
+  if (response.ok) return logSuccess(response, request)
+
+  const body: unknown = await response.json().catch(() => undefined)
+  throw logError(toApiError(body, response, request), response, request)
+}
+
 client.setConfig({ baseUrl: env.VITE_API_URL, credentials: 'include' })
 client.interceptors.request.use(logStart)
 client.interceptors.response.use(logSuccess)

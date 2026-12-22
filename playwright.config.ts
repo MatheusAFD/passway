@@ -16,7 +16,8 @@ export default defineConfig({
       command:
         'pnpm db:migrate && dotnet run --project apps/importer -- seed data --examples && dotnet run --project apps/api',
       url: 'http://localhost:4000/health',
-      env: { ConnectionStrings__Default: exampleDatabase },
+      // Without the sample tutor, a key in the student's user secrets would make these tests cost money.
+      env: { ConnectionStrings__Default: exampleDatabase, Tutor__Provider: 'Sample' },
       // A running `pnpm dev` uses the student's database, with real content and progress.
       reuseExistingServer: false,
       timeout: 120_000,
