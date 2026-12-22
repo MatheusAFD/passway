@@ -23,6 +23,15 @@ interface RestrictionFormProps {
   onAdd: (restrictions: TimeRestrictionRequest[]) => void
 }
 
+const emptyForm: FormValues = {
+  repeat: 'Weekly',
+  days: [],
+  date: '',
+  isAllDay: false,
+  startsAt: '',
+  endsAt: '',
+}
+
 export function RestrictionForm({ today, onAdd }: RestrictionFormProps) {
   const id = useId()
   const {
@@ -34,14 +43,7 @@ export function RestrictionForm({ today, onAdd }: RestrictionFormProps) {
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(restrictionSchema),
-    defaultValues: {
-      repeat: 'Weekly',
-      days: [],
-      date: '',
-      isAllDay: false,
-      startsAt: '',
-      endsAt: '',
-    },
+    defaultValues: emptyForm,
   })
   const repeat = watch('repeat')
   const isAllDay = watch('isAllDay')
@@ -55,7 +57,8 @@ export function RestrictionForm({ today, onAdd }: RestrictionFormProps) {
         ? [{ dayOfWeek: null, date: values.date, ...time }]
         : values.days.map((dayOfWeek) => ({ dayOfWeek, date: null, ...time })),
     )
-    reset()
+    // Without values, it would fire the browser's reset event, which makes the checkboxes validate again.
+    reset(emptyForm)
   }
 
   return (

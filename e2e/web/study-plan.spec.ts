@@ -115,3 +115,28 @@ test('asks for an exam notice before planning', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
   }
 })
+
+test('adds one free time after another without leftover errors', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/study-plan/routine')
+  const availability = page.getByRole('region', { name: 'Quando você consegue estudar?' })
+
+  for (const day of ['Segunda', 'Quarta']) {
+    await availability.getByRole('checkbox', { name: day }).check()
+    await availability.getByLabel('Das', { exact: true }).fill('19:00')
+    await availability.getByLabel('Às', { exact: true }).fill('20:30')
+    await availability.getByRole('button', { name: 'Adicionar horário' }).click()
+    await expect(availability.getByText(`${day} · 19:00 às 20:30`)).toBeVisible()
+    await expect(availability.getByRole('checkbox', { name: day })).not.toBeChecked()
+    await expect(availability.getByRole('alert')).toHaveCount(0)
+  }
+
+  await availability.getByRole('checkbox', { name: 'Quarta' }).check()
+  await availability.getByLabel('Das', { exact: true }).fill('20:00')
+  await availability.getByLabel('Às', { exact: true }).fill('21:00')
+  await availability.getByRole('button', { name: 'Adicionar horário' }).click()
+  await expect(
+    availability.getByText('Esse horário cruza com outro que você já marcou'),
+  ).toBeVisible()
+})

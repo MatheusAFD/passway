@@ -15,6 +15,8 @@ interface AvailabilityFormProps {
   onAdd: (times: AvailableTimeRequest[]) => void
 }
 
+const emptyForm: FormValues = { days: [], startsAt: '', endsAt: '' }
+
 export function AvailabilityForm({ availability, onAdd }: AvailabilityFormProps) {
   const {
     control,
@@ -25,7 +27,7 @@ export function AvailabilityForm({ availability, onAdd }: AvailabilityFormProps)
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(availabilitySchema),
-    defaultValues: { days: [], startsAt: '', endsAt: '' },
+    defaultValues: emptyForm,
   })
 
   function onSubmit({ days, startsAt, endsAt }: FormValues) {
@@ -40,7 +42,8 @@ export function AvailabilityForm({ availability, onAdd }: AvailabilityFormProps)
     }
 
     onAdd(times)
-    reset()
+    // Without values, it would fire the browser's reset event, which makes the checkboxes validate again.
+    reset(emptyForm)
   }
 
   return (
