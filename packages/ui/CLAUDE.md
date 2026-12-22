@@ -16,9 +16,7 @@
 | Dialog | `@repo/ui/components/dialog` | `Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`, etc. |
 | Select | `@repo/ui/components/select` | `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, etc. |
 | Checkbox | `@repo/ui/components/checkbox` | `Checkbox` |
-| Tooltip | `@repo/ui/components/tooltip` | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent` |
-| Badge | `@repo/ui/components/badge` | `Badge`, `badgeVariants` |
-| Separator | `@repo/ui/components/separator` | `Separator` |
+| Table | `@repo/ui/components/table` | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, etc. |
 
 Or import everything from `@repo/ui` (barrel export).
 

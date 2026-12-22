@@ -15,7 +15,6 @@ libs/
 packages/
 ├── api-types/  # Types, client and TanStack Query options generated from the API's OpenAPI document
 ├── ui/         # shadcn/ui + Radix UI components
-├── shared/     # ok/err helpers and types
 └── typescript-config/
 data/           # catalog.json and made-up examples; data/private/ holds real content and is git-ignored
 tests/          # MSTest: domain (unit), importer and integration (API + PostgreSQL)

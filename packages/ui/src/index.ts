@@ -35,14 +35,6 @@ export {
 } from './components/select'
 export { Checkbox } from './components/checkbox'
 export {
-  TooltipProvider,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from './components/tooltip'
-export { Badge, badgeVariants } from './components/badge'
-export { Separator } from './components/separator'
-export {
   Table,
   TableHeader,
   TableBody,

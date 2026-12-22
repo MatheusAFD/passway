@@ -2,11 +2,10 @@
 
 ## File Naming
 
-- **Components**: kebab-case (e.g., `pet-info-card.tsx`)
-- **Utilities/Services**: kebab-case (e.g., `pet-service.ts`)
+- **Components**: kebab-case (e.g., `question-card.tsx`)
+- **Utilities/Services**: kebab-case (e.g., `api-client.ts`)
 - **Hooks**: kebab-case with `use-` prefix (e.g., `use-auth-actions.ts`)
 - **Constants**: kebab-case (e.g., `http-status-code.ts`)
-- **Types/Domain**: kebab-case with `.domain` suffix (e.g., `pet.domain.ts`)
 
 ## Component Patterns
 
@@ -64,42 +63,24 @@ export function TextField(props: TextFieldProps) {
 }
 ```
 
-### 3. Server Functions
-
-Use TanStack Start server functions for SSR data:
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-export const getPetByTrackingCodeFn = createServerFn(
-  'GET',
-  async (trackingCode: string) => {
-    const petService = PetServiceFactory.create()
-    return await petService.getPetByTrackingCode(trackingCode)
-  },
-)
-```
-
 ## Schema Validation
 
 Use Zod for runtime validation:
 
 ```tsx
+import type { MagicLinkRequest } from '@repo/api-types'
 import { z } from 'zod'
 
-export const petFormSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  species: z.enum(['dog', 'cat']),
-  breed: z.string().optional(),
-})
-
-export type PetFormInput = z.infer<typeof petFormSchema>
+export const signInSchema = z.object({
+  email: z.string().min(1, 'Digite seu e-mail').email('E-mail inválido'),
+}) satisfies z.ZodType<MagicLinkRequest>
 ```
 
 **Rules:**
 
 - One schema file per feature in `modules/{feature}/schemas/`
-- Export both schema and inferred type
+- Check the schema against the generated request type with `satisfies`
+- Write error messages in Portuguese
 
 ## Type Naming — Request / Response
 
@@ -107,26 +88,15 @@ Types that represent API payloads (form submissions, mutations, queries) must us
 
 ```ts
 // ✅ Correct
-type SignInRequest = z.infer<typeof signInSchema>
-type SignUpRequest = z.infer<typeof signUpSchema>
-type CreatePetRequest = z.infer<typeof createPetSchema>
-type UpdateUserRequest = z.infer<typeof updateUserSchema>
-type GetPetResponse = { id: string; name: string; species: string }
+type MagicLinkRequest = { email: string }
+type StudyGoalResponse = { examNoticeSlug: string }
 
 // ❌ Incorrect
-type LoginInput = ...
-type RegisterInput = ...
-type CreatePetPayload = ...
-type UpdateUserDto = ...
+type MagicLinkInput = ...
+type StudyGoalDto = ...
 ```
 
-**Rules:**
-
-- Schemas: `{verb}{noun}Schema` (e.g. `signInSchema`, `createPetSchema`)
-- Request types: `{VerbNoun}Request` (e.g. `SignInRequest`, `CreatePetRequest`)
-- Response types: `{VerbNoun}Response` (e.g. `GetPetResponse`, `ListUsersResponse`)
-- Use `.min()`, `.max()`, etc. with custom error messages
-- Colocate domain types in `domain/` folder
+The web gets these types from `@repo/api-types`, so their names come from the records in `apps/api`.
 
 ## Styling Rules
 
