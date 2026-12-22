@@ -17,7 +17,7 @@ src/
     ├── index.tsx
     ├── auth/         # /auth/sign-in and /auth/verify
     ├── _authed.tsx   # Protected layout
-    └── _authed/      # /dashboard, /exam-notices, /exam-notices/$slug
+    └── _authed/      # /dashboard, /exam-notices, /practice, /study-plan
 ```
 
 ## Session

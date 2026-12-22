@@ -1,6 +1,6 @@
 # Passway
 
-App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões e acompanha o % de acertos por assunto.
+App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões, acompanha o % de acertos por assunto e recebe um plano de estudo semanal que cabe na sua rotina.
 
 ## Stack
 

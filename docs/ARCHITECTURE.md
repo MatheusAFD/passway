@@ -14,8 +14,16 @@ apps/web ──HTTP──> apps/api ──┐
 
 - `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
 - `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
-- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `Practice`, `StudyGoals`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
+- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `Practice`, `StudyGoals`, `StudyPlans`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
 - `apps/importer`: lê `data/private/` (ou os exemplos de `data/`) e grava no banco. Rodar de novo não duplica nada. Também lê provas da Cebraspe em PDF.
+
+## Plano de estudo
+
+1. `StudyCalendar` desconta as restrições dos horários livres e divide o que sobra em sessões.
+2. `WeekPlanner` escolhe o assunto de cada sessão pelo peso na prova, pelos acertos e por quantas vezes ele já apareceu.
+3. `ExamForecast` repete essas regras até a data da prova para dizer o que cabe.
+
+As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Quem consulta o relógio e o banco é o `StudyPlanService`, na API. Ele grava a semana e só a remonta quando um dia é perdido ou quando a rotina, o edital ou a data da prova mudam. Uma trava por pessoa impede que duas abas montem a mesma semana.
 
 ## Tipos da API
 
