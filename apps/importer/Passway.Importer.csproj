@@ -3,6 +3,12 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Passway.Importer.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../libs/data/Passway.Data.csproj" />
   </ItemGroup>
 </Project>

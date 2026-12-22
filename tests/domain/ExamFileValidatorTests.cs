@@ -40,10 +40,10 @@ public sealed class ExamFileValidatorTests
     [TestMethod]
     public void Validate_BlankMetadata_ReturnsOneErrorPerField()
     {
-        var file = File(Valid) with { Organization = "", Position = " ", SourceUrl = "" };
+        var file = File(Valid) with { Organization = "", Position = " ", Year = 0, SourceUrl = "" };
 
         CollectionAssert.AreEqual(
-            new[] { "prova: falta o órgão", "prova: falta o cargo", "prova: falta o endereço da fonte" },
+            new[] { "prova: falta o órgão", "prova: falta o cargo", "prova: falta o endereço da fonte", "prova: falta o ano" },
             ExamFileValidator.Validate(file, Catalog).ToArray());
     }
 

@@ -1,0 +1,38 @@
+using Passway.Domain.Exams;
+
+namespace Passway.Domain.Tests;
+
+[TestClass]
+public sealed class CebraspeAnswerKeyParserTests
+{
+    [TestMethod]
+    public void Parse_TwoColumns_ReadsAnswersAndIgnoresPadding()
+    {
+        var answers = Parse(
+            "CARGO 9: TÉCNICO",
+            "Aplicação: 01/06/2025",
+            "0",
+            "Obs.: ( X ) item anulado.",
+            "Item 51 52 53",
+            "Gabarito E C X",
+            "0 0 0",
+            "0 0 0",
+            "54 55 0",
+            "C E 0");
+
+        CollectionAssert.AreEqual(
+            new[] { "51E", "52C", "53X", "54C", "55E" },
+            answers.OrderBy(a => a.Key).Select(a => $"{a.Key}{a.Value}").ToArray());
+    }
+
+    [TestMethod]
+    public void Parse_FewerAnswersThanNumbers_Throws() =>
+        Assert.ThrowsExactly<InvalidDataException>(() => Parse("Item 1 2 3", "Gabarito E C"));
+
+    [TestMethod]
+    public void Parse_NoAnswers_Throws() =>
+        Assert.ThrowsExactly<InvalidDataException>(() => Parse("CARGO 9: TÉCNICO"));
+
+    private static IReadOnlyDictionary<int, string> Parse(params string[] lines) =>
+        CebraspeAnswerKeyParser.Parse([.. lines.Select(line => new TextLine(0, line))]);
+}

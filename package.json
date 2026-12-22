@@ -23,7 +23,8 @@
     "clean": "nx run-many -t clean && rimraf node_modules .nx",
     "prepare": "husky",
     "db:migrate": "nx db:migrate Passway.Data",
-    "db:seed": "nx db:seed Passway.Importer"
+    "db:seed": "nx db:seed Passway.Importer",
+    "exam:extract": "dotnet run --project apps/importer -- extract"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

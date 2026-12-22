@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Passway.Api.Auth;
 using Passway.Api.Email;
 using Passway.Api.ExamNotices;
+using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
 using Passway.Data;
 
@@ -45,5 +46,6 @@ app.MapGet("/health", () => TypedResults.Ok()).ExcludeFromDescription();
 app.MapAuth();
 app.MapExamNotices();
 app.MapStudyGoal();
+app.MapPractice();
 
 app.Run();

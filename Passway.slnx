@@ -17,6 +17,9 @@
   <Folder Name="/tests/domain/">
     <Project Path="tests/domain/Passway.Domain.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/importer/">
+    <Project Path="tests/importer/Passway.Importer.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/integration/">
     <Project Path="tests/integration/Passway.Integration.Tests.csproj" />
   </Folder>

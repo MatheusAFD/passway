@@ -1,4 +1,5 @@
 using Passway.Data.Import;
+using Passway.Domain.Exams;
 using Passway.Domain.Import;
 
 namespace Passway.Integration.Tests;
@@ -32,9 +33,9 @@ internal static class SampleData
         new("direito", "Direito Administrativo", [new("atos", "Atos administrativos")]),
     ];
 
-    public static async Task LoadAsync(ApiFactory api, CancellationToken cancellationToken)
+    public static async Task LoadAsync(ApiFactory api, CancellationToken cancellationToken, params ExamFile[] exams)
     {
         await using var db = api.CreateContext();
-        await new ContentImporter(db).ImportAsync(Catalog, [Court, Agency], [], cancellationToken);
+        await new ContentImporter(db).ImportAsync(Catalog, [Court, Agency], exams, cancellationToken);
     }
 }

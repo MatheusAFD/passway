@@ -31,6 +31,11 @@ public static class ExamFileValidator
             yield return $"falta {name}";
         }
 
+        if (file.Year <= 0)
+        {
+            yield return "falta o ano";
+        }
+
         foreach (var key in Repeated(file.Passages.Select(passage => passage.Key)))
         {
             yield return $"texto \"{key}\" aparece mais de uma vez";
