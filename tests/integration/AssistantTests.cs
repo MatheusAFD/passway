@@ -24,8 +24,6 @@ public sealed class AssistantTests(TestContext testContext)
 
     private const string FullReply = "O item troca a regra pela exceção.";
 
-    private static readonly DateOnly Monday = new(2027, 3, 1);
-
     private static readonly ExamNoticeFile Court = SampleData.Court with
     {
         Exam = SampleData.Court.Exam with { MinimumScore = 50m, WrongAnswerPenalty = 0.5m },
@@ -56,6 +54,7 @@ public sealed class AssistantTests(TestContext testContext)
 
     private ApiFactory _api = null!;
     private HttpClient _client = null!;
+    private AssistantScenario _scenario = null!;
 
     private CancellationToken Token => testContext.CancellationToken;
 
@@ -63,9 +62,10 @@ public sealed class AssistantTests(TestContext testContext)
     public async Task StartAsync()
     {
         _api = await ApiFactory.CreateAsync(Token);
-        MoveTo(Monday, 8);
+        AssistantScenario.MoveTo(_api, AssistantScenario.Monday, 8);
         await SampleData.LoadAsync(_api, [Court, SampleData.Agency], [Exam], Token);
         _client = await SignInAsync(Email);
+        _scenario = CreateScenario(_client);
     }
 
     [TestCleanup]
@@ -130,7 +130,7 @@ public sealed class AssistantTests(TestContext testContext)
     {
         var other = await SignInAsync("bia@example.com");
         await AskAsync(client: other);
-        var tutorUrl = $"/api/practice/questions/{await AnswerAsync("Crase um", "E")}/tutor-turns";
+        var tutorUrl = $"/api/practice/questions/{await _scenario.AnswerAsync("Crase um", "E")}/tutor-turns";
         await ReadEventsAsync(await PostAsync(Message, url: tutorUrl));
 
         await _client.DeleteAsync(Url, Token);
@@ -143,7 +143,7 @@ public sealed class AssistantTests(TestContext testContext)
     public async Task Turns_OfTheQuestionTutorOrAnotherPerson_AreNotShownNorSent()
     {
         await AskAsync(client: await SignInAsync("bia@example.com"));
-        var tutorUrl = $"/api/practice/questions/{await AnswerAsync("Crase um", "E")}/tutor-turns";
+        var tutorUrl = $"/api/practice/questions/{await _scenario.AnswerAsync("Crase um", "E")}/tutor-turns";
         await ReadEventsAsync(await PostAsync(Message, url: tutorUrl));
 
         Assert.IsEmpty(await GetTurnsAsync());
@@ -155,7 +155,7 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Ask_LimitUsedUpInTheQuestionTutor_Returns429()
     {
-        var tutorUrl = $"/api/practice/questions/{await AnswerAsync("Crase um", "E")}/tutor-turns";
+        var tutorUrl = $"/api/practice/questions/{await _scenario.AnswerAsync("Crase um", "E")}/tutor-turns";
         for (var number = 1; number <= 10; number++)
         {
             await ReadEventsAsync(await PostAsync(Message, url: tutorUrl));
@@ -179,21 +179,21 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Ask_DuringAMockExam_Returns409UntilItEnds()
     {
-        var id = await StartMockExamAsync();
+        var id = await _scenario.StartMockExamAsync();
 
         var response = await PostAsync(Message);
 
         Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
         Assert.AreEqual("Termine o simulado antes de falar com o assistente.", await ReadDetailAsync(response));
         Assert.IsEmpty(_api.Tutor.Prompts);
-        await SubmitMockExamAsync(id);
+        await _scenario.SubmitMockExamAsync(id);
         await AskAsync();
     }
 
     [TestMethod]
     public async Task Ask_MockExamOutOfTime_IsAccepted()
     {
-        await StartMockExamAsync();
+        await _scenario.StartMockExamAsync();
         _api.Clock.Now += TimeSpan.FromDays(1);
 
         await AskAsync();
@@ -235,9 +235,9 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Ask_DoesNotTellTheAssistantWhoIsAsking()
     {
-        await AnswerAsync("Crase um", "E");
-        await PlanWeekAsync();
-        await SubmitMockExamAsync(await StartMockExamAsync());
+        await _scenario.AnswerAsync("Crase um", "E");
+        await _scenario.CompleteSessionAsync(await _scenario.PlanWeekAsync());
+        await _scenario.SubmitMockExamAsync(await _scenario.StartMockExamAsync());
 
         var results = string.Concat(await RunEveryToolAsync());
 
@@ -264,9 +264,9 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Tools_OnlyRead()
     {
-        await AnswerAsync("Crase um", "E");
-        await PlanWeekAsync();
-        MoveTo(Monday.AddDays(3), 8);
+        await _scenario.AnswerAsync("Crase um", "E");
+        await _scenario.CompleteSessionAsync(await _scenario.PlanWeekAsync());
+        AssistantScenario.MoveTo(_api, AssistantScenario.Monday.AddDays(3), 8);
         var before = await CountRowsAsync();
 
         await RunEveryToolAsync();
@@ -290,7 +290,7 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task ExamNotice_PersonChoseAnotherDate_UsesIt()
     {
-        await ChooseAsync(_client, "court", Monday.AddDays(10));
+        await _scenario.ChooseAsync("court", AssistantScenario.Monday.AddDays(10));
 
         Assert.AreEqual(10, (await RunAsync("get_exam_notice")).GetProperty("daysLeft").GetInt32());
     }
@@ -298,7 +298,7 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task ExamNotice_WithoutDate_SaysNothingAboutIt()
     {
-        await ChooseAsync(_client, "agency");
+        await _scenario.ChooseAsync("agency");
 
         Assert.IsFalse((await RunAsync("get_exam_notice")).TryGetProperty("daysLeft", out _));
     }
@@ -306,10 +306,10 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Progress_WithoutTopic_HasTheTotalsAndTheWeakestTopicsFirst()
     {
-        await AnswerAsync("Crase um", "C");
-        await AnswerAsync("Crase dois", "C");
-        await AnswerAsync("Crase três", "E");
-        await AnswerAsync("Atos um", "A");
+        await _scenario.AnswerAsync("Crase um", "C");
+        await _scenario.AnswerAsync("Crase dois", "C");
+        await _scenario.AnswerAsync("Crase três", "E");
+        await _scenario.AnswerAsync("Atos um", "A");
 
         var progress = await RunAsync("get_progress");
 
@@ -354,7 +354,7 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Tool_InputOfTheWrongType_IsIgnored()
     {
-        await AnswerAsync("Crase um", "E");
+        await _scenario.AnswerAsync("Crase um", "E");
 
         var result = await RunAsync("get_answered_questions", new { topic = 5, only_wrong = "sim", skip = -3 });
 
@@ -365,9 +365,9 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Questions_OnlyAnsweredOnesAppear()
     {
-        await AnswerAsync("Crase um", "E");
-        await AnswerAsync("Crase dois", "C");
-        await AnswerAsync("Crase três", "E", await SignInAsync("bia@example.com"));
+        await _scenario.AnswerAsync("Crase um", "E");
+        await _scenario.AnswerAsync("Crase dois", "C");
+        await CreateScenario(await SignInAsync("bia@example.com")).AnswerAsync("Crase três", "E");
 
         var wrong = await RunAsync("get_answered_questions");
         var all = await RunAsync("get_answered_questions", new { only_wrong = false });
@@ -379,9 +379,9 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task Questions_HaveEverythingNeededToExplainThem()
     {
-        await AnswerAsync("Crase um", "E");
+        await _scenario.AnswerAsync("Crase um", "E");
         _api.Clock.Now += TimeSpan.FromMinutes(1);
-        await AnswerAsync("Atos um", "A");
+        await _scenario.AnswerAsync("Atos um", "A");
 
         var questions = (await RunAsync("get_answered_questions")).GetProperty("questions");
 
@@ -398,7 +398,7 @@ public sealed class AssistantTests(TestContext testContext)
     {
         foreach (var statement in new[] { "Crase um", "Crase dois", "Crase três", "Crase quatro", "Atos dois" })
         {
-            await AnswerAsync(statement, "E");
+            await _scenario.AnswerAsync(statement, "E");
             _api.Clock.Now += TimeSpan.FromMinutes(1);
         }
 
@@ -413,8 +413,8 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task StudyWeek_ShowsWhatWasDoneMissedAndIsStillToCome()
     {
-        await PlanWeekAsync();
-        MoveTo(Monday.AddDays(2), 8);
+        await _scenario.CompleteSessionAsync(await _scenario.PlanWeekAsync());
+        AssistantScenario.MoveTo(_api, AssistantScenario.Monday.AddDays(2), 8);
 
         var week = await RunAsync("get_study_week");
 
@@ -430,8 +430,8 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task StudyWeek_OfAnotherExamNotice_IsNotShown()
     {
-        await PlanWeekAsync();
-        await ChooseAsync(_client, "agency", Monday.AddDays(60));
+        await _scenario.CompleteSessionAsync(await _scenario.PlanWeekAsync());
+        await _scenario.ChooseAsync("agency", AssistantScenario.Monday.AddDays(60));
 
         Assert.IsTrue((await RunAsync("get_study_week")).TryGetProperty("message", out _));
     }
@@ -439,7 +439,7 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task MockExams_HaveTheScoreAndTheSubjectsOfTheLatest()
     {
-        await SubmitMockExamAsync(await StartMockExamAsync());
+        await _scenario.SubmitMockExamAsync(await _scenario.StartMockExamAsync());
 
         var result = await RunAsync("get_mock_exams");
 
@@ -473,76 +473,14 @@ public sealed class AssistantTests(TestContext testContext)
             .Select(question => question.GetProperty("statement").GetString()),
     ];
 
-    private void MoveTo(DateOnly date, int hour) =>
-        _api.Clock.Now = new DateTimeOffset(date, new TimeOnly(hour, 0), TimeSpan.FromHours(-3)).ToUniversalTime();
+    private AssistantScenario CreateScenario(HttpClient client) => new(_api, client, Token);
 
     private async Task<HttpClient> SignInAsync(string email)
     {
         var client = await _api.CreateSignedInClientAsync(email, Token);
-        await ChooseAsync(client, "court");
+        await CreateScenario(client).ChooseAsync("court");
         return client;
     }
-
-    private async Task ChooseAsync(HttpClient client, string examNoticeSlug, DateOnly? examDate = null)
-    {
-        var response = await client.PutAsJsonAsync("/api/study-goal", new { examNoticeSlug, examDate }, Token);
-        response.EnsureSuccessStatusCode();
-    }
-
-    private async Task<Guid> AnswerAsync(string statement, string choice, HttpClient? client = null)
-    {
-        await using var db = _api.CreateContext();
-        var questionId = await db.Questions
-            .Where(question => question.Statement == statement)
-            .Select(question => question.Id)
-            .SingleAsync(Token);
-        var response = await (client ?? _client).PostAsJsonAsync(
-            "/api/practice/answers",
-            new { questionId, choice },
-            Token);
-        response.EnsureSuccessStatusCode();
-        return questionId;
-    }
-
-    private async Task PlanWeekAsync()
-    {
-        var routine = await _client.PutAsJsonAsync(
-            "/api/study-plan/routine",
-            new
-            {
-                availability = new[]
-                {
-                    new { dayOfWeek = "Monday", startsAt = "19:00:00", endsAt = "19:50:00" },
-                    new { dayOfWeek = "Tuesday", startsAt = "19:00:00", endsAt = "19:50:00" },
-                    new { dayOfWeek = "Wednesday", startsAt = "19:00:00", endsAt = "19:50:00" },
-                },
-                restrictions = Array.Empty<object>(),
-            },
-            Token);
-        routine.EnsureSuccessStatusCode();
-        var response = await _client.PutAsync("/api/study-plan/week", content: null, Token);
-        response.EnsureSuccessStatusCode();
-        var week = await response.Content.ReadFromJsonAsync<JsonElement>(Token);
-        var sessionId = week.GetProperty("sessions")[0].GetProperty("id").GetGuid();
-        var completion = await _client.PutAsync(
-            $"/api/study-plan/sessions/{sessionId}/completion",
-            content: null,
-            Token);
-        completion.EnsureSuccessStatusCode();
-    }
-
-    private async Task<Guid> StartMockExamAsync()
-    {
-        var response = await _client.PostAsJsonAsync(
-            "/api/mock-exams",
-            new { kind = "ShortExam", questionCount = 7 },
-            Token);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("id").GetGuid();
-    }
-
-    private async Task SubmitMockExamAsync(Guid id) =>
-        (await _client.PutAsync($"/api/mock-exams/{id}/submission", content: null, Token)).EnsureSuccessStatusCode();
 
     private async Task<JsonElement> RunAsync(string tool, object? input = null)
     {
