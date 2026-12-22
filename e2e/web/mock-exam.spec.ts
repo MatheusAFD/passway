@@ -163,6 +163,26 @@ test('shows an answer that was not saved and saves it again', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Questão 1, respondida' })).toBeVisible()
 })
 
+test('waits for an answer on its way before submitting, and warns if it fails', async ({
+  page,
+}) => {
+  await openMockExams(page)
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+  const { promise: connectionLost, resolve: loseConnection } = Promise.withResolvers<void>()
+  await page.route('**/choice', async (route) => {
+    await connectionLost
+    await route.abort()
+  })
+  await page.getByRole('button', { name: 'Certo' }).click()
+  await page.getByRole('button', { name: 'Entregar' }).click()
+  const confirm = page.getByRole('button', { name: 'Entregar simulado' })
+  await expect(confirm).toBeDisabled()
+
+  loseConnection()
+  await expect(page.getByText('1 questão sem salvar: volte e salve de novo.')).toBeVisible()
+  await expect(confirm).toBeEnabled()
+})
+
 test('leaves, comes back and discards the open exam', async ({ page }) => {
   await openMockExams(page)
   await page.getByRole('button', { name: 'Começar: 8 questões' }).click()

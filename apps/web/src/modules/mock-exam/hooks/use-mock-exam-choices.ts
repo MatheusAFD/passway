@@ -53,6 +53,7 @@ export function useMockExamChoices({ id, questions }: MockExamResponse) {
     choices,
     blankCount: choices.filter(({ choice }) => choice === null).length,
     failedCount: choices.filter(({ hasFailed }) => hasFailed).length,
+    isSaving: Object.values(unsaved).some(({ hasFailed }) => !hasFailed),
     choose,
   }
 }

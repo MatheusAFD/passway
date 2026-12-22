@@ -19,7 +19,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
   const navigate = useNavigate()
   const submit = useSubmitMockExam(mockExam.id)
   const discard = useDiscardMockExam()
-  const { choices, blankCount, failedCount, choose } = useMockExamChoices(mockExam)
+  const { choices, blankCount, failedCount, isSaving, choose } = useMockExamChoices(mockExam)
   const [position, setPosition] = useState(1)
   const questionRef = useRef<HTMLElement>(null)
 
@@ -83,7 +83,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
           title="Entregar o simulado?"
           description={describeSubmission(blankCount, failedCount)}
           confirmLabel="Entregar simulado"
-          isPending={submit.isPending}
+          isPending={submit.isPending || isSaving}
           error={submit.isError && 'Não deu para entregar. Tente de novo em instantes.'}
           onConfirm={finish}
         />
