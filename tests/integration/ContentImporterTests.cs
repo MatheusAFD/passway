@@ -126,7 +126,7 @@ public sealed class ContentImporterTests(TestContext testContext)
     }
 
     private static ExamNoticeFile ExamNotice(string slug, params string[] topics) =>
-        new(slug, slug.ToUpperInvariant(), "Tribunal", "FGV", 2027, null,
+        new(slug, slug.ToUpperInvariant(), "Tribunal", "FGV", 2027, null, new(210, null, 1m, null, []),
         [
             new("portugues", "Português", 1m, 10, [.. topics.Select(t => new ExamNoticeItemFile($"Item {t}", [t]))]),
         ]);

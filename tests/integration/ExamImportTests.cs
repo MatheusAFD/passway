@@ -13,7 +13,7 @@ public sealed class ExamImportTests(TestContext testContext)
     private static readonly IReadOnlyList<CatalogSubject> Catalog =
         [new("portugues", "Língua Portuguesa", [new("crase", "Crase"), new("sintaxe", "Sintaxe")])];
 
-    private static readonly ExamNoticeFile Notice = new("tj", "TJ", "Tribunal", "FGV", 2027, null,
+    private static readonly ExamNoticeFile Notice = new("tj", "TJ", "Tribunal", "FGV", 2027, null, new(210, 270, 1m, 40m, []),
         [new("portugues", "Português", 1m, 10, [new("Crase", ["crase"])])]);
 
     private static readonly QuestionFile First =
@@ -117,6 +117,43 @@ public sealed class ExamImportTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task ImportAsync_QuestionRemovedWhileInMockExam_RejectsImport()
+    {
+        await ImportAsync(Exam(First, Second));
+        await AddMockExamAsync(2);
+
+        var exception = await Assert.ThrowsExactlyAsync<ImportValidationException>(() => ImportAsync(Exam(First)));
+
+        Assert.AreEqual(
+            "prova: questão 2 está em um simulado e não pode sair do arquivo",
+            Assert.ContainsSingle(exception.Errors));
+    }
+
+    [TestMethod]
+    public async Task ImportAsync_ExamWithParts_StoresTheRulesAndReplacesTheParts()
+    {
+        var notice = Notice with { Exam = Notice.Exam with { Parts = [new("Básicos", "prova", 1m, 10m)] } };
+        await ImportAsync(notice, Exam(First, Second));
+
+        await ImportAsync(notice, Exam(First, Second));
+
+        await using var db = CreateContext();
+        var saved = await db.ExamNotices.Include(n => n.Parts).ThenInclude(part => part.Exam).SingleAsync(Token);
+        var part = Assert.ContainsSingle(saved.Parts);
+        Assert.AreEqual((210, 270, 1m, 40m), (
+            saved.ExamDurationMinutes,
+            saved.OfficialExamDurationMinutes,
+            saved.WrongAnswerPenalty,
+            saved.MinimumScore));
+        Assert.AreEqual((1, "Básicos", "prova", 1m, 10m), (
+            part.Position,
+            part.Name,
+            part.Exam.Slug,
+            part.PointsPerQuestion,
+            part.MinimumScore));
+    }
+
+    [TestMethod]
     public async Task ImportAsync_InvalidQuestion_WritesNothing()
     {
         await Assert.ThrowsExactlyAsync<ImportValidationException>(
@@ -148,10 +185,38 @@ public sealed class ExamImportTests(TestContext testContext)
 
     private AppDbContext CreateContext() => PostgresServer.CreateContext(_connectionString);
 
-    private async Task<ImportSummary> ImportAsync(params ExamFile[] exams)
+    private Task<ImportSummary> ImportAsync(params ExamFile[] exams) => ImportAsync(Notice, exams);
+
+    private async Task<ImportSummary> ImportAsync(ExamNoticeFile notice, params ExamFile[] exams)
     {
         await using var db = CreateContext();
-        return await new ContentImporter(db).ImportAsync(Catalog, [Notice], exams, Token);
+        return await new ContentImporter(db).ImportAsync(Catalog, [notice], exams, Token);
+    }
+
+    private async Task AddMockExamAsync(int number)
+    {
+        await using var db = CreateContext();
+        var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
+        db.Users.Add(user);
+        db.MockExams.Add(new MockExam
+        {
+            UserId = user.Id,
+            ExamNoticeId = (await db.ExamNotices.SingleAsync(Token)).Id,
+            Kind = MockExamKind.ShortExam,
+            StartedAt = DateTimeOffset.UtcNow,
+            EndsAt = DateTimeOffset.UtcNow.AddHours(1),
+            WrongAnswerPenalty = 1m,
+            Questions =
+            [
+                new()
+                {
+                    Position = 1,
+                    QuestionId = (await db.Questions.SingleAsync(q => q.Number == number, Token)).Id,
+                    Points = 1m,
+                },
+            ],
+        });
+        await db.SaveChangesAsync(Token);
     }
 
     private async Task<List<Question>> GetQuestionsAsync()

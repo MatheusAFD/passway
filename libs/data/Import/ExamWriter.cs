@@ -7,7 +7,7 @@ namespace Passway.Data.Import;
 // Updates questions in place, because answers point to their ids.
 internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topics)
 {
-    public async Task SaveAsync(ExamFile file, CancellationToken cancellationToken)
+    public async Task<Exam> SaveAsync(ExamFile file, CancellationToken cancellationToken)
     {
         var exam = await db.Exams
             .AsSplitQuery()
@@ -42,6 +42,7 @@ internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topi
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        return exam;
     }
 
     private async Task RemoveMissingQuestionsAsync(Exam exam, ExamFile file, CancellationToken cancellationToken)
@@ -54,11 +55,22 @@ internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topi
             .OrderBy(question => question.Number)
             .Select(question => question.Number)
             .ToListAsync(cancellationToken);
-        if (answered.Count > 0)
+        var inMockExams = await db.Questions
+            .Where(question => missingIds.Contains(question.Id)
+                && db.MockExams.Any(mockExam => mockExam.Questions.Any(q => q.QuestionId == question.Id)))
+            .OrderBy(question => question.Number)
+            .Select(question => question.Number)
+            .ToListAsync(cancellationToken);
+        string[] errors =
+        [
+            .. answered.Select(number =>
+                $"{file.Slug}: questão {number} já foi respondida e não pode sair do arquivo"),
+            .. inMockExams.Except(answered).Select(number =>
+                $"{file.Slug}: questão {number} está em um simulado e não pode sair do arquivo"),
+        ];
+        if (errors.Length > 0)
         {
-            throw new ImportValidationException(
-                [.. answered.Select(number =>
-                    $"{file.Slug}: questão {number} já foi respondida e não pode sair do arquivo")]);
+            throw new ImportValidationException(errors);
         }
 
         db.Questions.RemoveRange(missing);

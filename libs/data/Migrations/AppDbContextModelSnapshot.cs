@@ -112,9 +112,19 @@ namespace Passway.Data.Migrations
                     b.Property<DateOnly?>("ExamDate")
                         .HasColumnType("date");
 
+                    b.Property<int>("ExamDurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MinimumScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int?>("OfficialExamDurationMinutes")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Organization")
                         .IsRequired()
@@ -123,6 +133,10 @@ namespace Passway.Data.Migrations
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<decimal>("WrongAnswerPenalty")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
 
                     b.Property<int>("Year")
                         .HasColumnType("integer");
@@ -155,6 +169,41 @@ namespace Passway.Data.Migrations
                     b.HasIndex("ExamNoticeSubjectId");
 
                     b.ToTable("ExamNoticeItem");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticePart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExamNoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("MinimumScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("PointsPerQuestion")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExamId");
+
+                    b.HasIndex("ExamNoticeId");
+
+                    b.ToTable("ExamNoticePart");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.ExamNoticeSubject", b =>
@@ -222,6 +271,78 @@ namespace Passway.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("LoginLinks");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.MockExam", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ExamNoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("WrongAnswerPenalty")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExamNoticeId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("\"SubmittedAt\" IS NULL");
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.ToTable("MockExams");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.MockExamQuestion", b =>
+                {
+                    b.Property<Guid>("MockExamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Choice")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ChosenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Points")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("MockExamId", "Position");
+
+                    b.HasIndex("QuestionId");
+
+                    b.HasIndex("MockExamId", "QuestionId")
+                        .IsUnique();
+
+                    b.ToTable("MockExamQuestion");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.Passage", b =>
@@ -560,6 +681,23 @@ namespace Passway.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticePart", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.Exam", "Exam")
+                        .WithMany()
+                        .HasForeignKey("ExamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Passway.Data.Entities.ExamNotice", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("ExamNoticeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Exam");
+                });
+
             modelBuilder.Entity("Passway.Data.Entities.ExamNoticeSubject", b =>
                 {
                     b.HasOne("Passway.Data.Entities.ExamNotice", null)
@@ -575,6 +713,40 @@ namespace Passway.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.MockExam", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.ExamNotice", "ExamNotice")
+                        .WithMany()
+                        .HasForeignKey("ExamNoticeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExamNotice");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.MockExamQuestion", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.MockExam", null)
+                        .WithMany("Questions")
+                        .HasForeignKey("MockExamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Passway.Data.Entities.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Question");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.Passage", b =>
@@ -709,12 +881,19 @@ namespace Passway.Data.Migrations
 
             modelBuilder.Entity("Passway.Data.Entities.ExamNotice", b =>
                 {
+                    b.Navigation("Parts");
+
                     b.Navigation("Subjects");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.ExamNoticeSubject", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.MockExam", b =>
+                {
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.Question", b =>

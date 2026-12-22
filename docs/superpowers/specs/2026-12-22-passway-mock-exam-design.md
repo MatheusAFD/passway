@@ -172,7 +172,7 @@ O arquivo do edital ganha as regras da prova:
 ## Modelo
 
 - **ExamNotice** ganha duração, duração oficial, penalidade e mínimo. **ExamNoticePart:** edital, ordem, nome, prova, pontos por questão e mínimo.
-- **MockExam:** pessoa, edital, tipo (`Full` ou `Short`), início, fim previsto, entrega (vazia enquanto aberto) e penalidade usada. O banco garante um aberto por pessoa.
+- **MockExam:** pessoa, edital, tipo (`FullExam` ou `ShortExam`), início, fim previsto, entrega (vazia enquanto aberto) e penalidade usada. O banco garante um aberto por pessoa.
 - **MockExamQuestion:** simulado, questão, posição, pontos, resposta (vazia = em branco) e quando foi marcada.
 
 A nota é calculada na leitura, não gravada. Se um gabarito for corrigido na importação, o resultado acompanha, como já acontece com o % de acertos.

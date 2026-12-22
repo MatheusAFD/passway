@@ -5,6 +5,20 @@
   "board": "FGV",
   "year": 2027,
   "examDate": null,
+  "exam": {
+    "durationMinutes": 210,
+    "officialDurationMinutes": null,
+    "wrongAnswerPenalty": 0,
+    "minimumScore": null,
+    "parts": [
+      {
+        "name": "Prova objetiva",
+        "exam": "exemplo-analista-judiciario",
+        "pointsPerQuestion": 1,
+        "minimumScore": null
+      }
+    ]
+  },
   "subjects": [
     {
       "subject": "lingua-portuguesa",

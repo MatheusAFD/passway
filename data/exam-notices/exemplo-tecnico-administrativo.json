@@ -5,6 +5,20 @@
   "board": "Cebraspe",
   "year": 2027,
   "examDate": "2027-06-14",
+  "exam": {
+    "durationMinutes": 140,
+    "officialDurationMinutes": null,
+    "wrongAnswerPenalty": 1,
+    "minimumScore": 3,
+    "parts": [
+      {
+        "name": "Conhecimentos gerais",
+        "exam": "exemplo-tecnico-administrativo",
+        "pointsPerQuestion": 1,
+        "minimumScore": 3
+      }
+    ]
+  },
   "subjects": [
     {
       "subject": "lingua-portuguesa",

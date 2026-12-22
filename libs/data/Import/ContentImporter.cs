@@ -13,9 +13,10 @@ public sealed class ContentImporter(AppDbContext db)
         IReadOnlyList<ExamFile> exams,
         CancellationToken cancellationToken)
     {
+        var examSlugs = exams.Select(exam => exam.Slug).ToHashSet();
         string[] errors =
         [
-            .. examNotices.SelectMany(examNotice => ExamNoticeFileValidator.Validate(examNotice, catalog)),
+            .. examNotices.SelectMany(examNotice => ExamNoticeFileValidator.Validate(examNotice, catalog, examSlugs)),
             .. exams.SelectMany(exam => ExamFileValidator.Validate(exam, catalog)),
             .. exams.GroupBy(exam => exam.Slug)
                 .Where(group => group.Count() > 1)
@@ -30,15 +31,16 @@ public sealed class ContentImporter(AppDbContext db)
 
         var subjects = await SaveSubjectsAsync(catalog, cancellationToken);
         var topics = await SaveTopicsAsync(catalog, subjects, cancellationToken);
-        foreach (var examNotice in examNotices)
-        {
-            await SaveExamNoticeAsync(examNotice, subjects, topics, cancellationToken);
-        }
-
         var examWriter = new ExamWriter(db, topics);
+        var savedExams = new Dictionary<string, Exam>();
         foreach (var exam in exams)
         {
-            await examWriter.SaveAsync(exam, cancellationToken);
+            savedExams.Add(exam.Slug, await examWriter.SaveAsync(exam, cancellationToken));
+        }
+
+        foreach (var examNotice in examNotices)
+        {
+            await SaveExamNoticeAsync(examNotice, subjects, topics, savedExams, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -99,6 +101,7 @@ public sealed class ContentImporter(AppDbContext db)
         ExamNoticeFile file,
         Dictionary<string, Subject> subjects,
         Dictionary<string, Topic> topics,
+        Dictionary<string, Exam> exams,
         CancellationToken cancellationToken)
     {
         var examNotice = await db.ExamNotices.SingleOrDefaultAsync(e => e.Slug == file.Slug, cancellationToken);
@@ -111,6 +114,8 @@ public sealed class ContentImporter(AppDbContext db)
                 Organization = file.Organization,
                 Board = file.Board,
                 Year = file.Year,
+                ExamDurationMinutes = file.Exam.DurationMinutes,
+                WrongAnswerPenalty = file.Exam.WrongAnswerPenalty,
             };
             db.ExamNotices.Add(examNotice);
         }
@@ -119,6 +124,9 @@ public sealed class ContentImporter(AppDbContext db)
             await db.Set<ExamNoticeSubject>()
                 .Where(subject => subject.ExamNoticeId == examNotice.Id)
                 .ExecuteDeleteAsync(cancellationToken);
+            await db.Set<ExamNoticePart>()
+                .Where(part => part.ExamNoticeId == examNotice.Id)
+                .ExecuteDeleteAsync(cancellationToken);
         }
 
         examNotice.Name = file.Name;
@@ -126,6 +134,19 @@ public sealed class ContentImporter(AppDbContext db)
         examNotice.Board = file.Board;
         examNotice.Year = file.Year;
         examNotice.ExamDate = file.ExamDate;
+        examNotice.ExamDurationMinutes = file.Exam.DurationMinutes;
+        examNotice.OfficialExamDurationMinutes = file.Exam.OfficialDurationMinutes;
+        examNotice.WrongAnswerPenalty = file.Exam.WrongAnswerPenalty;
+        examNotice.MinimumScore = file.Exam.MinimumScore;
+        db.AddRange(file.Exam.Parts.Select((part, index) => new ExamNoticePart
+        {
+            ExamNoticeId = examNotice.Id,
+            Position = index + 1,
+            Name = part.Name,
+            Exam = exams[part.Exam],
+            PointsPerQuestion = part.PointsPerQuestion,
+            MinimumScore = part.MinimumScore,
+        }));
         db.AddRange(file.Subjects.Select((subject, index) => new ExamNoticeSubject
         {
             ExamNoticeId = examNotice.Id,

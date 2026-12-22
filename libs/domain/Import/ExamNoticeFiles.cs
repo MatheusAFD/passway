@@ -13,6 +13,17 @@ public sealed record ExamNoticeSubjectFile(
     int QuestionCount,
     IReadOnlyList<ExamNoticeItemFile> Items);
 
+/// <param name="Exam">Slug of the exam file with the questions of this part.</param>
+public sealed record ExamPartFile(string Name, string Exam, decimal PointsPerQuestion, decimal? MinimumScore);
+
+/// <param name="OfficialDurationMinutes">Set when the real exam lasted longer, because it also had an essay.</param>
+public sealed record ExamRulesFile(
+    int DurationMinutes,
+    int? OfficialDurationMinutes,
+    decimal WrongAnswerPenalty,
+    decimal? MinimumScore,
+    IReadOnlyList<ExamPartFile> Parts);
+
 public sealed record ExamNoticeFile(
     string Slug,
     string Name,
@@ -20,4 +31,5 @@ public sealed record ExamNoticeFile(
     string Board,
     int Year,
     DateOnly? ExamDate,
+    ExamRulesFile Exam,
     IReadOnlyList<ExamNoticeSubjectFile> Subjects);
