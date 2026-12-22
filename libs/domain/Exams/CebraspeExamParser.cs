@@ -22,18 +22,20 @@ public static partial class CebraspeExamParser
         var questions = new List<QuestionFile>();
         var preamble = new List<TextLine>();
         string? command = null;
-        string? passage = null;
+        string? passageKey = null;
         StringBuilder? statement = null;
-        var expected = answers.Keys.Min();
+        var expectedNumber = answers.Keys.Min();
 
         foreach (var line in lines.Where(line => !IsPageDecoration(line.Text)))
         {
-            if (line.Indent < MarginLimit && answers.ContainsKey(expected) && StartsQuestion(line.Text, expected))
+            if (line.Indent < MarginLimit
+                && answers.ContainsKey(expectedNumber)
+                && StartsQuestion(line.Text, expectedNumber))
             {
                 FinishQuestion();
                 ReadPreamble();
-                statement = new StringBuilder(line.Text[(NumberOf(expected).Length + 1)..]);
-                expected++;
+                statement = new StringBuilder(line.Text[(NumberOf(expectedNumber).Length + 1)..]);
+                expectedNumber++;
             }
             else if (statement is not null && line.Indent is >= MarginLimit and < ParagraphStart)
             {
@@ -56,7 +58,7 @@ public static partial class CebraspeExamParser
         FinishQuestion();
         return questions.Count == answers.Count
             ? new ParsedExam(passages, questions)
-            : throw new InvalidDataException($"não achei a questão {expected} na prova");
+            : throw new InvalidDataException($"não achei a questão {expectedNumber} na prova");
 
         void FinishQuestion()
         {
@@ -65,19 +67,19 @@ public static partial class CebraspeExamParser
                 return;
             }
 
-            var number = expected - 1;
+            var number = expectedNumber - 1;
             var isVoided = answers[number] == CebraspeAnswerKeyParser.Voided;
             questions.Add(new QuestionFile(
                 number,
                 QuestionType.TrueFalse,
                 command,
                 statement.ToString(),
-                [],
-                isVoided ? null : answers[number],
+                Options: [],
+                Answer: isVoided ? null : answers[number],
                 isVoided,
-                passage,
-                string.Empty,
-                null));
+                passageKey,
+                Topic: string.Empty,
+                UnusableReason: null));
             statement = null;
         }
 
@@ -94,11 +96,11 @@ public static partial class CebraspeExamParser
             {
                 var added = new PassageFile(NumberOf(passages.Count + 1), JoinParagraphs(preamble[..commandStart]));
                 passages.Add(added);
-                passage = added.Key;
+                passageKey = added.Key;
             }
             else
             {
-                passage = FindMentionedPassage(command, passages)?.Key;
+                passageKey = FindMentionedPassage(command, passages)?.Key;
             }
 
             preamble.Clear();
