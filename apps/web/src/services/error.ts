@@ -63,27 +63,3 @@ export class ApiError extends Error implements ApiErrorData {
     }
   }
 }
-
-export class AuthenticationError extends ApiError {
-  constructor() {
-    super({
-      status: 401,
-      code: 401,
-      message: 'Usuário não autorizado',
-      error: true,
-    })
-    Object.setPrototypeOf(this, AuthenticationError.prototype)
-  }
-}
-
-export class ForbiddenError extends ApiError {
-  constructor() {
-    super({
-      status: 403,
-      code: 403,
-      message: 'Acesso proibido',
-      error: true,
-    })
-    Object.setPrototypeOf(this, ForbiddenError.prototype)
-  }
-}

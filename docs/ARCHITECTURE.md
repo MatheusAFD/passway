@@ -88,7 +88,7 @@ export const Route = createFileRoute('/_authed')({
 
 ## Error Handling
 
-### Custom Error Classes
+### Custom Error Class
 
 ```ts
 export class ApiError extends Error {
@@ -101,18 +101,6 @@ export class ApiError extends Error {
   constructor(data: ApiErrorData) { ... }
   toJSON() { ... }
   toString() { ... }
-}
-
-export class AuthenticationError extends ApiError {
-  constructor() {
-    super({ status: 401, code: 401, message: 'Usuário não autorizado', error: true })
-  }
-}
-
-export class ForbiddenError extends ApiError {
-  constructor() {
-    super({ status: 403, code: 403, message: 'Acesso proibido', error: true })
-  }
 }
 ```
 
