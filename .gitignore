@@ -62,3 +62,6 @@ coverage
 bin/
 obj/
 TestResults/
+
+# Generated API types
+packages/api-types/src/generated/

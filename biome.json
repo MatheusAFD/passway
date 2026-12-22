@@ -16,7 +16,8 @@
       "build",
       "coverage",
       "*.min.js",
-      "**/routeTree.gen.ts"
+      "**/routeTree.gen.ts",
+      "**/generated"
     ]
   },
   "formatter": {

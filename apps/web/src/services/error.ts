@@ -6,6 +6,7 @@ export type ApiErrorData = {
   message?: string
   code?: number
   error?: boolean
+  errors?: Record<string, string[]>
 }
 
 export class ApiError extends Error implements ApiErrorData {
@@ -15,6 +16,7 @@ export class ApiError extends Error implements ApiErrorData {
   method?: string
   code?: number
   error?: boolean
+  errors?: Record<string, string[]>
 
   constructor(data: ApiErrorData) {
     const errorMessage = data.message || data.statusText || 'HTTP Error'
@@ -27,6 +29,7 @@ export class ApiError extends Error implements ApiErrorData {
     this.message = errorMessage
     this.code = data.code
     this.error = data.error
+    this.errors = data.errors
 
     Object.setPrototypeOf(this, ApiError.prototype)
 
@@ -56,6 +59,7 @@ export class ApiError extends Error implements ApiErrorData {
       statusText: this.statusText,
       url: this.url,
       method: this.method,
+      errors: this.errors,
     }
   }
 }

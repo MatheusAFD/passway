@@ -10,6 +10,13 @@ export default defineConfig({
 
   webServer: [
     {
+      command: 'pnpm db:migrate && pnpm db:seed && pnpm nx dev Rumo.Api',
+      url: 'http://localhost:4000/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      name: 'Api',
+    },
+    {
       command: 'pnpm nx dev @repo/web',
       url: 'http://localhost:3000',
       reuseExistingServer: !process.env.CI,

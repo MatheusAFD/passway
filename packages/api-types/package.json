@@ -1,0 +1,40 @@
+{
+  "name": "@repo/api-types",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "codegen": "openapi-ts -i ../../apps/api/obj/Rumo.Api.json -o src/generated -p @hey-api/typescript",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@repo/typescript-config": "workspace:*",
+    "typescript": "^5.7.3"
+  },
+  "nx": {
+    "implicitDependencies": ["Rumo.Api"],
+    "targets": {
+      "codegen": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "{projectRoot}/package.json",
+          { "dependentTasksOutputFiles": "**/obj/Rumo.Api.json" }
+        ],
+        "outputs": ["{projectRoot}/src/generated"]
+      },
+      "typecheck": {
+        "dependsOn": ["codegen"]
+      }
+    }
+  }
+}

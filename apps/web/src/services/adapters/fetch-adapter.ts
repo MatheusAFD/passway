@@ -4,6 +4,12 @@ import { env } from '@/env'
 import type { HttpClient, RequestConfig, Response, ResponseHeaders } from '@/types/http'
 import { ApiError } from '../error'
 
+type ProblemDetails = {
+  title?: string
+  detail?: string
+  errors?: Record<string, string[]>
+}
+
 const isServer = typeof window === 'undefined'
 
 export class FetchHttpClientAdapter implements HttpClient {
@@ -55,10 +61,10 @@ export class FetchHttpClientAdapter implements HttpClient {
 
       if (!response.ok) {
         const duration = Date.now() - startTime
-        let errorData: { error?: boolean; message?: string; code?: number } = {}
+        let problem: ProblemDetails = {}
 
         try {
-          errorData = await response.json()
+          problem = await response.json()
         } catch {}
 
         const error = new ApiError({
@@ -66,9 +72,10 @@ export class FetchHttpClientAdapter implements HttpClient {
           statusText: response.statusText,
           url,
           method,
-          error: errorData.error ?? true,
-          message: errorData.message,
-          code: errorData.code ?? response.status,
+          error: true,
+          message: problem.detail ?? problem.title,
+          code: response.status,
+          errors: problem.errors,
         })
 
         logger.error(
@@ -77,7 +84,7 @@ export class FetchHttpClientAdapter implements HttpClient {
             url,
             status: response.status,
             duration,
-            message: errorData.message || response.statusText,
+            message: error.message,
           },
           'HTTP Request Error',
         )
@@ -85,7 +92,8 @@ export class FetchHttpClientAdapter implements HttpClient {
         return [error, null]
       }
 
-      const data: ResponseData = await response.json()
+      const text = await response.text()
+      const data: ResponseData = text ? JSON.parse(text) : null
       const duration = Date.now() - startTime
 
       const responseHeaders: ResponseHeaders = {

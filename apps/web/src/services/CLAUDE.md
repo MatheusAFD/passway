@@ -18,29 +18,14 @@ services/
 
 ## How to Create a New Service
 
-### 1. Domain types (`modules/{feature}/domain/{entity}.domain.ts`)
+### 1. Types
 
-```ts
-export interface User {
-  id: string
-  name: string
-  email: string
-}
-
-export interface CreateUserRequest {
-  name: string
-  email: string
-}
-
-export interface CreateUserResponse {
-  user: User
-}
-```
+API types are generated from the .NET API and exported by `@repo/api-types`. Import them from there; never write them by hand.
 
 ### 2. Service class (`services/http/{entity}/{entity}-service.ts`)
 
 ```ts
-import type { CreateUserRequest, CreateUserResponse, User } from '@/modules/users/domain/user.domain'
+import type { CreateUserRequest, CreateUserResponse, User } from '@repo/api-types'
 import type { HttpClient } from '@/types/http'
 
 export type IUsersService = {

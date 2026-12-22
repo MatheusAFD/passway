@@ -3,8 +3,11 @@
   "targets": {
     "dev": {
       "command": "dotnet watch run --non-interactive",
-      "options": { "cwd": "{projectRoot}" },
-      "continuous": true
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "continuous": true,
+      "dependsOn": ["build"]
     }
   }
 }
