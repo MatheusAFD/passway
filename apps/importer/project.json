@@ -1,0 +1,9 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "db:seed": {
+      "command": "dotnet run --project apps/importer -- data",
+      "options": { "cwd": "{workspaceRoot}" }
+    }
+  }
+}

@@ -22,7 +22,8 @@
     "format:check": "biome format . && dotnet format Rumo.slnx --verify-no-changes",
     "clean": "nx run-many -t clean && rimraf node_modules .nx",
     "prepare": "husky",
-    "db:migrate": "nx db:migrate Rumo.Data"
+    "db:migrate": "nx db:migrate Rumo.Data",
+    "db:seed": "nx db:seed Rumo.Importer"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

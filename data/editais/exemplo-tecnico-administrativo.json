@@ -1,0 +1,102 @@
+{
+  "slug": "exemplo-tecnico-administrativo",
+  "name": "Exemplo: Técnico Administrativo",
+  "organization": "Órgão de exemplo",
+  "board": "Cebraspe",
+  "year": 2027,
+  "examDate": "2027-06-14",
+  "subjects": [
+    {
+      "subject": "lingua-portuguesa",
+      "name": "Língua Portuguesa",
+      "weight": 1,
+      "questionCount": 20,
+      "items": [
+        {
+          "text": "Compreensão e interpretação de textos.",
+          "topics": ["interpretacao-de-textos"]
+        },
+        {
+          "text": "Ortografia oficial e emprego da crase.",
+          "topics": ["ortografia", "crase"]
+        },
+        {
+          "text": "Pontuação.",
+          "topics": ["pontuacao"]
+        }
+      ]
+    },
+    {
+      "subject": "informatica",
+      "name": "Noções de Informática",
+      "weight": 1,
+      "questionCount": 15,
+      "items": [
+        {
+          "text": "Sistemas operacionais.",
+          "topics": ["sistemas-operacionais"]
+        },
+        {
+          "text": "Edição de textos e planilhas.",
+          "topics": ["editores-e-planilhas"]
+        },
+        {
+          "text": "Internet e segurança da informação.",
+          "topics": ["redes-e-internet", "seguranca-da-informacao"]
+        }
+      ]
+    },
+    {
+      "subject": "raciocinio-logico",
+      "name": "Raciocínio Lógico",
+      "weight": 1,
+      "questionCount": 10,
+      "items": [
+        {
+          "text": "Estruturas lógicas e proposições.",
+          "topics": ["logica-proposicional"]
+        },
+        {
+          "text": "Porcentagem e proporção.",
+          "topics": ["porcentagem-e-proporcao"]
+        }
+      ]
+    },
+    {
+      "subject": "direito-constitucional",
+      "name": "Noções de Direito Constitucional",
+      "weight": 1,
+      "questionCount": 15,
+      "items": [
+        {
+          "text": "Direitos e garantias fundamentais.",
+          "topics": ["direitos-fundamentais"]
+        },
+        {
+          "text": "Administração Pública.",
+          "topics": ["administracao-publica-na-constituicao"]
+        }
+      ]
+    },
+    {
+      "subject": "direito-administrativo",
+      "name": "Noções de Direito Administrativo",
+      "weight": 1,
+      "questionCount": 20,
+      "items": [
+        {
+          "text": "Atos administrativos.",
+          "topics": ["atos-administrativos"]
+        },
+        {
+          "text": "Poderes administrativos.",
+          "topics": ["poderes-administrativos"]
+        },
+        {
+          "text": "Agentes públicos.",
+          "topics": ["agentes-publicos"]
+        }
+      ]
+    }
+  ]
+}

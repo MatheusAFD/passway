@@ -1,0 +1,132 @@
+[
+  {
+    "slug": "lingua-portuguesa",
+    "name": "Língua Portuguesa",
+    "topics": [
+      {
+        "slug": "interpretacao-de-textos",
+        "name": "Compreensão e interpretação de textos"
+      },
+      {
+        "slug": "ortografia",
+        "name": "Ortografia oficial"
+      },
+      {
+        "slug": "crase",
+        "name": "Emprego da crase"
+      },
+      {
+        "slug": "pontuacao",
+        "name": "Pontuação"
+      },
+      {
+        "slug": "concordancia",
+        "name": "Concordância verbal e nominal"
+      },
+      {
+        "slug": "regencia",
+        "name": "Regência verbal e nominal"
+      }
+    ]
+  },
+  {
+    "slug": "direito-constitucional",
+    "name": "Direito Constitucional",
+    "topics": [
+      {
+        "slug": "direitos-fundamentais",
+        "name": "Direitos e garantias fundamentais"
+      },
+      {
+        "slug": "organizacao-do-estado",
+        "name": "Organização do Estado"
+      },
+      {
+        "slug": "administracao-publica-na-constituicao",
+        "name": "Administração Pública na Constituição"
+      },
+      {
+        "slug": "poder-judiciario",
+        "name": "Poder Judiciário"
+      },
+      {
+        "slug": "controle-de-constitucionalidade",
+        "name": "Controle de constitucionalidade"
+      }
+    ]
+  },
+  {
+    "slug": "direito-administrativo",
+    "name": "Direito Administrativo",
+    "topics": [
+      {
+        "slug": "atos-administrativos",
+        "name": "Atos administrativos"
+      },
+      {
+        "slug": "poderes-administrativos",
+        "name": "Poderes administrativos"
+      },
+      {
+        "slug": "licitacoes-e-contratos",
+        "name": "Licitações e contratos"
+      },
+      {
+        "slug": "agentes-publicos",
+        "name": "Agentes públicos"
+      },
+      {
+        "slug": "improbidade-administrativa",
+        "name": "Improbidade administrativa"
+      }
+    ]
+  },
+  {
+    "slug": "informatica",
+    "name": "Informática",
+    "topics": [
+      {
+        "slug": "sistemas-operacionais",
+        "name": "Sistemas operacionais"
+      },
+      {
+        "slug": "editores-e-planilhas",
+        "name": "Editores de texto e planilhas"
+      },
+      {
+        "slug": "redes-e-internet",
+        "name": "Redes e internet"
+      },
+      {
+        "slug": "seguranca-da-informacao",
+        "name": "Segurança da informação"
+      }
+    ]
+  },
+  {
+    "slug": "raciocinio-logico",
+    "name": "Raciocínio Lógico",
+    "topics": [
+      {
+        "slug": "logica-proposicional",
+        "name": "Lógica proposicional"
+      },
+      {
+        "slug": "conjuntos",
+        "name": "Conjuntos"
+      },
+      {
+        "slug": "porcentagem-e-proporcao",
+        "name": "Porcentagem e proporção"
+      },
+      {
+        "slug": "analise-combinatoria",
+        "name": "Análise combinatória"
+      },
+      {
+        "slug": "probabilidade",
+        "name": "Probabilidade"
+      }
+    ]
+  }
+]

@@ -1,0 +1,86 @@
+{
+  "slug": "exemplo-analista-judiciario",
+  "name": "Exemplo: Analista Judiciário",
+  "organization": "Tribunal de exemplo",
+  "board": "FGV",
+  "year": 2027,
+  "examDate": null,
+  "subjects": [
+    {
+      "subject": "lingua-portuguesa",
+      "name": "Língua Portuguesa",
+      "weight": 1,
+      "questionCount": 20,
+      "items": [
+        {
+          "text": "Interpretação de textos.",
+          "topics": ["interpretacao-de-textos"]
+        },
+        {
+          "text": "Concordância e regência.",
+          "topics": ["concordancia", "regencia"]
+        },
+        {
+          "text": "Emprego do sinal indicativo de crase.",
+          "topics": ["crase"]
+        }
+      ]
+    },
+    {
+      "subject": "raciocinio-logico",
+      "name": "Raciocínio Lógico-Matemático",
+      "weight": 1,
+      "questionCount": 10,
+      "items": [
+        {
+          "text": "Conjuntos e lógica proposicional.",
+          "topics": ["conjuntos", "logica-proposicional"]
+        },
+        {
+          "text": "Análise combinatória e probabilidade.",
+          "topics": ["analise-combinatoria", "probabilidade"]
+        }
+      ]
+    },
+    {
+      "subject": "direito-constitucional",
+      "name": "Direito Constitucional",
+      "weight": 2,
+      "questionCount": 20,
+      "items": [
+        {
+          "text": "Direitos e garantias fundamentais.",
+          "topics": ["direitos-fundamentais"]
+        },
+        {
+          "text": "Organização do Estado e Poder Judiciário.",
+          "topics": ["organizacao-do-estado", "poder-judiciario"]
+        },
+        {
+          "text": "Controle de constitucionalidade.",
+          "topics": ["controle-de-constitucionalidade"]
+        }
+      ]
+    },
+    {
+      "subject": "direito-administrativo",
+      "name": "Direito Administrativo",
+      "weight": 2,
+      "questionCount": 20,
+      "items": [
+        {
+          "text": "Atos e poderes administrativos.",
+          "topics": ["atos-administrativos", "poderes-administrativos"]
+        },
+        {
+          "text": "Licitações e contratos.",
+          "topics": ["licitacoes-e-contratos"]
+        },
+        {
+          "text": "Improbidade administrativa.",
+          "topics": ["improbidade-administrativa"]
+        }
+      ]
+    }
+  ]
+}
