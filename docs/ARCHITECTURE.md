@@ -14,8 +14,8 @@ apps/web ──HTTP──> apps/api ──┐
 
 - `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
 - `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
-- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `StudyGoals`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
-- `apps/importer`: lê `data/` e grava no banco. Rodar de novo não duplica nada.
+- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `Practice`, `StudyGoals`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
+- `apps/importer`: lê `data/private/` (ou os exemplos de `data/`) e grava no banco. Rodar de novo não duplica nada. Também lê provas da Cebraspe em PDF.
 
 ## Tipos da API
 
@@ -26,6 +26,9 @@ O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `pack
 - `Subject` e `Topic` são o catálogo comum. `ExamNotice` tem matérias (`ExamNoticeSubject`), que têm itens (`ExamNoticeItem`), que apontam para vários `Topic`.
 - Por isso um assunto estudado para um edital vale para os outros.
 - `StudyGoal` guarda o edital que cada pessoa escolheu, um por pessoa.
+- `Exam` é uma prova aplicada, com a fonte. Tem `Question`, que aponta para um `Topic` e pode ter `Passage` e `QuestionOption`.
+- `Answer` guarda cada resposta dada, só a opção escolhida. O acerto sai da comparação com o gabarito atual, então corrigir um gabarito corrige o passado.
+- O progresso usa a última resposta de cada questão. Anuladas e inutilizáveis ficam de fora.
 
 ## Login
 

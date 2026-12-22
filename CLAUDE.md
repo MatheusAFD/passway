@@ -8,7 +8,7 @@
 apps/
 ├── web/        # TanStack Start (port 3000)
 ├── api/        # .NET 10 minimal APIs (port 4000), one folder per module
-└── importer/   # Console app that loads data/ into the database
+└── importer/   # Console app that loads exam notices and exams, and extracts exams from PDF
 libs/
 ├── domain/     # Pure C# rules, no I/O
 └── data/       # EF Core entities, configurations, migrations, importer
@@ -17,8 +17,8 @@ packages/
 ├── ui/         # shadcn/ui + Radix UI components
 ├── shared/     # ok/err helpers and types
 └── typescript-config/
-data/           # catalog.json and exam-notices/*.json
-tests/          # MSTest: domain (unit) and integration (API + PostgreSQL)
+data/           # catalog.json and made-up examples; data/private/ holds real content and is git-ignored
+tests/          # MSTest: domain (unit), importer and integration (API + PostgreSQL)
 e2e/web/        # Playwright
 ```
 
@@ -27,9 +27,10 @@ e2e/web/        # Playwright
 ```bash
 pnpm dev | build | typecheck | lint | format
 pnpm test                         # unit + integration, needs Docker
-pnpm test:e2e                     # starts web and API by itself
+pnpm test:e2e                     # starts web and API by itself, with its own database
 pnpm nx test Passway.Domain.Tests    # one project
 pnpm db:migrate && pnpm db:seed
+pnpm exam:extract <exam.pdf> <answer-key.pdf>
 cd libs/data && dotnet ef migrations add <Name>
 ```
 
@@ -58,6 +59,11 @@ Code, routes, database and commits are in English. Only text shown to people is 
 - `sealed` classes, `CancellationToken` in every I/O call, `AsNoTracking` for reads, `TimeProvider` instead of `DateTime.UtcNow`.
 - The API must not touch the database at startup: the build runs it to generate OpenAPI.
 - Never log login tokens or e-mails.
+
+## Exam content
+
+- Never commit real questions, exam notices or PDFs. Tests and `data/` use made-up questions only.
+- FGV forbids automated access to its site: its PDFs are downloaded by hand.
 
 ## Web
 

@@ -1,6 +1,6 @@
 # Passway
 
-App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital e vê quanto cada matéria pesa na prova.
+App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões e acompanha o % de acertos por assunto.
 
 ## Stack
 
@@ -8,7 +8,7 @@ App para estudar para qualquer prova com edital: a pessoa entra com um link no e
 |---|---|
 | **Web** (`apps/web`) | TanStack Start, React 19, TanStack Query |
 | **API** (`apps/api`) | .NET 10, minimal APIs, autenticação por cookie |
-| **Importador** (`apps/importer`) | .NET 10, carrega os editais de `data/` |
+| **Importador** (`apps/importer`) | .NET 10, carrega editais e questões e lê provas em PDF |
 | **Domínio** (`libs/domain`) | C# puro, regras de negócio |
 | **Dados** (`libs/data`) | EF Core 10, PostgreSQL |
 | **Tipos da API** (`packages/api-types`) | TypeScript gerado do OpenAPI da API |
@@ -50,7 +50,8 @@ pnpm test         # testes unitários e de integração (precisa do Docker)
 pnpm test:e2e     # testes no navegador (sobe web e API sozinho)
 pnpm test:all     # todos os testes
 pnpm db:migrate   # aplica as migrations
-pnpm db:seed      # carrega os editais de data/
+pnpm db:seed      # carrega editais e questões
+pnpm exam:extract # transforma o PDF de uma prova em JSON
 ```
 
 Nova migration:
@@ -61,7 +62,20 @@ cd libs/data && dotnet ef migrations add NomeDaMudanca
 
 ## Editais
 
-Ficam em `data/exam-notices/*.json` e apontam para os assuntos de `data/catalog.json`. O mesmo assunto pode aparecer em vários editais. Rodar `pnpm db:seed` de novo atualiza o que mudou sem apagar a escolha de ninguém.
+Ficam em `data/exam-notices/*.json` e apontam para os assuntos de `data/catalog.json`. O mesmo assunto pode aparecer em vários editais. Rodar `pnpm db:seed` de novo atualiza o que mudou sem apagar a escolha nem as respostas de ninguém.
+
+## Questões
+
+O repositório só traz questões inventadas, em `data/exams/`. Provas e editais reais ficam em `data/private/`, que o Git ignora, com a mesma estrutura. Quando essa pasta tem conteúdo, `pnpm db:seed` carrega só ela, para os exemplos não entrarem no progresso.
+
+Para carregar uma prova da Cebraspe:
+
+1. Baixe o caderno e o gabarito definitivo para `data/private/pdf/`.
+2. Rode `pnpm exam:extract <prova.pdf> <gabarito.pdf>`. O rascunho sai em `data/private/drafts/`.
+3. Preencha órgão, cargo, ano, endereço da fonte e o assunto de cada questão. Use `unusableReason` nas que dependem de figura ou de formatação perdida.
+4. Mova o arquivo para `data/private/exams/`, ponha o edital em `data/private/exam-notices/` e rode `pnpm db:seed`.
+
+`data/private/` só existe na sua máquina: guarde uma cópia.
 
 ## Produção
 

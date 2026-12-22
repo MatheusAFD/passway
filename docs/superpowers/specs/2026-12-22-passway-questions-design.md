@@ -51,7 +51,7 @@ Entre as bancas, a recomendação era só Cebraspe. Matheus escolheu Cebraspe e 
 
 1. `pnpm exam:extract <prova.pdf> <gabarito.pdf>` lê os dois PDFs e grava um JSON de rascunho em `data/private/drafts/`. O leitor é escolhido pela banca.
 2. A classificação preenche o assunto de cada questão no JSON, usando `data/catalog.json`, e o arquivo pronto vai para `data/private/exams/`. Faço isso aqui, com uma segunda passada de conferência. Questão que depende de figura, fórmula ou trecho sublinhado que o PDF não preservou é marcada com o motivo e não aparece no app.
-3. `pnpm db:seed` carrega `data/` e, se existir, `data/private/`. Valida tudo antes de gravar. Uma questão sem assunto, sem gabarito, com número repetido ou fora de sequência derruba a carga inteira, com uma mensagem por erro.
+3. `pnpm db:seed` carrega `data/private/`, se tiver conteúdo, ou os exemplos de `data/`. Valida tudo antes de gravar. Uma questão sem assunto, sem gabarito, com número repetido ou fora de sequência derruba a carga inteira, com uma mensagem por erro.
 
 Rodar de novo atualiza a questão no lugar, pela prova e pelo número. As respostas das pessoas continuam ligadas a ela.
 

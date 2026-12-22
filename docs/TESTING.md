@@ -3,6 +3,7 @@
 | Tipo | Onde | Ferramenta |
 |---|---|---|
 | Regras de domínio | `tests/domain` | MSTest |
+| Leitura de provas e carga | `tests/importer` | MSTest |
 | API e banco | `tests/integration` | MSTest, `WebApplicationFactory`, Testcontainers |
 | Unidades do front | `apps/web/src/**/*.spec.ts` | Vitest |
 | Navegador | `e2e/web` | Playwright |
@@ -24,9 +25,9 @@ npx playwright show-report
 
 ## Testes no navegador
 
-O Playwright aplica as migrations, carrega os editais e sobe API e web, ou reaproveita os que já estiverem rodando. PostgreSQL e Mailpit precisam estar ligados (`docker compose up -d`).
+O Playwright cria o banco `passway_e2e`, carrega só os exemplos e sobe a API e a web. Seu banco local não é tocado. Pare o `pnpm dev` antes, porque a API usa a mesma porta. PostgreSQL e Mailpit precisam estar ligados (`docker compose up -d`).
 
-`signIn(page)`, em `e2e/web/support/auth.ts`, faz o login lendo o link no Mailpit. Use um e-mail novo por teste, porque o banco local é reaproveitado.
+`signIn(page)`, em `e2e/web/support/auth.ts`, faz o login lendo o link no Mailpit. Use um e-mail novo por teste, porque o banco dos testes é reaproveitado.
 
 ---
 
