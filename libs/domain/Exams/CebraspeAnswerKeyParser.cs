@@ -39,7 +39,10 @@ public static class CebraspeAnswerKeyParser
 
                 foreach (var (number, answer) in numbers.Zip(tokens))
                 {
-                    answers.Add(number, answer);
+                    if (!answers.TryAdd(number, answer))
+                    {
+                        throw new InvalidDataException($"o gabarito traz a questão {number} mais de uma vez");
+                    }
                 }
             }
 

@@ -30,6 +30,15 @@ public sealed class CebraspeAnswerKeyParserTests
         Assert.ThrowsExactly<InvalidDataException>(() => Parse("Item 1 2 3", "Gabarito E C"));
 
     [TestMethod]
+    public void Parse_RepeatedQuestion_ThrowsNamingIt()
+    {
+        var exception = Assert.ThrowsExactly<InvalidDataException>(
+            () => Parse("Item 1 2", "Gabarito E C", "2 3", "C E"));
+
+        Assert.AreEqual("o gabarito traz a questão 2 mais de uma vez", exception.Message);
+    }
+
+    [TestMethod]
     public void Parse_NoAnswers_Throws() =>
         Assert.ThrowsExactly<InvalidDataException>(() => Parse("CARGO 9: TÉCNICO"));
 
