@@ -1,6 +1,6 @@
 # Passway: design da parte 3 (plano de estudo)
 
-Status: aguardando aprovação.
+Status: aprovado.
 
 ## Por quê
 
