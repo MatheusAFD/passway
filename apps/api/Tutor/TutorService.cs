@@ -1,31 +1,17 @@
-using System.Runtime.CompilerServices;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Passway.Api.Practice;
 using Passway.Data;
 using Passway.Data.Entities;
 
 namespace Passway.Api.Tutor;
 
-internal sealed partial class TutorService(
-    AppDbContext db,
-    ITutorModel model,
-    IOptions<TutorOptions> options,
-    TimeProvider clock,
-    ILogger<TutorService> logger)
+internal sealed class TutorService(AppDbContext db, TutorTurnRunner runner, TimeProvider clock)
 {
-    private const int TurnsInHistory = 10;
-
-    public async Task<IReadOnlyList<TutorTurnResponse>> GetTurnsAsync(
+    public Task<IReadOnlyList<TutorTurnResponse>> GetTurnsAsync(
         Guid userId,
         Guid questionId,
         CancellationToken cancellationToken) =>
-        await FinishedTurns(userId, questionId)
-            .OrderBy(turn => turn.AskedAt)
-            .ThenBy(turn => turn.Id)
-            .Select(turn => new TutorTurnResponse(turn.Id, turn.Message, turn.Reply!))
-            .ToListAsync(cancellationToken);
+        GetConversation(userId, questionId).GetTurnsAsync(cancellationToken);
 
     public async Task<(IAsyncEnumerable<TutorEvent>? Reply, TutorError? Error)> AskAsync(
         Guid userId,
@@ -56,126 +42,23 @@ internal sealed partial class TutorService(
         }
 
         var now = clock.GetUtcNow();
-        if (await FindReachedLimitAsync(userId, now, cancellationToken) is { } limit)
+        if (await runner.FindReachedLimitAsync(userId, now, cancellationToken) is { } limit)
         {
             return (null, limit);
         }
 
-        var history = await GetHistoryAsync(userId, questionId, cancellationToken);
+        var history = await GetConversation(userId, questionId).GetHistoryAsync(cancellationToken);
         var turn = new TutorTurn { UserId = userId, QuestionId = questionId, Message = message, AskedAt = now };
         db.TutorTurns.Add(turn);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         var prompt = TutorPromptBuilder.Build(question, history, message);
-        return (ReplyAsync(turn, prompt, cancellationToken), null);
+        return (runner.ReplyAsync(turn, prompt, cancellationToken), null);
     }
 
-    [LoggerMessage(LogLevel.Warning, "The tutor failed: {Failure}.")]
-    private partial void LogFailure(string failure);
-
-    private static string Describe(Exception exception) =>
-        exception is TutorModelException { Failure: TutorFailure.Declined }
-            ? "A IA não pôde responder a isso. Tente perguntar de outro jeito."
-            : "A explicação parou no meio. Tente de novo.";
-
-    private async IAsyncEnumerable<TutorEvent> ReplyAsync(
-        TutorTurn turn,
-        TutorPrompt prompt,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var reply = new StringBuilder();
-        Exception? failure = null;
-        await using var events = model.ReplyAsync(prompt, cancellationToken).GetAsyncEnumerator(cancellationToken);
-        while (true)
-        {
-            try
-            {
-                if (!await events.MoveNextAsync())
-                {
-                    break;
-                }
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                failure = exception;
-                break;
-            }
-
-            switch (events.Current)
-            {
-                case TutorModelText { Text: var text }:
-                    reply.Append(text);
-                    yield return new TutorDelta(text);
-                    break;
-                case TutorModelUsage usage:
-                    turn.Model = usage.Model;
-                    turn.InputTokens = usage.InputTokens;
-                    turn.OutputTokens = usage.OutputTokens;
-                    break;
-            }
-        }
-
-        var fullReply = reply.ToString().Trim();
-        if (failure is null && fullReply.Length == 0)
-        {
-            failure = new TutorModelException(TutorFailure.Interrupted);
-        }
-
-        if (failure is null)
-        {
-            turn.Reply = fullReply;
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        if (failure is null)
-        {
-            yield return new TutorDone(turn.Id);
-        }
-        else
-        {
-            LogFailure(failure is TutorModelException known ? $"{known.Failure}" : failure.GetType().Name);
-            yield return new TutorFailed(Describe(failure));
-        }
-    }
-
-    private IQueryable<TutorTurn> FinishedTurns(Guid userId, Guid questionId) =>
-        db.TutorTurns
-            .AsNoTracking()
-            .Where(turn => turn.UserId == userId && turn.QuestionId == questionId && turn.Reply != null);
-
-    private async Task<TutorError?> FindReachedLimitAsync(
-        Guid userId,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
-        var turns = db.TutorTurns.Where(turn => turn.UserId == userId);
-        var minuteAgo = now.AddMinutes(-1);
-        if (await turns.CountAsync(turn => turn.AskedAt > minuteAgo, cancellationToken) >= options.Value.TurnsPerMinute)
-        {
-            return TutorError.MinuteLimit;
-        }
-
-        var dayAgo = now.AddDays(-1);
-        return await turns.CountAsync(turn => turn.AskedAt > dayAgo, cancellationToken) >= options.Value.TurnsPerDay
-            ? TutorError.DayLimit
-            : null;
-    }
-
-    private async Task<IReadOnlyList<TutorExchange>> GetHistoryAsync(
-        Guid userId,
-        Guid questionId,
-        CancellationToken cancellationToken)
-    {
-        var history = await FinishedTurns(userId, questionId)
-            .OrderByDescending(turn => turn.AskedAt)
-            .ThenByDescending(turn => turn.Id)
-            .Take(TurnsInHistory)
-            .Select(turn => new TutorExchange(turn.Message, turn.Reply!))
-            .ToListAsync(cancellationToken);
-        history.Reverse();
-        return history;
-    }
+    private IQueryable<TutorTurn> GetConversation(Guid userId, Guid questionId) =>
+        db.TutorTurns.Where(turn => turn.UserId == userId && turn.QuestionId == questionId);
 
     private Task<TutorQuestion?> GetQuestionAsync(
         Guid examNoticeId,

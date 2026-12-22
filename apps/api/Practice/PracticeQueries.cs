@@ -64,6 +64,66 @@ internal static class PracticeQueries
                 group.Count(attempt => attempt.LastChoice == attempt.Question.CorrectChoice)))
             .ToDictionaryAsync(total => total.TopicId, cancellationToken);
 
+    public static async Task<IReadOnlyList<SubjectProgressResponse>> GetProgressAsync(
+        AppDbContext db,
+        Guid examNoticeId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var totals = await GetTopicTotalsAsync(db, examNoticeId, userId, cancellationToken);
+
+        var topics = await db.ExamNotices
+            .Where(notice => notice.Id == examNoticeId)
+            .SelectMany(notice => notice.Subjects)
+            .SelectMany(
+                subject => subject.Items,
+                (subject, item) => new { SubjectPosition = subject.Position, Item = item })
+            .SelectMany(subjectItem => subjectItem.Item.Topics, (subjectItem, topic) => new
+            {
+                subjectItem.SubjectPosition,
+                ItemPosition = subjectItem.Item.Position,
+                topic.Id,
+                topic.Slug,
+                topic.Name,
+                SubjectSlug = topic.Subject.Slug,
+                SubjectName = topic.Subject.Name,
+            })
+            .OrderBy(topic => topic.SubjectPosition)
+            .ThenBy(topic => topic.ItemPosition)
+            .ThenBy(topic => topic.Name)
+            .ToListAsync(cancellationToken);
+
+        return
+        [
+            .. topics
+                .DistinctBy(topic => topic.Id)
+                .GroupBy(topic => new { topic.SubjectSlug, topic.SubjectName })
+                .Select(group =>
+                {
+                    List<TopicProgressResponse> topicProgress =
+                    [
+                        .. group.Select(topic =>
+                        {
+                            var total = totals.GetValueOrDefault(topic.Id);
+                            return new TopicProgressResponse(
+                                topic.Slug,
+                                topic.Name,
+                                total?.Available ?? 0,
+                                total?.Answered ?? 0,
+                                total?.Correct ?? 0);
+                        }),
+                    ];
+                    return new SubjectProgressResponse(
+                        group.Key.SubjectSlug,
+                        group.Key.SubjectName,
+                        topicProgress.Sum(topic => topic.Available),
+                        topicProgress.Sum(topic => topic.Answered),
+                        topicProgress.Sum(topic => topic.Correct),
+                        topicProgress);
+                }),
+        ];
+    }
+
     public sealed record QuestionCursor(int Year, string ExamSlug, int Number);
 
     public sealed record TopicTotal(Guid TopicId, int Available, int Answered, int Correct);

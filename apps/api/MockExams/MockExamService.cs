@@ -314,6 +314,50 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             null);
     }
 
+    public async Task<List<PastMockExamResponse>> GetPastAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var pastMockExams = await db.MockExams
+            .Where(mockExam => mockExam.UserId == userId && mockExam.SubmittedAt != null)
+            .OrderByDescending(mockExam => mockExam.StartedAt)
+            .Select(mockExam => new
+            {
+                mockExam.Id,
+                mockExam.ExamNotice.Name,
+                mockExam.Kind,
+                mockExam.StartedAt,
+                mockExam.WrongAnswerPenalty,
+                Questions = mockExam.Questions
+                    .Select(mockExamQuestion => new ScoredQuestion(
+                        mockExamQuestion.Points,
+                        mockExamQuestion.Choice,
+                        mockExamQuestion.Question.CorrectChoice,
+                        mockExamQuestion.Question.IsVoided))
+                    .ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        return [.. pastMockExams.Select(mockExam =>
+        {
+            var score = MockExamScore.Calculate(mockExam.Questions, mockExam.WrongAnswerPenalty);
+            return new PastMockExamResponse(
+                mockExam.Id,
+                mockExam.Name,
+                mockExam.Kind,
+                mockExam.StartedAt,
+                mockExam.Questions.Count,
+                score.Points,
+                score.MaxPoints);
+        })];
+    }
+
+    public Task<bool> IsAnyRunningAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        return db.MockExams.AnyAsync(
+            mockExam => mockExam.UserId == userId && mockExam.SubmittedAt == null && now < mockExam.EndsAt,
+            cancellationToken);
+    }
+
     private async Task<bool> TryCloseOpenAsync(Guid userId, CancellationToken cancellationToken)
     {
         var openMockExam = await db.MockExams.SingleOrDefaultAsync(
@@ -477,42 +521,6 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         result.MockExamQuestion.Choice,
         result.Question.CorrectChoice,
         result.Scored.Outcome);
-
-    private async Task<List<PastMockExamResponse>> GetPastAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        var pastMockExams = await db.MockExams
-            .Where(mockExam => mockExam.UserId == userId && mockExam.SubmittedAt != null)
-            .OrderByDescending(mockExam => mockExam.StartedAt)
-            .Select(mockExam => new
-            {
-                mockExam.Id,
-                mockExam.ExamNotice.Name,
-                mockExam.Kind,
-                mockExam.StartedAt,
-                mockExam.WrongAnswerPenalty,
-                Questions = mockExam.Questions
-                    .Select(mockExamQuestion => new ScoredQuestion(
-                        mockExamQuestion.Points,
-                        mockExamQuestion.Choice,
-                        mockExamQuestion.Question.CorrectChoice,
-                        mockExamQuestion.Question.IsVoided))
-                    .ToList(),
-            })
-            .ToListAsync(cancellationToken);
-
-        return [.. pastMockExams.Select(mockExam =>
-        {
-            var score = MockExamScore.Calculate(mockExam.Questions, mockExam.WrongAnswerPenalty);
-            return new PastMockExamResponse(
-                mockExam.Id,
-                mockExam.Name,
-                mockExam.Kind,
-                mockExam.StartedAt,
-                mockExam.Questions.Count,
-                score.Points,
-                score.MaxPoints);
-        })];
-    }
 
     private Task<ChosenNotice?> GetChosenNoticeAsync(Guid userId, CancellationToken cancellationToken) =>
         db.StudyGoals
