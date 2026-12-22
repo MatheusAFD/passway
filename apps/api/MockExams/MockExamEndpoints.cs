@@ -91,7 +91,7 @@ internal static class MockExamEndpoints
         ClaimsPrincipal user,
         MockExamService mockExams,
         CancellationToken cancellationToken) =>
-        ToResult(await mockExams.SetChoiceAsync(user.GetUserId(), id, position, null, cancellationToken));
+        ToResult(await mockExams.SetChoiceAsync(user.GetUserId(), id, position, choice: null, cancellationToken));
 
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> SubmitAsync(
         Guid id,
