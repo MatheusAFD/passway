@@ -18,7 +18,6 @@ internal sealed class AnthropicTutorModel(HttpClient httpClient, IOptions<TutorO
         TutorPrompt prompt,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        // A retry after a lost connection could be billed twice, so the person decides whether to ask again.
         using var client = new AnthropicClient
         {
             ApiKey = options.Value.AnthropicApiKey,

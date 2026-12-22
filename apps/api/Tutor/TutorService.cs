@@ -71,7 +71,6 @@ internal sealed partial class TutorService(
         return (ReplyAsync(turn, prompt, cancellationToken), null);
     }
 
-    // The provider's message can quote the conversation, so only the kind of failure goes to the log.
     [LoggerMessage(LogLevel.Warning, "The tutor failed: {Failure}.")]
     private partial void LogFailure(string failure);
 

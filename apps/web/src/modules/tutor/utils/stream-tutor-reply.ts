@@ -37,7 +37,6 @@ export async function streamTutorReply({
     body: { message },
     signal,
     fetch: fetchEventStream,
-    // The client would repeat the call forever by default, and each one is paid.
     sseMaxRetryAttempts: 1,
     onSseError: (error) => {
       failure = error

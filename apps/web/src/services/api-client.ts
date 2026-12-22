@@ -69,7 +69,6 @@ function logError(error: unknown, _response: Response | undefined, request: Requ
   return error
 }
 
-/** The generated client drops the body of a failed stream, and the reason for the refusal is in it. */
 export async function fetchEventStream(input: RequestInfo | URL, init?: RequestInit) {
   const request = new Request(input, init)
   const response = await fetch(request)
