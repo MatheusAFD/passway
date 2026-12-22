@@ -50,20 +50,17 @@ internal static class PracticeEndpoints
         {
             var cursor = await db.Questions
                 .Where(question => question.Id == after)
-                .Select(question => new { question.Exam.Year, question.Exam.Slug, question.Number })
+                .Select(question => new PracticeQueries.QuestionCursor(
+                    question.Exam.Year,
+                    question.Exam.Slug,
+                    question.Number))
                 .SingleOrDefaultAsync(cancellationToken);
             if (cursor is null)
             {
                 return TypedResults.NotFound();
             }
 
-#pragma warning disable CA1309 // Runs in the database, and EF Core only translates this overload.
-            questions = questions.Where(question =>
-                question.Exam.Year < cursor.Year
-                || (question.Exam.Year == cursor.Year
-                    && (string.Compare(question.Exam.Slug, cursor.Slug) > 0
-                        || (question.Exam.Slug == cursor.Slug && question.Number > cursor.Number))));
-#pragma warning restore CA1309
+            questions = questions.After(cursor);
         }
 
         var attempts = questions.WithLastChoice(userId);
@@ -71,11 +68,9 @@ internal static class PracticeEndpoints
             ? attempts.Where(attempt => attempt.LastChoice != null && attempt.LastChoice != attempt.Question.CorrectChoice)
             : attempts.Where(attempt => attempt.LastChoice == null);
 
-        var next = await attempts
+        var nextQuestion = await attempts
             .Select(attempt => attempt.Question)
-            .OrderByDescending(question => question.Exam.Year)
-            .ThenBy(question => question.Exam.Slug)
-            .ThenBy(question => question.Number)
+            .OrderByNewestExam()
             .Select(question => new PracticeQuestionResponse(
                 question.Id,
                 question.Exam.Board,
@@ -96,7 +91,7 @@ internal static class PracticeEndpoints
                     .ToList()))
             .FirstOrDefaultAsync(cancellationToken);
 
-        return next is null ? TypedResults.NoContent() : TypedResults.Ok(next);
+        return nextQuestion is null ? TypedResults.NoContent() : TypedResults.Ok(nextQuestion);
     }
 
     private static async Task<Results<Ok<AnswerResultResponse>, NotFound, ProblemHttpResult>> AnswerAsync(
@@ -164,11 +159,13 @@ internal static class PracticeEndpoints
         var topics = await db.ExamNotices
             .Where(notice => notice.Id == examNotice.Id)
             .SelectMany(notice => notice.Subjects)
-            .SelectMany(subject => subject.Items, (subject, item) => new { subject.Position, Item = item })
-            .SelectMany(row => row.Item.Topics, (row, topic) => new
+            .SelectMany(
+                subject => subject.Items,
+                (subject, item) => new { SubjectPosition = subject.Position, Item = item })
+            .SelectMany(subjectItem => subjectItem.Item.Topics, (subjectItem, topic) => new
             {
-                SubjectPosition = row.Position,
-                ItemPosition = row.Item.Position,
+                subjectItem.SubjectPosition,
+                ItemPosition = subjectItem.Item.Position,
                 topic.Id,
                 topic.Slug,
                 topic.Name,
@@ -187,7 +184,7 @@ internal static class PracticeEndpoints
                 .GroupBy(topic => new { topic.SubjectSlug, topic.SubjectName })
                 .Select(group =>
                 {
-                    List<TopicProgressResponse> progress =
+                    List<TopicProgressResponse> topicProgress =
                     [
                         .. group.Select(topic =>
                         {
@@ -203,10 +200,10 @@ internal static class PracticeEndpoints
                     return new SubjectProgressResponse(
                         group.Key.SubjectSlug,
                         group.Key.SubjectName,
-                        progress.Sum(topic => topic.Available),
-                        progress.Sum(topic => topic.Answered),
-                        progress.Sum(topic => topic.Correct),
-                        progress);
+                        topicProgress.Sum(topic => topic.Available),
+                        topicProgress.Sum(topic => topic.Answered),
+                        topicProgress.Sum(topic => topic.Correct),
+                        topicProgress);
                 }),
         ];
 
