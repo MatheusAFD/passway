@@ -2,6 +2,7 @@ import type { SetStudyGoalRequest } from '@repo/api-types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { studyGoalService } from '.'
 import { practiceProgressQueryKey } from '../practice/use-practice-service'
+import { studyWeekQueryKey } from '../study-plan/use-study-plan-service'
 
 export const studyGoalQueryKey = 'study-goal' as const
 
@@ -29,6 +30,7 @@ export function useSetStudyGoal() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [studyGoalQueryKey] }),
         queryClient.invalidateQueries({ queryKey: [practiceProgressQueryKey] }),
+        queryClient.invalidateQueries({ queryKey: [studyWeekQueryKey] }),
       ]),
   })
 }

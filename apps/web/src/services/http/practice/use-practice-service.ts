@@ -1,6 +1,7 @@
 import type { SubmitAnswerRequest } from '@repo/api-types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { practiceService } from '.'
+import { studyWeekQueryKey } from '../study-plan/use-study-plan-service'
 import type { NextQuestionParams } from './practice-service'
 
 export const practiceQuestionQueryKey = 'practice-question' as const
@@ -29,7 +30,11 @@ export function useSubmitAnswer() {
       if (error || !result) throw error || new Error('Failed to submit answer')
       return result
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [practiceProgressQueryKey] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [practiceProgressQueryKey] }),
+        queryClient.invalidateQueries({ queryKey: [studyWeekQueryKey] }),
+      ]),
   })
 }
 

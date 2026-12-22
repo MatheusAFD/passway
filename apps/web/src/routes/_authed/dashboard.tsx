@@ -3,6 +3,7 @@ import { PageLoading } from '@/common/components/page-loading'
 import { ExamNoticeRequired } from '@/modules/exam-notices/components/exam-notice-required'
 import { formatExamDate } from '@/modules/exam-notices/utils/format'
 import { formatAccuracy } from '@/modules/practice/utils/format'
+import { NextSessions } from '@/modules/study-plan/components/next-sessions'
 import { usePracticeProgress } from '@/services/http/practice/use-practice-service'
 import { useStudyGoal } from '@/services/http/study-goal/use-study-goal-service'
 import { buttonVariants } from '@repo/ui/components/button'
@@ -21,30 +22,33 @@ function DashboardPage() {
   if (!studyGoal) return <ExamNoticeRequired />
 
   return (
-    <Card>
-      <CardHeader>
-        <CardDescription>Você está estudando para</CardDescription>
-        <h1 className="text-2xl font-semibold">{studyGoal.examNoticeName}</h1>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p>Prova: {formatExamDate(studyGoal.examDate)}</p>
-        {progress && <p>Suas respostas: {formatAccuracy(progress)}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Link to="/practice" className={buttonVariants()}>
-            Praticar
-          </Link>
-          <Link
-            to="/exam-notices/$slug"
-            params={{ slug: studyGoal.examNoticeSlug }}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            Ver matérias
-          </Link>
-          <Link to="/exam-notices" className={buttonVariants({ variant: 'outline' })}>
-            Trocar de edital
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardDescription>Você está estudando para</CardDescription>
+          <h1 className="text-2xl font-semibold">{studyGoal.examNoticeName}</h1>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p>Prova: {formatExamDate(studyGoal.examDate)}</p>
+          {progress && <p>Suas respostas: {formatAccuracy(progress)}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Link to="/practice" className={buttonVariants()}>
+              Praticar
+            </Link>
+            <Link
+              to="/exam-notices/$slug"
+              params={{ slug: studyGoal.examNoticeSlug }}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Ver matérias
+            </Link>
+            <Link to="/exam-notices" className={buttonVariants({ variant: 'outline' })}>
+              Trocar de edital
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+      <NextSessions />
+    </div>
   )
 }

@@ -1,12 +1,6 @@
-import { type Page, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
-
-async function chooseExamNotice(page: Page, name: RegExp) {
-  await page.goto('/exam-notices')
-  await page.getByRole('link', { name }).click()
-  await page.getByRole('button', { name: 'Estudar este edital' }).click()
-  await expect(page.getByText('Você está estudando este edital')).toBeVisible()
-}
+import { chooseExamNotice } from './support/exam-notice'
 
 test('misses a question, sees the accuracy and gets it right later', async ({ page }) => {
   await signIn(page)

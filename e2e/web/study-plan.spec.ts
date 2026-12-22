@@ -1,0 +1,117 @@
+import { type Page, expect, test } from '@playwright/test'
+import { signIn } from './support/auth'
+import { chooseExamNotice } from './support/exam-notice'
+
+const weekDays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+
+function weekDayFromToday(days: number) {
+  const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+  const name = date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Sao_Paulo' })
+  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  return weekDays[names.indexOf(name)]
+}
+
+// Free all day, every day, so that there is something to study whenever the test runs.
+async function addWholeWeek(page: Page) {
+  const availability = page.getByRole('region', { name: 'Quando você consegue estudar?' })
+  for (const day of weekDays) await availability.getByRole('checkbox', { name: day }).check()
+  await availability.getByLabel('Das').fill('00:00')
+  await availability.getByLabel('Às').fill('23:59')
+  await availability.getByRole('button', { name: 'Adicionar horário' }).click()
+  await expect(availability.getByText('00:00 às 23:59')).toHaveCount(7)
+}
+
+test('tells the routine, gets a week and completes a session', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.getByRole('link', { name: 'Passway' }).click()
+  await page.getByRole('link', { name: 'Contar minha rotina' }).click()
+
+  await expect(page.getByLabel('Data da prova')).toHaveValue('2027-06-14')
+  await addWholeWeek(page)
+  await expect(page.getByText('Isso dá 167h53 por semana.')).toBeVisible()
+
+  const restrictions = page.getByRole('region', { name: 'O que atrapalha?' })
+  const busyDay = weekDayFromToday(1)
+  await restrictions.getByRole('checkbox', { name: busyDay }).check()
+  await restrictions.getByRole('checkbox', { name: 'O dia todo' }).check()
+  await restrictions.getByRole('button', { name: 'Adicionar restrição' }).click()
+  await expect(restrictions.getByText('o dia todo', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText('Isso dá 143h54 por semana.')).toBeVisible()
+  await page.getByRole('button', { name: 'Montar minha semana' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible()
+  await expect(page.getByText(/^Até 14\/06\/2027 você tem cerca de/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: new RegExp(`^${busyDay},`) })).toBeHidden()
+  const today = page.getByRole('region', { name: /^Hoje, / })
+  await today
+    .getByRole('link', { name: /^Praticar: / })
+    .first()
+    .click()
+  await expect(page.getByRole('article', { name: /^Questão / })).toBeVisible()
+  await page.goBack()
+
+  await today
+    .getByRole('button', { name: /^Concluí: / })
+    .first()
+    .click()
+  await expect(today.getByText('✓ Concluída')).toHaveCount(1)
+  await page.reload()
+  await expect(today.getByText('✓ Concluída')).toHaveCount(1)
+  await today.getByRole('button', { name: /^Desfazer: / }).click()
+  await expect(today.getByText('✓ Concluída')).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Mudar rotina' }).click()
+  await expect(page.getByText('00:00 às 23:59')).toHaveCount(7)
+  await expect(page.getByText('Isso dá 143h54 por semana.')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Passway' }).click()
+  await expect(today).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ver minha semana' })).toBeVisible()
+})
+
+test('asks for a target date when the exam notice has none', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Analista Judiciário/)
+  await page.goto('/study-plan')
+  await page.getByRole('link', { name: 'Contar minha rotina' }).click()
+
+  await expect(page.getByLabel('Data da prova')).toHaveValue('')
+  await page.getByRole('button', { name: 'Montar minha semana' }).click()
+  await expect(page.getByText('Escolha a data da prova')).toBeVisible()
+  await expect(page.getByText('Adicione ao menos um horário livre')).toBeVisible()
+
+  await addWholeWeek(page)
+  const year = new Date().getFullYear() + 1
+  await page.getByLabel('Data da prova').fill(`${year}-12-31`)
+  await page.getByRole('button', { name: 'Montar minha semana' }).click()
+
+  await expect(page.getByText(new RegExp(`^Até 31/12/${year} você tem`))).toBeVisible()
+})
+
+test('adds a restriction on a single date and removes it', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/study-plan/routine')
+  const restrictions = page.getByRole('region', { name: 'O que atrapalha?' })
+
+  await restrictions.getByRole('combobox', { name: 'Quando acontece' }).click()
+  await page.getByRole('option', { name: 'Em uma data' }).click()
+  await restrictions.getByLabel('Data').fill('2027-01-04')
+  await restrictions.getByLabel('Das').fill('14:00')
+  await restrictions.getByLabel('Às').fill('16:00')
+  await restrictions.getByRole('button', { name: 'Adicionar restrição' }).click()
+  await expect(restrictions.getByText('14:00 às 16:00')).toBeVisible()
+
+  await restrictions.getByRole('button', { name: 'Remover 04/01/2027, 14:00 às 16:00' }).click()
+  await expect(restrictions.getByText('14:00 às 16:00')).toBeHidden()
+})
+
+test('asks for an exam notice before planning', async ({ page }) => {
+  await signIn(page)
+
+  for (const path of ['/study-plan', '/study-plan/routine']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
+  }
+})
