@@ -1,0 +1,29 @@
+import type { SetStudyGoalRequest } from '@repo/api-types'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { studyGoalService } from '.'
+
+export const studyGoalQueryKey = 'study-goal' as const
+
+export function useStudyGoal() {
+  return useQuery({
+    queryKey: [studyGoalQueryKey],
+    queryFn: async () => {
+      const [error, result] = await studyGoalService.get()
+      if (error) throw error
+      return result
+    },
+  })
+}
+
+export function useSetStudyGoal() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (data: SetStudyGoalRequest) => {
+      const [error, result] = await studyGoalService.set(data)
+      if (error || !result) throw error || new Error('Failed to save study goal')
+      return result
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [studyGoalQueryKey] }),
+  })
+}

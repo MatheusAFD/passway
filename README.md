@@ -1,108 +1,82 @@
-# mono-repo-auth
+# Rumo
 
-A full-stack monorepo starter with **authentication built-in**, featuring a user portal, an admin backoffice, a REST API, and a shared design system — all wired together with Better Auth.
+App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital e vê quanto cada matéria pesa na prova.
 
 ## Stack
 
-| App / Package | Tech |
+| Projeto | Tecnologia |
 |---|---|
-| **Portal** (`apps/portal`) | TanStack Start, React 19, TanStack Query |
-| **Backoffice** (`apps/backoffice`) | TanStack Start, React 19, TanStack Query |
-| **API** (`apps/api`) | NestJS 11, Drizzle ORM, PostgreSQL |
-| **UI** (`packages/ui`) | Shadcn/UI + Radix UI, Tailwind CSS v4 |
-| **Auth** (`packages/auth`) | Better Auth (shared client) |
-| **Shared** (`packages/shared`) | TypeScript — types & utilities |
+| **Web** (`apps/web`) | TanStack Start, React 19, TanStack Query |
+| **API** (`apps/api`) | .NET 10, minimal APIs, autenticação por cookie |
+| **Importador** (`apps/importer`) | .NET 10, carrega os editais de `data/` |
+| **Domínio** (`libs/domain`) | C# puro, regras de negócio |
+| **Dados** (`libs/data`) | EF Core 10, PostgreSQL |
+| **Tipos da API** (`packages/api-types`) | TypeScript gerado do OpenAPI da API |
+| **UI** (`packages/ui`) | shadcn/ui, Radix UI, Tailwind CSS v4 |
 
-**Tooling:** Turborepo · pnpm · Biome · Husky · Playwright · TypeScript 5
+**Ferramentas:** Nx, pnpm, Biome, Husky, Playwright, MSTest, Testcontainers.
 
-## Getting Started
+## Começando
+
+Precisa de Node 22.18+, pnpm 10, SDK do .NET 10 e Docker.
 
 ```bash
-# 1. Install dependencies
 pnpm install
-
-# 2. Start infrastructure (PostgreSQL)
-cd apps/api && docker-compose up -d && cd ../..
-
-# 3. Set up environment variables
-cp apps/api/.env.example apps/api/.env
-cp apps/portal/.env.example apps/portal/.env
-cp apps/backoffice/.env.example apps/backoffice/.env
-# edit each .env as needed
-
-# 4. Run database migrations
-pnpm --filter @repo/api db:migrate
-
-# 5. Start all apps in dev mode
+dotnet tool restore
+dotnet restore Rumo.slnx
+docker compose up -d
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
-| Service | URL |
+| Serviço | Endereço |
 |---|---|
-| Portal | http://localhost:3000 |
-| Backoffice | http://localhost:3001 |
+| Web | http://localhost:3000 |
 | API | http://localhost:4000 |
+| E-mails (Mailpit) | http://localhost:8025 |
+| PostgreSQL | localhost:5433 |
 
-## Project Structure
+Em desenvolvimento nenhum e-mail sai de verdade: o link de login aparece no Mailpit.
 
-```
-├── apps/
-│   ├── portal/            # End-user portal
-│   ├── backoffice/        # Admin panel
-│   └── api/               # REST API + auth server
-├── packages/
-│   ├── ui/                # Shared component library
-│   ├── auth/              # Better Auth client config
-│   ├── shared/            # Shared types & utilities
-│   └── typescript-config/ # Base tsconfig presets
-├── e2e/                  # Playwright E2E tests
-│   ├── portal/
-│   └── backoffice/
-├── turbo.json
-├── biome.json
-├── playwright.config.ts
-├── commitlint.config.ts
-└── pnpm-workspace.yaml
-```
-
-## Scripts
+## Comandos
 
 ```bash
-pnpm dev                # Start all apps
-pnpm build              # Production build
-pnpm typecheck          # Type-check everything
-pnpm lint               # Lint all packages
-pnpm format             # Format with Biome
-pnpm test               # Unit tests (all packages)
-pnpm test:all           # Unit tests + E2E tests
-pnpm test:e2e           # E2E tests (Playwright)
-pnpm test:e2e:portal    # E2E tests — portal only
-pnpm test:e2e:backoffice # E2E tests — backoffice only
-pnpm test:e2e:ui        # E2E tests — interactive UI mode
+pnpm dev          # sobe web e API
+pnpm build        # compila tudo
+pnpm typecheck    # confere os tipos do TypeScript
+pnpm lint         # Biome e dotnet format
+pnpm test         # testes unitários e de integração (precisa do Docker)
+pnpm test:e2e     # testes no navegador (sobe web e API sozinho)
+pnpm test:all     # todos os testes
+pnpm db:migrate   # aplica as migrations
+pnpm db:seed      # carrega os editais de data/
 ```
 
-## Testing
-
-Unit tests use **Vitest** (portal, backoffice) and **Jest** (API). E2E tests use **Playwright** with projects for portal and backoffice.
+Nova migration:
 
 ```bash
-# Run all unit tests
-pnpm test
-
-# Run E2E tests (starts API, Portal, and Backoffice automatically)
-pnpm test:e2e
-
-# Run everything (unit + E2E)
-pnpm test:all
+cd libs/data && dotnet ef migrations add NomeDaMudanca
 ```
 
-## Git Hooks
+## Editais
 
-Managed by **Husky** with the following hooks:
+Ficam em `data/exam-notices/*.json` e apontam para os assuntos de `data/catalog.json`. O mesmo assunto pode aparecer em vários editais. Rodar `pnpm db:seed` de novo atualiza o que mudou sem apagar a escolha de ninguém.
 
-| Hook | What it does |
+## Produção
+
+Configuração da API por variáveis de ambiente:
+
+| Variável | Para quê |
 |---|---|
-| `pre-commit` | Auto-fixes formatting and lint issues, then re-stages files |
-| `commit-msg` | Enforces [Conventional Commits](https://www.conventionalcommits.org/) via commitlint |
-| `pre-push` | Runs full build + all tests (unit + E2E) — blocks push on failure |
+| `ConnectionStrings__Default` | conexão com o PostgreSQL |
+| `Auth__WebBaseUrl` | endereço do site, usado no link do e-mail |
+| `AllowedOrigins__0` | origem do site, para o CORS |
+| `Email__From` | remetente, em um domínio verificado no Resend |
+| `Email__ResendApiKey` | chave do Resend |
 
+Antes de publicar:
+
+- Web e API precisam responder no mesmo host (por exemplo, `/api` no mesmo domínio). O cookie `__Host-rumo` não vale entre subdomínios.
+- Atrás de um proxy, a API precisa receber o IP real da pessoa. Sem isso, o limite de pedidos de login vale para todo mundo junto.
+- As chaves do ASP.NET Data Protection precisam ficar guardadas entre publicações. Sem isso, cada publicação desloga todo mundo.

@@ -1,64 +1,50 @@
-# Mono Repo Auth - Architecture Documentation
+# Rumo - Architecture Documentation
 
-## Architecture Overview
+## Visão geral
 
-This project follows a **modular monolith architecture** with clear separation of concerns across a monorepo with three apps and shared packages.
-
-```
-mono-repo-auth/
-├── apps/
-│   ├── portal/          # TanStack Start — portal do usuário (porta 3000)
-│   ├── backoffice/      # TanStack Start — painel administrativo (porta 3001)
-│   └── api/             # NestJS — API REST (porta 4000)
-├── packages/
-│   ├── ui/              # Componentes compartilhados (Shadcn + Radix)
-│   ├── auth/            # Configuração Better Auth compartilhada
-│   ├── shared/          # Tipos, constantes e utilitários
-│   └── typescript-config/
-└── docs/
-```
-
-## Core Principles
-
-1. **Feature Modules**: Cada feature é autocontida em `modules/` com seus componentes, schemas, hooks e server functions
-2. **Service Layer**: Comunicação HTTP abstraída em classes de serviço com injeção de dependência
-3. **Go-style Error Handling**: Tuplas `[Error | null, Data | null]` em toda a camada de serviço
-4. **Type Safety**: TypeScript estrito com validação runtime via Zod
-5. **Server Functions**: TanStack Start server functions para SSR data fetching
-
-## Estrutura de Módulo (Portal/Backoffice)
+Monólito por módulos: uma API .NET, um front TanStack Start e um importador, no mesmo repositório.
 
 ```
-src/
-├── common/
-│   ├── constants/       # Constantes (http-status-code, times, etc.)
-│   └── utils/           # Utilitários puros (logger, etc.)
-├── lib/
-│   └── auth-client.ts   # Better Auth client configurado
-├── middleware/
-│   └── auth.ts          # Middleware de autenticação SSR
-├── modules/
-│   └── {feature}/
-│       ├── components/  # Componentes da feature
-│       ├── hooks/       # Hooks específicos
-│       ├── schemas/     # Schemas Zod
-│       ├── domain/      # Tipos de domínio
-│       └── server/      # Server functions (TanStack Start)
-├── services/
-│   ├── adapters/        # FetchHttpClientAdapter
-│   ├── factories/       # httpHttpClientFactory
-│   ├── error.ts         # ApiError, AuthenticationError, ForbiddenError
-│   └── http/
-│       └── {entity}/
-│           ├── {entity}-service.ts      # Classe de serviço
-│           ├── use-{entity}-service.ts   # Hooks TanStack Query
-│           └── index.ts                  # Instância do serviço
-├── types/
-│   └── http.ts          # HttpClient, RequestConfig, Response
-├── env.ts               # Variáveis de ambiente tipadas
-├── routes/              # File-based routing
-└── router.tsx           # Configuração do TanStack Router
+apps/web ──HTTP──> apps/api ──┐
+   │                          ├──> libs/data ──> libs/domain
+   │            apps/importer ┘        │
+   └── packages/api-types              └──> PostgreSQL
+         (gerado do OpenAPI da API)
 ```
+
+- `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
+- `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
+- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `StudyGoals`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
+- `apps/importer`: lê `data/` e grava no banco. Rodar de novo não duplica nada.
+
+## Tipos da API
+
+O build da API gera `apps/api/obj/Rumo.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em TypeScript, e o Nx roda tudo na ordem certa antes de `dev`, `build` e `typecheck`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
+
+## Dados
+
+- `Subject` e `Topic` são o catálogo comum. `ExamNotice` tem matérias (`ExamNoticeSubject`), que têm itens (`ExamNoticeItem`), que apontam para vários `Topic`.
+- Por isso um assunto estudado para um edital vale para os outros.
+- `StudyGoal` guarda o edital que cada pessoa escolheu, um por pessoa.
+
+## Login
+
+1. `POST /api/auth/magic-link` sempre responde 202, exista a conta ou não. O banco guarda só o hash do token.
+2. O link leva o token depois do `#`, que o navegador não manda para servidor nenhum.
+3. `POST /api/auth/magic-link/verify` gasta o token uma vez só, cria a conta se for nova e grava o cookie `__Host-rumo` (`HttpOnly`, `Secure`, `SameSite=Lax`, 14 dias, renovado com o uso).
+
+O envio de e-mail fica atrás de `IEmailSender`: Resend por padrão, SMTP (Mailpit) em desenvolvimento, escolhido por `Email:Provider`.
+
+A sessão vive no cookie. Sair apaga o cookie daquele navegador, mas o servidor não tem como encerrar sessões abertas em outros lugares.
+
+## Princípios do front
+
+1. **Feature Modules**: cada feature é autocontida em `modules/`
+2. **Service Layer**: comunicação HTTP em classes de serviço com injeção de dependência
+3. **Go-style Error Handling**: tuplas `[Error | null, Data | null]` em toda a camada de serviço
+4. **Type Safety**: TypeScript estrito, com formulários validados por Zod
+
+A estrutura de pastas está em [`apps/web/CLAUDE.md`](../apps/web/CLAUDE.md).
 
 ## Service Layer Pattern
 
@@ -302,35 +288,16 @@ const { data, isLoading } = useQuery({
 
 ## Protected Routes
 
-### TanStack Start Middleware
-
-```ts
-import { redirect } from '@tanstack/react-router'
-import { createMiddleware } from '@tanstack/react-start'
-import { getRequestHeaders } from '@tanstack/react-start/server'
-import { authClient } from '@/lib/auth-client'
-
-export const authMiddleware = createMiddleware().server(async ({ next }) => {
-  const { data: session } = await authClient.getSession({
-    fetchOptions: { headers: getRequestHeaders() },
-  })
-
-  if (!session) throw redirect({ to: '/auth/sign-in' })
-
-  return next({ context: { session } })
-})
-```
-
-### Route Layout protegido
-
-```ts
+```tsx
 export const Route = createFileRoute('/_authed')({
+  beforeLoad: async () => ({
+    session: resolveSession(await authService.getSession(getSessionHeaders())),
+  }),
   component: AuthedLayout,
-  server: {
-    middleware: [authMiddleware],
-  },
 })
 ```
+
+`beforeLoad` roda no servidor e no navegador, então a sessão também é conferida ao navegar sem recarregar a página.
 
 ## Error Handling
 
@@ -372,42 +339,6 @@ if (error.status === HttpStatusCodes.UNAUTHORIZED) {
 }
 ```
 
-## E2E Testing (Playwright)
+## Testes
 
-Testes end-to-end ficam na pasta `e2e/` na raiz do monorepo, organizados por app (`portal/` e `backoffice/`). A configuração central está em `playwright.config.ts`.
-
-Para detalhes completos sobre como escrever testes, boas práticas, e padrões avançados, consulte [`docs/TESTING.md`](TESTING.md).
-
-## Backend (NestJS) — Convenções
-
-### Módulo com RBAC
-
-```ts
-@Controller('sessions')
-@Roles(['backoffice']) // Apenas usuários com role 'backoffice'
-export class SessionsController {
-  constructor(private readonly sessionsService: SessionsService) {}
-
-  @Get()
-  async listSessions(@Session() session: UserSession) {
-    return this.sessionsService.listSessions(session)
-  }
-}
-```
-
-### Decorators disponíveis (@thallesp/nestjs-better-auth)
-
-- `@AllowAnonymous()` — Rota pública
-- `@Roles(['backoffice'])` — Requer role específica
-- `@Session()` — Injetar sessão do usuário
-- `@OptionalAuth()` — Autenticação opcional
-
-### Rotas públicas vs protegidas
-
-Todas as rotas são protegidas por padrão (AuthGuard global). Para tornar pública:
-
-```ts
-@AllowAnonymous()
-@Get('health')
-healthCheck() { return { status: 'ok' } }
-```
+Veja [`docs/TESTING.md`](TESTING.md).

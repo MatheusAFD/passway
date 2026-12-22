@@ -2,57 +2,15 @@
 
 > Full rules and best practices in [`docs/TESTING.md`](../docs/TESTING.md).
 
-## Test Structure
-
-```
-e2e/
-├── portal/              # Portal tests (baseURL: http://localhost:3000)
-│   └── {feature}.spec.ts
-└── backoffice/          # Backoffice tests (baseURL: http://localhost:3001)
-    └── {feature}.spec.ts
-```
-
-## File Naming
-
-- Tests: `kebab-case.spec.ts` (e.g. `sign-in.spec.ts`, `user-profile.spec.ts`)
-
-## Required Patterns
-
-```ts
-// ✅ Use accessible locators (getByRole, getByLabel, getByText)
-await page.getByRole('button', { name: 'Entrar' }).click()
-
-// ❌ NEVER use fragile selectors
-await page.click('.btn-primary')
-await page.locator('#submit-btn').click()
-
-// ✅ Use web-first assertions (auto-retry)
-await expect(page.getByRole('heading')).toHaveText('Dashboard')
-
-// ❌ NEVER use manual assertions
-const text = await page.textContent('h1')
-expect(text).toBe('Dashboard')
-```
-
-## Running Tests
+- Tests live in `e2e/web/{feature}.spec.ts` (baseURL `http://localhost:3000`).
+- Sign in with `signIn(page)` from `support/auth.ts`. It reads the login link from Mailpit.
+- Use a new e-mail in every test (`uniqueEmail()`): the local database is reused.
+- Use accessible locators (`getByRole`, `getByLabel`, `getByText`) and web-first assertions (`await expect(locator).toHaveText(...)`). Never CSS selectors or fixed waits.
 
 ```bash
-# All tests (starts servers automatically)
-pnpm test:e2e
-
-# Specific project
-pnpm test:e2e:portal
-pnpm test:e2e:backoffice
-
-# UI Mode (interactive debugging)
-pnpm test:e2e:ui
-
-# Specific test
-npx playwright test e2e/portal/sign-in.spec.ts
-
-# With headed browser (see the browser)
-npx playwright test --headed
-
-# Show report after failure
+docker compose up -d          # PostgreSQL and Mailpit must be running
+pnpm test:e2e                 # starts web and API by itself
+pnpm test:e2e:ui              # interactive mode
+npx playwright test e2e/web/auth.spec.ts
 npx playwright show-report
 ```

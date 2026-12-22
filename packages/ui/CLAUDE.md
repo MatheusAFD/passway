@@ -1,7 +1,7 @@
 # CLAUDE.md — packages/ui
 
 > Shared component library. React 19, Radix UI, Tailwind CSS v4, CVA.
-> Consumed by `apps/portal` and `apps/backoffice` via `@repo/ui`.
+> Consumed by `apps/web` via `@repo/ui`.
 
 ---
 

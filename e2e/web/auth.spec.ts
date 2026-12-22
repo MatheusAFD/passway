@@ -59,7 +59,7 @@ test('signing out closes the session, even with the back button', async ({ page 
 
   await page.goBack()
 
-  await expect(page.getByRole('heading', { name: 'Seu painel' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeHidden()
   await page.goto('/dashboard')
   await expect(page).toHaveURL('/auth/sign-in')
 })
@@ -73,5 +73,5 @@ test('api failure shows an error instead of the sign in page', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Algo não funcionou por aqui' })).toBeVisible()
   await page.unroute('**/api/auth/me')
   await page.getByRole('button', { name: 'Tentar de novo' }).click()
-  await expect(page.getByRole('heading', { name: 'Seu painel' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
 })

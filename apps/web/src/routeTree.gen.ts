@@ -15,6 +15,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
+import { Route as AuthedExamNoticesIndexRouteImport } from './routes/_authed/exam-notices/index'
+import { Route as AuthedExamNoticesSlugRouteImport } from './routes/_authed/exam-notices/$slug'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -45,6 +47,16 @@ const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedExamNoticesIndexRoute = AuthedExamNoticesIndexRouteImport.update({
+  id: '/exam-notices/',
+  path: '/exam-notices/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedExamNoticesSlugRoute = AuthedExamNoticesSlugRouteImport.update({
+  id: '/exam-notices/$slug',
+  path: '/exam-notices/$slug',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -52,6 +64,8 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthedDashboardRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
+  '/exam-notices/': typeof AuthedExamNoticesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -59,6 +73,8 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthedDashboardRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
+  '/exam-notices': typeof AuthedExamNoticesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,12 +84,28 @@ export interface FileRoutesById {
   '/_authed/dashboard': typeof AuthedDashboardRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/_authed/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
+  '/_authed/exam-notices/': typeof AuthedExamNoticesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/dashboard' | '/auth/sign-in' | '/auth/verify'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/dashboard'
+    | '/auth/sign-in'
+    | '/auth/verify'
+    | '/exam-notices/$slug'
+    | '/exam-notices/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/dashboard' | '/auth/sign-in' | '/auth/verify'
+  to:
+    | '/'
+    | '/auth'
+    | '/dashboard'
+    | '/auth/sign-in'
+    | '/auth/verify'
+    | '/exam-notices/$slug'
+    | '/exam-notices'
   id:
     | '__root__'
     | '/'
@@ -82,6 +114,8 @@ export interface FileRouteTypes {
     | '/_authed/dashboard'
     | '/auth/sign-in'
     | '/auth/verify'
+    | '/_authed/exam-notices/$slug'
+    | '/_authed/exam-notices/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -134,6 +168,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDashboardRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/exam-notices/': {
+      id: '/_authed/exam-notices/'
+      path: '/exam-notices'
+      fullPath: '/exam-notices/'
+      preLoaderRoute: typeof AuthedExamNoticesIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/exam-notices/$slug': {
+      id: '/_authed/exam-notices/$slug'
+      path: '/exam-notices/$slug'
+      fullPath: '/exam-notices/$slug'
+      preLoaderRoute: typeof AuthedExamNoticesSlugRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -153,10 +201,14 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 interface AuthedRouteChildren {
   AuthedDashboardRoute: typeof AuthedDashboardRoute
+  AuthedExamNoticesSlugRoute: typeof AuthedExamNoticesSlugRoute
+  AuthedExamNoticesIndexRoute: typeof AuthedExamNoticesIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedDashboardRoute: AuthedDashboardRoute,
+  AuthedExamNoticesSlugRoute: AuthedExamNoticesSlugRoute,
+  AuthedExamNoticesIndexRoute: AuthedExamNoticesIndexRoute,
 }
 
 const AuthedRouteWithChildren =

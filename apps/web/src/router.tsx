@@ -3,9 +3,17 @@ import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { PageError } from './common/components/page-error'
 import { routeTree } from './routeTree.gen'
+import { ApiError } from './services/error'
 
 export function getRouter() {
-  const queryClient = new QueryClient()
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: (failureCount, error) =>
+          failureCount < 2 && !(error instanceof ApiError && error.status < 500),
+      },
+    },
+  })
   const router = createTanStackRouter({
     routeTree,
 
