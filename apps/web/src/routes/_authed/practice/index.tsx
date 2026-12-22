@@ -5,14 +5,15 @@ import { ExamNoticeRequired } from '@/modules/exam-notices/components/exam-notic
 import { SubjectProgress } from '@/modules/practice/components/subject-progress'
 import { formatAccuracy } from '@/modules/practice/utils/format'
 import { ApiError } from '@/services/error'
-import { usePracticeProgress } from '@/services/http/practice/use-practice-service'
+import { getPracticeProgressOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
+import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authed/practice/')({ component: PracticePage })
 
 function PracticePage() {
-  const { data: progress, isPending, error } = usePracticeProgress()
+  const { data: progress, isPending, error } = useQuery(getPracticeProgressOptions())
 
   if (isPending) return <PageLoading />
   if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {

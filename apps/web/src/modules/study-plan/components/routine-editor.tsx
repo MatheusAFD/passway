@@ -1,5 +1,4 @@
 import { useSetStudyGoal } from '@/modules/study-goal/hooks/use-set-study-goal'
-import { useSetStudyRoutine } from '@/services/http/study-plan/use-study-plan-service'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { StudyGoalResponse, StudyRoutineResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
@@ -8,6 +7,7 @@ import { Input } from '@repo/ui/components/input'
 import { Label } from '@repo/ui/components/label'
 import { useNavigate } from '@tanstack/react-router'
 import { useFieldArray, useForm } from 'react-hook-form'
+import { useSetStudyRoutine } from '../hooks/use-set-study-routine'
 import { type RoutineForm, createRoutineSchema } from '../schemas/study-plan.schema'
 import { formatDuration, formatRestrictionDay, formatTimeRange } from '../utils/format'
 import { countWeeklyMinutes } from '../utils/routine'
@@ -55,7 +55,7 @@ export function RoutineEditor({ studyGoal, routine, today }: RoutineEditorProps)
           body: { examNoticeSlug: studyGoal.examNoticeSlug, examDate },
         })
       }
-      await setStudyRoutine.mutateAsync(data)
+      await setStudyRoutine.mutateAsync({ body: data })
     } catch {
       // The failed mutation keeps the error, shown next to the button.
       return

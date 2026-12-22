@@ -15,7 +15,7 @@ internal static class MockExamEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/", GetOptionsAsync)
-            .WithName("GetMockExamOptions")
+            .WithName("GetMockExamOverview")
             .ProducesProblem(StatusCodes.Status409Conflict);
         group.MapPost("/", StartAsync)
             .WithName("StartMockExam")

@@ -1,11 +1,9 @@
-import {
-  useDiscardMockExam,
-  useSubmitMockExam,
-} from '@/services/http/mock-exam/use-mock-exam-service'
 import type { MockExamResponse } from '@repo/api-types'
 import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
+import { useDiscardMockExam } from '../hooks/use-discard-mock-exam'
 import { useMockExamChoices } from '../hooks/use-mock-exam-choices'
+import { useSubmitMockExam } from '../hooks/use-submit-mock-exam'
 import { describeSubmission } from '../utils/describe'
 import { ConfirmDialog } from './confirm-dialog'
 import { MockExamQuestion } from './mock-exam-question'
@@ -20,7 +18,7 @@ interface MockExamSheetProps {
 export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
   const navigate = useNavigate()
   const submit = useSubmitMockExam(mockExam.id)
-  const discard = useDiscardMockExam(mockExam.id)
+  const discard = useDiscardMockExam()
   const { choices, blankCount, failedCount, choose } = useMockExamChoices(mockExam)
   const [position, setPosition] = useState(1)
   const questionRef = useRef<HTMLElement>(null)
@@ -28,10 +26,13 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
   const question = mockExam.questions[position - 1]
 
   function finish() {
-    submit.mutate(undefined, {
-      onSuccess: () =>
-        navigate({ to: '/mock-exams/$id/result', params: { id: mockExam.id }, replace: true }),
-    })
+    submit.mutate(
+      { path: { id: mockExam.id } },
+      {
+        onSuccess: () =>
+          navigate({ to: '/mock-exams/$id/result', params: { id: mockExam.id }, replace: true }),
+      },
+    )
   }
 
   function goTo(next: number) {
@@ -71,7 +72,10 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
           isPending={discard.isPending}
           error={discard.isError && 'Não deu para descartar. Tente de novo em instantes.'}
           onConfirm={() =>
-            discard.mutate(undefined, { onSuccess: () => navigate({ to: '/mock-exams' }) })
+            discard.mutate(
+              { path: { id: mockExam.id } },
+              { onSuccess: () => navigate({ to: '/mock-exams' }) },
+            )
           }
         />
         <ConfirmDialog

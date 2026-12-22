@@ -1,14 +1,14 @@
 import { useAuthActions } from '@/modules/auth/hooks/use-auth-actions'
 import { resolveSession } from '@/modules/auth/utils/resolve-session'
 import { getSessionHeaders } from '@/modules/auth/utils/session-headers'
-import { authService } from '@/services/http/auth'
+import { getMe } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async () => ({
-    session: resolveSession(await authService.getSession(getSessionHeaders())),
+    session: resolveSession(await getMe({ headers: getSessionHeaders() })),
   }),
   component: AuthedLayout,
 })

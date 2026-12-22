@@ -1,8 +1,8 @@
-import { useSubmitAnswer } from '@/services/http/practice/use-practice-service'
 import type { PracticeQuestionResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
 import { useEffect, useRef } from 'react'
+import { useSubmitAnswer } from '../hooks/use-submit-answer'
 import { formatChoice } from '../utils/format'
 import { QuestionBody } from './question-body'
 import { QuestionChoices } from './question-choices'
@@ -58,10 +58,12 @@ export function QuestionCard({ question, focusOnMount, onNext }: QuestionCardPro
 
           <QuestionChoices
             question={question}
-            selected={result && submitAnswer.variables?.choice}
+            selected={result && submitAnswer.variables?.body.choice}
             correctChoice={result?.correctChoice}
             disabled={submitAnswer.isPending || !!result}
-            onSelect={(choice) => submitAnswer.mutate({ questionId: question.id, choice })}
+            onSelect={(choice) =>
+              submitAnswer.mutate({ body: { questionId: question.id, choice } })
+            }
           />
 
           {submitAnswer.isError && (

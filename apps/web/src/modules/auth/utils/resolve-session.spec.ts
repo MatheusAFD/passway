@@ -13,13 +13,13 @@ function catchError(action: () => unknown) {
 
 describe('resolveSession', () => {
   it('returns the session', () => {
-    expect(resolveSession([null, { email: 'ana@example.com' }])).toEqual({
+    expect(resolveSession({ data: { email: 'ana@example.com' } })).toEqual({
       email: 'ana@example.com',
     })
   })
 
   it('redirects to sign in when the api answers 401', () => {
-    const thrown = catchError(() => resolveSession([new ApiError({ status: 401 }), null]))
+    const thrown = catchError(() => resolveSession({ error: new ApiError({ status: 401 }) }))
 
     expect(isRedirect(thrown)).toBe(true)
     expect(thrown).toMatchObject({ options: { to: '/auth/sign-in' } })
@@ -28,6 +28,6 @@ describe('resolveSession', () => {
   it('rethrows other errors instead of treating them as signed out', () => {
     const error = new ApiError({ status: 500 })
 
-    expect(catchError(() => resolveSession([error, null]))).toBe(error)
+    expect(catchError(() => resolveSession({ error }))).toBe(error)
   })
 })

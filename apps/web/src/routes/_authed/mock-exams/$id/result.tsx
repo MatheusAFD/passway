@@ -4,7 +4,8 @@ import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { MockExamNotFound } from '@/modules/mock-exam/components/mock-exam-not-found'
 import { MockExamResult } from '@/modules/mock-exam/components/mock-exam-result'
 import { ApiError } from '@/services/error'
-import { useMockExamResult } from '@/services/http/mock-exam/use-mock-exam-service'
+import { getMockExamResultOptions } from '@repo/api-types/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Navigate, createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authed/mock-exams/$id/result')({
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/_authed/mock-exams/$id/result')({
 
 function MockExamResultPage() {
   const { id } = Route.useParams()
-  const { data: result, isPending, error } = useMockExamResult(id)
+  const { data: result, isPending, error } = useQuery(getMockExamResultOptions({ path: { id } }))
 
   if (isPending) return <PageLoading />
   if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {

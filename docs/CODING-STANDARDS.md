@@ -212,11 +212,10 @@ type InputWithLabel = ComponentProps<'input'> & { label: string }
 
 ```tsx
 // ✅ Explicit type imports
-import { type User, type UserInput } from '@/domain/user.domain'
-import { UserService } from '@/services/http/user/user-service'
+import { type MockExamResponse, setMockExamChoice } from '@repo/api-types'
 
-// ❌ Avoid mixing value and type imports
-import { User, UserService } from '@/services/user'
+// ❌ Avoid importing a type as if it were a value
+import { MockExamResponse, setMockExamChoice } from '@repo/api-types'
 ```
 
 ### Generics

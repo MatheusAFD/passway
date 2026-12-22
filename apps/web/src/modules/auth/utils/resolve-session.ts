@@ -1,10 +1,16 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
-import type { ApiError } from '@/services/error'
+import { ApiError } from '@/services/error'
 import type { MeResponse } from '@repo/api-types'
 import { redirect } from '@tanstack/react-router'
 
-export function resolveSession([error, session]: [ApiError | null, MeResponse | null]): MeResponse {
-  if (error && error.status !== HttpStatusCodes.UNAUTHORIZED) throw error
+type SessionResult = {
+  data?: MeResponse
+  error?: unknown
+}
+
+export function resolveSession({ data: session, error }: SessionResult): MeResponse {
+  const isSignedOut = error instanceof ApiError && error.status === HttpStatusCodes.UNAUTHORIZED
+  if (error && !isSignedOut) throw error
   if (!session) throw redirect({ to: '/auth/sign-in' })
   return session
 }

@@ -5,10 +5,12 @@ import { formatExamDate } from '@/modules/exam-notices/utils/format'
 import { formatTimeLeft } from '@/modules/mock-exam/utils/format'
 import { formatAccuracy } from '@/modules/practice/utils/format'
 import { NextSessions } from '@/modules/study-plan/components/next-sessions'
-import { useMockExamOptions } from '@/services/http/mock-exam/use-mock-exam-service'
-import { usePracticeProgress } from '@/services/http/practice/use-practice-service'
 import type { OpenMockExamResponse } from '@repo/api-types'
-import { getStudyGoalOptions } from '@repo/api-types/react-query'
+import {
+  getMockExamOverviewOptions,
+  getPracticeProgressOptions,
+  getStudyGoalOptions,
+} from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
 import { useQuery } from '@tanstack/react-query'
@@ -18,8 +20,8 @@ export const Route = createFileRoute('/_authed/dashboard')({ component: Dashboar
 
 function DashboardPage() {
   const { data: studyGoal, isPending, isError } = useQuery(getStudyGoalOptions())
-  const { data: progress } = usePracticeProgress({ enabled: !!studyGoal })
-  const { data: mockExams } = useMockExamOptions({ enabled: !!studyGoal })
+  const { data: progress } = useQuery({ ...getPracticeProgressOptions(), enabled: !!studyGoal })
+  const { data: mockExams } = useQuery({ ...getMockExamOverviewOptions(), enabled: !!studyGoal })
 
   if (isPending) return <PageLoading />
   if (isError) return <PageError />

@@ -1,14 +1,15 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ApiError } from '@/services/error'
-import { useStudyWeek } from '@/services/http/study-plan/use-study-plan-service'
+import { ensureStudyWeekOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { groupByDay } from '../utils/sessions'
 import { StudyDay } from './study-day'
 
 export function NextSessions() {
-  const { data: week, error } = useStudyWeek()
+  const { data: week, error } = useQuery(ensureStudyWeekOptions())
 
   if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {
     return (

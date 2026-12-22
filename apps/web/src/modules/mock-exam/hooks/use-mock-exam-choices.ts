@@ -1,12 +1,10 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ApiError } from '@/services/error'
-import {
-  mockExamQueryKey,
-  useSetMockExamChoice,
-} from '@/services/http/mock-exam/use-mock-exam-service'
 import type { MockExamResponse } from '@repo/api-types'
+import { getMockExamQueryKey } from '@repo/api-types/react-query'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSetMockExamChoice } from './use-set-mock-exam-choice'
 
 export interface QuestionChoice {
   position: number
@@ -46,7 +44,7 @@ export function useMockExamChoices({ id, questions }: MockExamResponse) {
           : current,
       )
       if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {
-        await queryClient.invalidateQueries({ queryKey: [mockExamQueryKey, id] })
+        await queryClient.invalidateQueries({ queryKey: getMockExamQueryKey({ path: { id } }) })
       }
     }
   }

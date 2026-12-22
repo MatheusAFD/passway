@@ -9,15 +9,15 @@ src/
 ├── common/           # Constants, utils and components used by every feature
 ├── modules/{feature}/
 │   ├── components/
-│   ├── hooks/        # use-{name}-actions.ts
+│   ├── hooks/        # use-{name}.ts
 │   ├── schemas/      # Zod schemas ({feature}.schema.ts)
 │   └── utils/
-├── services/         # HTTP layer, see services/CLAUDE.md
+├── services/         # Setup of the generated API client, see services/CLAUDE.md
 └── routes/
     ├── index.tsx
     ├── auth/         # /auth/sign-in and /auth/verify
     ├── _authed.tsx   # Protected layout
-    └── _authed/      # /dashboard, /exam-notices, /practice, /study-plan
+    └── _authed/      # /dashboard, /exam-notices, /mock-exams, /practice, /study-plan
 ```
 
 ## Session

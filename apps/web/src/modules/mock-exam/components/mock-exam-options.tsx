@@ -1,8 +1,8 @@
 import { formatQuestionCount } from '@/common/utils/format'
-import { useStartMockExam } from '@/services/http/mock-exam/use-mock-exam-service'
 import type { MockExamOptionsResponse, StartMockExamRequest } from '@repo/api-types'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
 import { useNavigate } from '@tanstack/react-router'
+import { useStartMockExam } from '../hooks/use-start-mock-exam'
 import { describeFullExam, describeShortExam } from '../utils/describe'
 import { formatPenalty } from '../utils/format'
 import { MockExamOption } from './mock-exam-option'
@@ -19,10 +19,13 @@ export function MockExamOptions({ options }: MockExamOptionsProps) {
   const startMockExam = useStartMockExam()
   const isDisabled = !!open || startMockExam.isPending
 
-  function start(request: StartMockExamRequest) {
-    startMockExam.mutate(request, {
-      onSuccess: ({ id }) => navigate({ to: '/mock-exams/$id', params: { id } }),
-    })
+  function start(body: StartMockExamRequest) {
+    startMockExam.mutate(
+      { body },
+      {
+        onSuccess: ({ id }) => navigate({ to: '/mock-exams/$id', params: { id } }),
+      },
+    )
   }
 
   return (

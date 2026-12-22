@@ -4,6 +4,12 @@ export default defineConfig({
   input: '../../apps/api/obj/Passway.Api.json',
   output: 'src/generated',
   parser: {
+    hooks: {
+      operations: {
+        // Repeating this PUT returns the same week, so the front reads it like a GET.
+        isQuery: ({ operationId }) => (operationId === 'EnsureStudyWeek' ? true : undefined),
+      },
+    },
     patch: {
       operations: (_method, _path, operation) => {
         const noContent = operation.responses?.['204']

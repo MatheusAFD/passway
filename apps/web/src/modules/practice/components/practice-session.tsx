@@ -3,8 +3,9 @@ import { PageLoading } from '@/common/components/page-loading'
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ExamNoticeRequired } from '@/modules/exam-notices/components/exam-notice-required'
 import { ApiError } from '@/services/error'
-import { useNextQuestion } from '@/services/http/practice/use-practice-service'
+import { getNextQuestionOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { PracticeSearch } from '../schemas/practice.schema'
@@ -16,7 +17,16 @@ interface PracticeSessionProps {
 
 export function PracticeSession({ search }: PracticeSessionProps) {
   const [after, setAfter] = useState<string>()
-  const { data: question, isPending, error } = useNextQuestion({ ...search, after })
+  const {
+    data: question,
+    isPending,
+    error,
+  } = useQuery({
+    ...getNextQuestionOptions({ query: { ...search, after } }),
+    // An answered question is no longer the next one, so a background refetch would swap it on screen.
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+  })
 
   if (isPending) return <PageLoading />
   if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {

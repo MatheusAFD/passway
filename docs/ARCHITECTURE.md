@@ -29,7 +29,7 @@ As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Que
 
 O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em tipos, funções de chamada e opções do TanStack Query, e o Nx roda tudo na ordem certa antes de `dev`, `build`, `typecheck` e `test`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
 
-Só `study-goal` usa o client gerado por enquanto. Os outros módulos ainda passam pelos services escritos à mão, descritos mais abaixo. O guia dos dois está em [`apps/web/src/services/CLAUDE.md`](../apps/web/src/services/CLAUDE.md).
+O front não escreve chamada, tipo nem chave de cache à mão. [`api-client.ts`](../apps/web/src/services/api-client.ts) configura o client uma vez e transforma toda falha em `ApiError`. Como usar está em [`apps/web/src/services/CLAUDE.md`](../apps/web/src/services/CLAUDE.md).
 
 ## Dados
 
@@ -53,244 +53,18 @@ A sessão vive no cookie. Sair apaga o cookie daquele navegador, mas o servidor 
 ## Princípios do front
 
 1. **Feature Modules**: cada feature é autocontida em `modules/`
-2. **Service Layer**: comunicação HTTP em classes de serviço com injeção de dependência
-3. **Go-style Error Handling**: tuplas `[Error | null, Data | null]` em toda a camada de serviço
+2. **Client gerado**: chamadas, tipos e opções do TanStack Query saem do OpenAPI da API
+3. **Um só erro**: toda falha de chamada chega como `ApiError`, com o status HTTP
 4. **Type Safety**: TypeScript estrito, com formulários validados por Zod
 
 A estrutura de pastas está em [`apps/web/CLAUDE.md`](../apps/web/CLAUDE.md).
-
-## Service Layer Pattern
-
-### HttpClient Interface
-
-```ts
-type HttpClient = {
-  request<T>(config: RequestConfig): Promise<[ApiError | null, Response<T> | null]>
-}
-
-type RequestConfig = {
-  url: string
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-  body?: unknown
-  headers?: Record<string, string>
-  params?: Record<string, string>
-}
-```
-
-### Service Class
-
-```ts
-export type ISessionsService = {
-  listSessions(): Promise<[Error | null, SessionItem[] | null]>
-  revokeSession(token: string): Promise<[Error | null, RevokeSessionResponse | null]>
-}
-
-export class SessionsService implements ISessionsService {
-  constructor(readonly httpClient: HttpClient) {}
-
-  async listSessions(): Promise<[Error | null, SessionItem[] | null]> {
-    const [error, response] = await this.httpClient.request<SessionItem[]>({
-      url: '/sessions',
-      method: 'GET'
-    })
-
-    if (error || !response) {
-      return [error, null]
-    }
-
-    return [null, response.data]
-  }
-}
-```
-
-### Service Instance (index.ts)
-
-```ts
-import { env } from '@/env'
-import { httpHttpClientFactory } from '@/services/factories/http-client-factory'
-import { SessionsService } from './sessions-service'
-
-const apiClient = httpHttpClientFactory(env.VITE_API_URL)
-
-export const sessionsService = new SessionsService(apiClient)
-```
-
-### TanStack Query Hooks
-
-```ts
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { sessionsService } from '.'
-
-export const sessionsQueryKey = 'sessions' as const
-
-export function useSessions() {
-  return useQuery({
-    queryKey: [sessionsQueryKey],
-    queryFn: async () => {
-      const [error, result] = await sessionsService.listSessions()
-
-      if (error || !result) {
-        throw error || new Error('Failed to fetch sessions')
-      }
-
-      return result
-    },
-  })
-}
-
-export function useRevokeSession() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (token: string) => {
-      const [error, result] = await sessionsService.revokeSession(token)
-
-      if (error || !result) {
-        throw error || new Error('Failed to revoke session')
-      }
-
-      return result
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [sessionsQueryKey] })
-    },
-  })
-}
-```
-
-### Exemplos de Requisições HTTP
-
-#### GET — Listar recursos
-
-```ts
-async listSessions(): Promise<[Error | null, SessionItem[] | null]> {
-  const [error, response] = await this.httpClient.request<SessionItem[]>({
-    url: '/sessions',
-    method: 'GET'
-  })
-
-  if (error || !response) return [error, null]
-  return [null, response.data]
-}
-```
-
-#### GET — Buscar por ID
-
-```ts
-async getById(id: string): Promise<[Error | null, User | null]> {
-  const [error, response] = await this.httpClient.request<User>({
-    url: `/users/${id}`,
-    method: 'GET'
-  })
-
-  if (error || !response) return [error, null]
-  return [null, response.data]
-}
-```
-
-#### POST — Criar recurso
-
-```ts
-async create(data: CreateUserRequest): Promise<[Error | null, User | null]> {
-  const [error, response] = await this.httpClient.request<User>({
-    url: '/users',
-    method: 'POST',
-    body: data
-  })
-
-  if (error || !response) return [error, null]
-  return [null, response.data]
-}
-```
-
-#### PUT/PATCH — Atualizar recurso
-
-```ts
-async update(
-  id: string,
-  data: UpdateUserRequest
-): Promise<[Error | null, User | null]> {
-  const [error, response] = await this.httpClient.request<User>({
-    url: `/users/${id}`,
-    method: 'PATCH',
-    body: data
-  })
-
-  if (error || !response) return [error, null]
-  return [null, response.data]
-}
-```
-
-#### DELETE — Remover recurso
-
-```ts
-async delete(id: string): Promise<[Error | null, { success: boolean } | null]> {
-  const [error, response] = await this.httpClient.request<{ success: boolean }>({
-    url: `/users/${id}`,
-    method: 'DELETE'
-  })
-
-  if (error || !response) return [error, null]
-  return [null, response.data]
-}
-```
-
-#### GET com Query Params
-
-```ts
-async search(
-  query: string,
-  page: number
-): Promise<[Error | null, PaginatedResponse<User> | null]> {
-  const [error, response] = await this.httpClient.request<PaginatedResponse<User>>({
-    url: '/users',
-    method: 'GET',
-    params: {
-      q: query,
-      page: String(page),
-      limit: '20'
-    }
-  })
-
-  if (error || !response) return [error, null]
-  return [null, response.data]
-}
-```
-
-#### POST com FormData (Upload)
-
-```ts
-async uploadAvatar(
-  userId: string,
-  file: File
-): Promise<[Error | null, { url: string } | null]> {
-  const formData = new FormData()
-  formData.append('avatar', file)
-
-  const [error, response] = await this.httpClient.request<{ url: string }>({
-    url: `/users/${userId}/avatar`,
-    method: 'POST',
-    body: formData // FetchHttpClientAdapter detecta FormData automaticamente
-  })
-
-  if (error || !response) return [error, null]
-  return [null, response.data]
-}
-```
 
 ## State Management
 
 ### TanStack Query (Server State)
 
-```ts
-const { data, isLoading } = useQuery({
-  queryKey: ['sessions'],
-  queryFn: async () => {
-    const [error, result] = await sessionsService.listSessions()
-    if (error || !result) throw error || new Error('Failed')
-    return result
-  },
-})
+```tsx
+const { data: studyGoal, isPending } = useQuery(getStudyGoalOptions())
 ```
 
 **Rules:**
@@ -304,7 +78,7 @@ const { data, isLoading } = useQuery({
 ```tsx
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async () => ({
-    session: resolveSession(await authService.getSession(getSessionHeaders())),
+    session: resolveSession(await getMe({ headers: getSessionHeaders() })),
   }),
   component: AuthedLayout,
 })

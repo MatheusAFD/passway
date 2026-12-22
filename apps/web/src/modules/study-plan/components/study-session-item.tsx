@@ -1,7 +1,7 @@
-import { useSetSessionCompleted } from '@/services/http/study-plan/use-study-plan-service'
 import type { StudySessionResponse } from '@repo/api-types'
 import { Button, buttonVariants } from '@repo/ui/components/button'
 import { Link } from '@tanstack/react-router'
+import { useSetSessionCompleted } from '../hooks/use-set-session-completed'
 import { formatDuration, formatSessionSteps, formatTime } from '../utils/format'
 import { toMinutes } from '../utils/routine'
 
