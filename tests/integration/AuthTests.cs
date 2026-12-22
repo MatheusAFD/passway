@@ -180,6 +180,19 @@ public sealed class AuthTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task RequestLink_AfterSigningInThreeTimes_StillSends()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            await _api.CreateSignedInClientAsync(Email, Token);
+        }
+
+        await RequestAsync(_client, Email);
+
+        Assert.HasCount(4, _api.Emails.Sent);
+    }
+
+    [TestMethod]
     [DataRow("")]
     [DataRow("ana")]
     [DataRow("Ana <ana@example.com>")]

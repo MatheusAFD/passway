@@ -12,7 +12,7 @@ internal sealed class MagicLinkService(
     TimeProvider clock,
     IOptions<AuthOptions> options)
 {
-    private const int MaxLinksPerEmail = 3;
+    private const int MaxUnusedLinksPerEmail = 3;
 
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
@@ -21,7 +21,10 @@ internal sealed class MagicLinkService(
         var now = clock.GetUtcNow();
         await db.LoginLinks.Where(link => link.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
 
-        if (await db.LoginLinks.CountAsync(link => link.Email == email, cancellationToken) >= MaxLinksPerEmail)
+        var unusedLinks = await db.LoginLinks.CountAsync(
+            link => link.Email == email && link.ConsumedAt == null,
+            cancellationToken);
+        if (unusedLinks >= MaxUnusedLinksPerEmail)
         {
             return;
         }

@@ -82,7 +82,7 @@ Magic link com sessão em cookie, sem senha. Substitui o Better Auth do starter,
 
 **Cookie:** `__Host-rumo`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 14 dias renováveis.
 
-**Limites:** 3 links por e-mail a cada 15 minutos (o excedente é ignorado em silêncio) e limite de requisições por IP nas rotas de login.
+**Limites:** 3 links não usados por e-mail a cada 15 minutos (o excedente é ignorado em silêncio) e limite de requisições por IP nas rotas de login.
 
 **CSRF:** `SameSite=Lax`, corpo JSON obrigatório e CORS só para o front.
 
