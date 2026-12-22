@@ -10,8 +10,11 @@ build
 .next
 out
 
-# Turbo
-.turbo
+# Nx
+.nx
+
+# Agent scratch
+.superpowers
 
 # Environment files
 .env
