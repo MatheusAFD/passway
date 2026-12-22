@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Passway.Api;
 using Passway.Api.Auth;
 using Passway.Api.Email;
 using Passway.Api.ExamNotices;
@@ -54,5 +55,9 @@ app.MapStudyGoal();
 app.MapPractice();
 app.MapStudyPlan();
 app.MapMockExams();
+if (app.Environment.IsDevelopment())
+{
+    app.MapApiReference();
+}
 
 app.Run();
