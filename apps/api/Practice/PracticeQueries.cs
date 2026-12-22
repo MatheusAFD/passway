@@ -22,6 +22,21 @@ internal static class PracticeQueries
                 && topicIds.Contains(question.TopicId));
     }
 
+    public static IQueryable<Question> OrderByNewestExam(this IQueryable<Question> questions) =>
+        questions
+            .OrderByDescending(question => question.Exam.Year)
+            .ThenBy(question => question.Exam.Slug)
+            .ThenBy(question => question.Number);
+
+    public static IQueryable<Question> After(this IQueryable<Question> questions, QuestionCursor cursor) =>
+#pragma warning disable CA1309 // Runs in the database, and EF Core only translates this overload.
+        questions.Where(question =>
+            question.Exam.Year < cursor.Year
+            || (question.Exam.Year == cursor.Year
+                && (string.Compare(question.Exam.Slug, cursor.ExamSlug) > 0
+                    || (question.Exam.Slug == cursor.ExamSlug && question.Number > cursor.Number))));
+#pragma warning restore CA1309
+
     public static IQueryable<Attempt> WithLastChoice(this IQueryable<Question> questions, Guid userId) =>
         questions.Select(question => new Attempt
         {
@@ -48,6 +63,8 @@ internal static class PracticeQueries
                 group.Count(attempt => attempt.LastChoice != null),
                 group.Count(attempt => attempt.LastChoice == attempt.Question.CorrectChoice)))
             .ToDictionaryAsync(total => total.TopicId, cancellationToken);
+
+    public sealed record QuestionCursor(int Year, string ExamSlug, int Number);
 
     public sealed record TopicTotal(Guid TopicId, int Available, int Answered, int Correct);
 

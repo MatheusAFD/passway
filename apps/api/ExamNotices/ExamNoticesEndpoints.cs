@@ -43,10 +43,10 @@ internal static class ExamNoticesEndpoints
         var notice = await db.ExamNotices
             .AsNoTracking()
             .AsSplitQuery()
-            .Include(n => n.Subjects.OrderBy(subject => subject.Position))
+            .Include(notice => notice.Subjects.OrderBy(subject => subject.Position))
             .ThenInclude(subject => subject.Items.OrderBy(item => item.Position))
             .ThenInclude(item => item.Topics.OrderBy(topic => topic.Name))
-            .SingleOrDefaultAsync(n => n.Slug == slug, cancellationToken);
+            .SingleOrDefaultAsync(notice => notice.Slug == slug, cancellationToken);
         if (notice is null)
         {
             return TypedResults.NotFound();

@@ -10,9 +10,9 @@ public static class MockExamDraw
         IReadOnlyList<SubjectCandidates> subjects,
         Random random)
     {
-        var taken = new HashSet<Guid>();
+        var takenIds = new HashSet<Guid>();
         List<List<QuestionCandidate>> pools =
-            [.. subjects.Select(subject => subject.Questions.Where(question => taken.Add(question.Id)).ToList())];
+            [.. subjects.Select(subject => subject.Questions.Where(question => takenIds.Add(question.Id)).ToList())];
         var quotas = SubjectQuota.Allocate(
             size,
             [.. subjects.Zip(pools, (subject, pool) => new SubjectSupply(subject.QuestionCount, pool.Count))]);

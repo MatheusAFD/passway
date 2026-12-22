@@ -51,17 +51,19 @@ public sealed class ExamNoticesTests(TestContext testContext)
         var subjects = notice.GetProperty("subjects").EnumerateArray().ToArray();
         CollectionAssert.AreEqual(
             new[] { "Português", "Direito" },
-            subjects.Select(s => s.GetProperty("name").GetString()).ToArray());
+            subjects.Select(subject => subject.GetProperty("name").GetString()).ToArray());
         CollectionAssert.AreEqual(
             new[] { 0.25m, 0.75m },
-            subjects.Select(s => s.GetProperty("examShare").GetDecimal()).ToArray());
+            subjects.Select(subject => subject.GetProperty("examShare").GetDecimal()).ToArray());
         var items = subjects[0].GetProperty("items").EnumerateArray().ToArray();
         CollectionAssert.AreEqual(
             new[] { "Crase e sintaxe", "Crase" },
-            items.Select(i => i.GetProperty("text").GetString()).ToArray());
+            items.Select(item => item.GetProperty("text").GetString()).ToArray());
         CollectionAssert.AreEqual(
             new[] { "Crase", "Sintaxe" },
-            items[0].GetProperty("topics").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToArray());
+            items[0].GetProperty("topics").EnumerateArray()
+                .Select(topic => topic.GetProperty("name").GetString())
+                .ToArray());
     }
 
     [TestMethod]

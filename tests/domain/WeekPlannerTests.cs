@@ -84,7 +84,11 @@ public sealed class WeekPlannerTests
     [TestMethod]
     public void Plan_MissedTopic_TakesTheNextSlotOnce()
     {
-        ExistingSession[] existing = [new(Slot(0), Syntax.Id, false), new(Slot(1), Syntax.Id, false)];
+        ExistingSession[] existing =
+        [
+            new(Slot(0), Syntax.Id, IsCompleted: false),
+            new(Slot(1), Syntax.Id, IsCompleted: false),
+        ];
 
         var sessions = Plan([Slot(2), Slot(3)], [Acts, Bids, Crase, Syntax], existing, Monday.AddDays(2));
 
@@ -94,7 +98,11 @@ public sealed class WeekPlannerTests
     [TestMethod]
     public void Plan_MissedTopicStudiedLater_IsNotCarriedOver()
     {
-        ExistingSession[] existing = [new(Slot(0), Syntax.Id, false), new(Slot(1), Syntax.Id, true)];
+        ExistingSession[] existing =
+        [
+            new(Slot(0), Syntax.Id, IsCompleted: false),
+            new(Slot(1), Syntax.Id, IsCompleted: true),
+        ];
 
         AssertTopics([Acts], Plan([Slot(3)], [Acts, Syntax], existing, Monday.AddDays(2)));
     }
@@ -102,7 +110,7 @@ public sealed class WeekPlannerTests
     [TestMethod]
     public void Plan_MissedTopicOutsideTheExamNotice_IsIgnored()
     {
-        ExistingSession[] existing = [new(Slot(0), Guid.CreateVersion7(), false)];
+        ExistingSession[] existing = [new(Slot(0), Guid.CreateVersion7(), IsCompleted: false)];
 
         AssertTopics([Acts], Plan([Slot(2)], [Acts], existing, Monday.AddDays(1)));
     }
@@ -110,7 +118,7 @@ public sealed class WeekPlannerTests
     [TestMethod]
     public void Plan_MissedReview_IsNotRepeated()
     {
-        ExistingSession[] existing = [new(Slot(0), null, false)];
+        ExistingSession[] existing = [new(Slot(0), TopicId: null, IsCompleted: false)];
 
         AssertTopics([Acts, Bids], Plan([Slot(2), Slot(3)], [Acts, Bids], existing, Monday.AddDays(1)));
     }
@@ -118,7 +126,7 @@ public sealed class WeekPlannerTests
     [TestMethod]
     public void Plan_SessionsKeptToday_CountForTheDayAndTheReview()
     {
-        ExistingSession[] existing = [new(Slot(0, 8), Acts.Id, false)];
+        ExistingSession[] existing = [new(Slot(0, 8), Acts.Id, IsCompleted: false)];
 
         var sessions = Plan([Slot(0, 9), Slot(1)], [Acts, Bids, Crase], existing);
 
@@ -129,7 +137,11 @@ public sealed class WeekPlannerTests
     [TestMethod]
     public void Plan_ReviewAlreadyDone_IsNotAddedAgain()
     {
-        ExistingSession[] existing = [new(Slot(0, 8), null, true), new(Slot(0, 9), Crase.Id, true)];
+        ExistingSession[] existing =
+        [
+            new(Slot(0, 8), TopicId: null, IsCompleted: true),
+            new(Slot(0, 9), Crase.Id, IsCompleted: true),
+        ];
 
         AssertTopics([Acts], Plan([Slot(1)], [Acts], existing));
     }
@@ -152,7 +164,7 @@ public sealed class WeekPlannerTests
             sessions.Select(session => session.TopicId).ToArray());
 
     private static PlanTopic Topic(Guid subjectId, decimal share) =>
-        new(Guid.CreateVersion7(), subjectId, share, 0, 0, 0);
+        new(Guid.CreateVersion7(), subjectId, share, Answered: 0, Correct: 0, SessionCount: 0);
 
     private static StudySlot Slot(int day, int hour = 8) =>
         new(Monday.AddDays(day), new TimeOnly(hour, 0), new TimeOnly(hour, 50));

@@ -2,7 +2,7 @@ namespace Passway.Domain.StudyPlans;
 
 public static class StudyRoutineValidator
 {
-    public const int ShortestSession = 25;
+    public const int ShortestSessionMinutes = 25;
 
     private const int MaxEntries = 50;
 
@@ -31,19 +31,23 @@ public static class StudyRoutineValidator
             return EndBeforeStart;
         }
 
-        return (time.End - time.Start).TotalMinutes < ShortestSession
-            ? $"Cada horário livre precisa ter ao menos {ShortestSession} minutos."
+        return (time.End - time.Start).TotalMinutes < ShortestSessionMinutes
+            ? $"Cada horário livre precisa ter ao menos {ShortestSessionMinutes} minutos."
             : null;
     }
 
     private static string? FindError(TimeRestriction restriction)
     {
-        if (restriction.DayOfWeek is null == restriction.Date is null)
+        var hasDayOfWeek = restriction.DayOfWeek is not null;
+        var hasDate = restriction.Date is not null;
+        if (hasDayOfWeek == hasDate)
         {
             return "Cada restrição precisa de um dia da semana ou de uma data.";
         }
 
-        if (restriction.Start is null != restriction.End is null)
+        var hasStart = restriction.Start is not null;
+        var hasEnd = restriction.End is not null;
+        if (hasStart != hasEnd)
         {
             return "Informe o início e o fim da restrição, ou deixe o dia todo.";
         }

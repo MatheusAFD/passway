@@ -13,21 +13,21 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
 
     public async Task<MockExamOptionsResponse?> GetOptionsAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var chosen = await GetChosenNoticeAsync(userId, cancellationToken);
-        if (chosen is null)
+        var chosenNotice = await GetChosenNoticeAsync(userId, cancellationToken);
+        if (chosenNotice is null)
         {
             return null;
         }
 
         var fullExams = await db.ExamNotices
             .Where(notice => notice.Parts.Count > 0)
-            .OrderByDescending(notice => notice.Id == chosen.Id)
+            .OrderByDescending(notice => notice.Id == chosenNotice.Id)
             .ThenByDescending(notice => notice.Year)
             .ThenBy(notice => notice.Name)
             .Select(notice => new FullExamOptionResponse(
                 notice.Slug,
                 notice.Name,
-                notice.Id == chosen.Id,
+                notice.Id == chosenNotice.Id,
                 notice.Parts.SelectMany(part => part.Exam.Questions).Count(question => question.UnusableReason == null),
                 notice.Parts.SelectMany(part => part.Exam.Questions).Count(question => question.UnusableReason != null),
                 notice.ExamDurationMinutes,
@@ -37,8 +37,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
                     .SelectMany(part => part.Exam.Questions)
                     .Count(question => question.Answers.Any(answer => answer.UserId == userId))))
             .ToListAsync(cancellationToken);
-        var now = clock.GetUtcNow();
-        var open = await db.MockExams
+        var openMockExam = await db.MockExams
             .Where(mockExam => mockExam.UserId == userId && mockExam.SubmittedAt == null)
             .Select(mockExam => new
             {
@@ -49,16 +48,21 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
                 mockExam.EndsAt,
             })
             .SingleOrDefaultAsync(cancellationToken);
-        var subjects = await GetSubjectsAsync(chosen, userId, cancellationToken);
+        var subjects = await GetSubjectsAsync(chosenNotice, userId, cancellationToken);
 
-        return new(
-            chosen.Board,
-            chosen.WrongAnswerPenalty,
+        return new MockExamOptionsResponse(
+            chosenNotice.Board,
+            chosenNotice.WrongAnswerPenalty,
             fullExams,
-            GetShortExams(chosen, subjects),
-            open is null
+            GetShortExams(chosenNotice, subjects),
+            openMockExam is null
                 ? null
-                : new(open.Id, open.Name, open.Kind, open.Count, GetSecondsLeft(open.EndsAt, now)),
+                : new OpenMockExamResponse(
+                    openMockExam.Id,
+                    openMockExam.Name,
+                    openMockExam.Kind,
+                    openMockExam.Count,
+                    GetSecondsLeft(openMockExam.EndsAt)),
             await GetPastAsync(userId, cancellationToken));
     }
 
@@ -67,26 +71,26 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         string? examNoticeSlug,
         CancellationToken cancellationToken)
     {
-        var notice = await db.ExamNotices
+        var rules = await db.ExamNotices
             .Where(notice => notice.Slug == examNoticeSlug && notice.Parts.Count > 0)
             .Select(notice => new Rules(notice.Id, notice.ExamDurationMinutes, notice.WrongAnswerPenalty))
             .SingleOrDefaultAsync(cancellationToken);
-        if (notice is null)
+        if (rules is null)
         {
             return (default, MockExamError.NotFound);
         }
 
         var questions = await db.ExamNotices
-            .Where(row => row.Id == notice.ExamNoticeId)
-            .SelectMany(row => row.Parts)
-            .SelectMany(part => part.Exam.Questions, (part, question) => new { part, question })
-            .Where(row => row.question.UnusableReason == null)
-            .OrderBy(row => row.part.Position)
-            .ThenBy(row => row.question.Number)
-            .Select(row => new DrawnQuestion(row.question.Id, row.part.PointsPerQuestion))
+            .Where(notice => notice.Id == rules.ExamNoticeId)
+            .SelectMany(notice => notice.Parts)
+            .SelectMany(part => part.Exam.Questions, (part, question) => new { Part = part, Question = question })
+            .Where(partQuestion => partQuestion.Question.UnusableReason == null)
+            .OrderBy(partQuestion => partQuestion.Part.Position)
+            .ThenBy(partQuestion => partQuestion.Question.Number)
+            .Select(partQuestion => new DrawnQuestion(partQuestion.Question.Id, partQuestion.Part.PointsPerQuestion))
             .ToListAsync(cancellationToken);
 
-        return await StartAsync(userId, MockExamKind.FullExam, notice, questions, cancellationToken);
+        return await StartAsync(userId, MockExamKind.FullExam, rules, questions, cancellationToken);
     }
 
     public async Task<(Guid Id, MockExamError? Error)> StartShortExamAsync(
@@ -107,23 +111,21 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             return (default, MockExamError.InvalidSize);
         }
 
-        var drawn = MockExamDraw.Draw(
+        var drawnIdsBySubject = MockExamDraw.Draw(
             option.QuestionCount,
-            [.. subjects.Select(subject => new SubjectCandidates(
-                subject.QuestionCount,
-                [.. subject.Questions.Select(question => new QuestionCandidate(question.Id, question.LastAnsweredAt))]))],
+            [.. subjects.Select(subject => new SubjectCandidates(subject.QuestionCount, subject.Questions))],
             Random.Shared);
         List<DrawnQuestion> questions =
         [
-            .. subjects.Zip(drawn).SelectMany(pair => pair.First.Questions
-                .Where(question => pair.Second.Contains(question.Id))
-                .Select(question => new DrawnQuestion(question.Id, pair.First.Weight))),
+            .. subjects.SelectMany((subject, index) => subject.Questions
+                .Where(question => drawnIdsBySubject[index].Contains(question.Id))
+                .Select(question => new DrawnQuestion(question.Id, subject.Weight))),
         ];
 
         return await StartAsync(
             userId,
             MockExamKind.ShortExam,
-            new(notice.Id, option.DurationMinutes, notice.WrongAnswerPenalty),
+            new Rules(notice.Id, option.DurationMinutes, notice.WrongAnswerPenalty),
             questions,
             cancellationToken);
     }
@@ -133,7 +135,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         Guid id,
         CancellationToken cancellationToken)
     {
-        var mockExam = await FindAsync(userId, id, cancellationToken);
+        var mockExam = await FindWithNoticeAsync(userId, id, cancellationToken);
         if (mockExam is null)
         {
             return (null, MockExamError.NotFound);
@@ -145,26 +147,26 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         }
 
         var questions = await GetQuestionsOf(id)
-            .Select(row => new MockExamQuestionResponse(
-                row.Position,
-                row.Question.Topic.Subject.Name,
-                row.Question.Type,
-                row.Question.PassageId,
-                row.Question.Command,
-                row.Question.Statement,
-                row.Question.Options
+            .Select(mockExamQuestion => new MockExamQuestionResponse(
+                mockExamQuestion.Position,
+                mockExamQuestion.Question.Topic.Subject.Name,
+                mockExamQuestion.Question.Type,
+                mockExamQuestion.Question.PassageId,
+                mockExamQuestion.Question.Command,
+                mockExamQuestion.Question.Statement,
+                mockExamQuestion.Question.Options
                     .OrderBy(option => option.Letter)
                     .Select(option => new PracticeOptionResponse(option.Letter, option.Text))
                     .ToList(),
-                row.Choice))
+                mockExamQuestion.Choice))
             .ToListAsync(cancellationToken);
 
         return (
-            new(
+            new MockExamResponse(
                 id,
                 mockExam.ExamNotice.Name,
                 mockExam.Kind,
-                GetSecondsLeft(mockExam.EndsAt, clock.GetUtcNow()),
+                GetSecondsLeft(mockExam.EndsAt),
                 await GetPassagesAsync(id, cancellationToken),
                 questions),
             null);
@@ -180,12 +182,12 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
         var mockExam = await FindAsync(userId, id, cancellationToken);
-        var question = await db.MockExams
-            .Where(row => row.Id == id && row.UserId == userId)
-            .SelectMany(row => row.Questions)
-            .Include(row => row.Question.Options)
-            .SingleOrDefaultAsync(row => row.Position == position, cancellationToken);
-        if (mockExam is null || question is null)
+        var mockExamQuestion = await db.MockExams
+            .Where(mockExam => mockExam.Id == id && mockExam.UserId == userId)
+            .SelectMany(mockExam => mockExam.Questions)
+            .Include(mockExamQuestion => mockExamQuestion.Question.Options)
+            .SingleOrDefaultAsync(mockExamQuestion => mockExamQuestion.Position == position, cancellationToken);
+        if (mockExam is null || mockExamQuestion is null)
         {
             return MockExamError.NotFound;
         }
@@ -195,14 +197,15 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             return MockExamError.Finished;
         }
 
-        string[] letters = [.. question.Question.Options.Select(option => option.Letter)];
-        if (choice is not null && !QuestionChoices.For(question.Question.Type, letters).Contains(choice))
+        var question = mockExamQuestion.Question;
+        string[] letters = [.. question.Options.Select(option => option.Letter)];
+        if (choice is not null && !QuestionChoices.For(question.Type, letters).Contains(choice))
         {
             return MockExamError.InvalidChoice;
         }
 
-        question.Choice = choice;
-        question.ChosenAt = choice is null ? null : clock.GetUtcNow();
+        mockExamQuestion.Choice = choice;
+        mockExamQuestion.ChosenAt = choice is null ? null : clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return null;
@@ -254,7 +257,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         Guid id,
         CancellationToken cancellationToken)
     {
-        var mockExam = await FindAsync(userId, id, cancellationToken);
+        var mockExam = await FindWithNoticeAsync(userId, id, cancellationToken);
         if (mockExam is null)
         {
             return (null, MockExamError.NotFound);
@@ -265,54 +268,14 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             return (null, MockExamError.NotSubmitted);
         }
 
-        var rows = await GetQuestionsOf(id)
-            .Select(row => new
-            {
-                row.Position,
-                row.Points,
-                row.Choice,
-                row.Question,
-                row.Question.Exam,
-                Subject = row.Question.Topic.Subject.Name,
-                Topic = row.Question.Topic.Name,
-                Options = row.Question.Options
-                    .OrderBy(option => option.Letter)
-                    .Select(option => new PracticeOptionResponse(option.Letter, option.Text))
-                    .ToList(),
-            })
-            .ToListAsync(cancellationToken);
-        var questions = rows
-            .Select(row => (
-                Row: row,
-                Scored: new ScoredQuestion(row.Points, row.Choice, row.Question.CorrectChoice, row.Question.IsVoided)))
-            .ToList();
-        var score = Score(questions.Select(question => question.Scored));
+        var questions = await GetQuestionResultsAsync(id, cancellationToken);
         var isFullExam = mockExam.Kind == MockExamKind.FullExam;
-        var noticeParts = isFullExam
-            ? await db.Set<ExamNoticePart>()
-                .AsNoTracking()
-                .Where(part => part.ExamNoticeId == mockExam.ExamNoticeId)
-                .OrderBy(part => part.Position)
-                .ToListAsync(cancellationToken)
-            : [];
-        List<MockExamPartResultResponse> parts =
-        [
-            .. noticeParts.Select(part =>
-            {
-                var partScore = Score(questions
-                    .Where(question => question.Row.Question.ExamId == part.ExamId)
-                    .Select(question => question.Scored));
-                return new MockExamPartResultResponse(
-                    part.Name,
-                    partScore.Points,
-                    partScore.MaxPoints,
-                    part.MinimumScore);
-            }),
-        ];
-        var minimum = isFullExam ? mockExam.ExamNotice.MinimumScore : null;
+        var score = Score(questions, mockExam.WrongAnswerPenalty);
+        var minimumPoints = isFullExam ? mockExam.ExamNotice.MinimumScore : null;
+        var parts = isFullExam ? await GetPartResultsAsync(mockExam, questions, cancellationToken) : [];
 
         return (
-            new(
+            new MockExamResultResponse(
                 id,
                 mockExam.ExamNotice.Name,
                 mockExam.Kind,
@@ -321,49 +284,17 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
                 mockExam.WrongAnswerPenalty,
                 score.Points,
                 score.MaxPoints,
-                minimum,
-                ReachedMinimum(score, minimum, parts),
+                minimumPoints,
+                ReachedMinimum(score, minimumPoints, parts),
                 score.Correct,
                 score.Wrong,
                 score.Blank,
                 score.Voided,
                 parts,
-                [
-                    .. questions.GroupBy(question => question.Row.Subject).Select(group =>
-                    {
-                        var subjectScore = Score(group.Select(question => question.Scored));
-                        return new MockExamSubjectResultResponse(
-                            group.Key,
-                            subjectScore.Correct,
-                            subjectScore.Wrong,
-                            subjectScore.Blank,
-                            subjectScore.Voided);
-                    }),
-                ],
+                GetSubjectResults(questions, mockExam.WrongAnswerPenalty),
                 await GetPassagesAsync(id, cancellationToken),
-                [
-                    .. questions.Select(question => new MockExamQuestionResultResponse(
-                        question.Row.Position,
-                        question.Row.Exam.Board,
-                        question.Row.Exam.Organization,
-                        question.Row.Exam.Year,
-                        question.Row.Question.Number,
-                        question.Row.Exam.SourceUrl,
-                        question.Row.Subject,
-                        question.Row.Topic,
-                        question.Row.Question.Type,
-                        question.Row.Question.PassageId,
-                        question.Row.Question.Command,
-                        question.Row.Question.Statement,
-                        question.Row.Options,
-                        question.Row.Choice,
-                        question.Row.Question.CorrectChoice,
-                        question.Scored.Outcome)),
-                ]),
+                [.. questions.Select(ToResponse)]),
             null);
-
-        MockExamScore Score(IEnumerable<ScoredQuestion> scored) =>
-            MockExamScore.Calculate([.. scored], mockExam.WrongAnswerPenalty);
     }
 
     private async Task<(Guid Id, MockExamError? Error)> StartAsync(
@@ -375,16 +306,17 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
-        var open = await db.MockExams
-            .SingleOrDefaultAsync(row => row.UserId == userId && row.SubmittedAt == null, cancellationToken);
-        if (open is not null && IsRunning(open))
+        var openMockExam = await db.MockExams.SingleOrDefaultAsync(
+            mockExam => mockExam.UserId == userId && mockExam.SubmittedAt == null,
+            cancellationToken);
+        if (openMockExam is not null && IsRunning(openMockExam))
         {
             return (default, MockExamError.AlreadyOpen);
         }
 
-        if (open is not null)
+        if (openMockExam is not null)
         {
-            await SubmitAsync(open, cancellationToken);
+            await SubmitAsync(openMockExam, cancellationToken);
         }
 
         var now = clock.GetUtcNow();
@@ -415,15 +347,15 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
     // Choices become ordinary answers, so practice and the study plan need no special case.
     private async Task SubmitAsync(MockExam mockExam, CancellationToken cancellationToken)
     {
-        var chosen = await GetQuestionsOf(mockExam.Id)
-            .Where(row => row.Choice != null && !row.Question.IsVoided)
+        var answeredQuestions = await GetQuestionsOf(mockExam.Id)
+            .Where(mockExamQuestion => mockExamQuestion.Choice != null && !mockExamQuestion.Question.IsVoided)
             .ToListAsync(cancellationToken);
-        db.Answers.AddRange(chosen.Select(row => new Answer
+        db.Answers.AddRange(answeredQuestions.Select(mockExamQuestion => new Answer
         {
             UserId = mockExam.UserId,
-            QuestionId = row.QuestionId,
-            Choice = row.Choice!,
-            AnsweredAt = row.ChosenAt!.Value,
+            QuestionId = mockExamQuestion.QuestionId,
+            Choice = mockExamQuestion.Choice!,
+            AnsweredAt = mockExamQuestion.ChosenAt!.Value,
         }));
 
         var now = clock.GetUtcNow();
@@ -432,27 +364,104 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
     }
 
     private Task<MockExam?> FindAsync(Guid userId, Guid id, CancellationToken cancellationToken) =>
+        db.MockExams.SingleOrDefaultAsync(
+            mockExam => mockExam.Id == id && mockExam.UserId == userId,
+            cancellationToken);
+
+    private Task<MockExam?> FindWithNoticeAsync(Guid userId, Guid id, CancellationToken cancellationToken) =>
         db.MockExams
+            .AsNoTracking()
             .Include(mockExam => mockExam.ExamNotice)
             .SingleOrDefaultAsync(mockExam => mockExam.Id == id && mockExam.UserId == userId, cancellationToken);
 
     private IQueryable<MockExamQuestion> GetQuestionsOf(Guid id) =>
         db.Set<MockExamQuestion>()
             .AsNoTracking()
-            .Where(row => row.MockExamId == id)
-            .OrderBy(row => row.Position);
+            .Where(mockExamQuestion => mockExamQuestion.MockExamId == id)
+            .OrderBy(mockExamQuestion => mockExamQuestion.Position);
 
     private Task<List<MockExamPassageResponse>> GetPassagesAsync(Guid id, CancellationToken cancellationToken) =>
         GetQuestionsOf(id)
-            .Where(row => row.Question.Passage != null)
-            .Select(row => row.Question.Passage!)
+            .Where(mockExamQuestion => mockExamQuestion.Question.Passage != null)
+            .Select(mockExamQuestion => mockExamQuestion.Question.Passage!)
             .Select(passage => new MockExamPassageResponse(passage.Id, passage.Text))
             .Distinct()
             .ToListAsync(cancellationToken);
 
+    private Task<List<QuestionResult>> GetQuestionResultsAsync(Guid id, CancellationToken cancellationToken) =>
+        GetQuestionsOf(id)
+            .Select(mockExamQuestion => new QuestionResult(
+                mockExamQuestion,
+                mockExamQuestion.Question,
+                mockExamQuestion.Question.Exam,
+                mockExamQuestion.Question.Topic.Subject.Name,
+                mockExamQuestion.Question.Topic.Name,
+                mockExamQuestion.Question.Options
+                    .OrderBy(option => option.Letter)
+                    .Select(option => new PracticeOptionResponse(option.Letter, option.Text))
+                    .ToList()))
+            .ToListAsync(cancellationToken);
+
+    private async Task<List<MockExamPartResultResponse>> GetPartResultsAsync(
+        MockExam mockExam,
+        List<QuestionResult> questions,
+        CancellationToken cancellationToken)
+    {
+        var parts = await db.Set<ExamNoticePart>()
+            .AsNoTracking()
+            .Where(part => part.ExamNoticeId == mockExam.ExamNoticeId)
+            .OrderBy(part => part.Position)
+            .ToListAsync(cancellationToken);
+
+        return [.. parts.Select(part =>
+        {
+            var score = Score(
+                questions.Where(question => question.Question.ExamId == part.ExamId),
+                mockExam.WrongAnswerPenalty);
+            return new MockExamPartResultResponse(part.Name, score.Points, score.MaxPoints, part.MinimumScore);
+        })];
+    }
+
+    private static List<MockExamSubjectResultResponse> GetSubjectResults(
+        List<QuestionResult> questions,
+        decimal wrongAnswerPenalty) =>
+    [
+        .. questions.GroupBy(question => question.SubjectName).Select(subjectQuestions =>
+        {
+            var score = Score(subjectQuestions, wrongAnswerPenalty);
+            return new MockExamSubjectResultResponse(
+                subjectQuestions.Key,
+                score.Correct,
+                score.Wrong,
+                score.Blank,
+                score.Voided);
+        }),
+    ];
+
+    private static MockExamScore Score(IEnumerable<QuestionResult> questions, decimal wrongAnswerPenalty) =>
+        MockExamScore.Calculate([.. questions.Select(question => question.Scored)], wrongAnswerPenalty);
+
+    private static MockExamQuestionResultResponse ToResponse(QuestionResult result) => new(
+        result.MockExamQuestion.Position,
+        result.Exam.Board,
+        result.Exam.Organization,
+        result.Exam.Year,
+        result.Question.Number,
+        result.Exam.SourceUrl,
+        result.SubjectName,
+        result.TopicName,
+        result.Question.Type,
+        result.Question.PassageId,
+        result.Question.Command,
+        result.Question.Statement,
+        result.Options,
+        result.MockExamQuestion.Choice,
+        result.Question.CorrectChoice,
+        result.Scored.Outcome);
+
     private async Task<List<PastMockExamResponse>> GetPastAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var past = await db.MockExams
+        var pastMockExams = await db.MockExams
             .Where(mockExam => mockExam.UserId == userId && mockExam.SubmittedAt != null)
             .OrderByDescending(mockExam => mockExam.StartedAt)
             .Select(mockExam => new
@@ -463,16 +472,16 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
                 mockExam.StartedAt,
                 mockExam.WrongAnswerPenalty,
                 Questions = mockExam.Questions
-                    .Select(row => new ScoredQuestion(
-                        row.Points,
-                        row.Choice,
-                        row.Question.CorrectChoice,
-                        row.Question.IsVoided))
+                    .Select(mockExamQuestion => new ScoredQuestion(
+                        mockExamQuestion.Points,
+                        mockExamQuestion.Choice,
+                        mockExamQuestion.Question.CorrectChoice,
+                        mockExamQuestion.Question.IsVoided))
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
 
-        return [.. past.Select(mockExam =>
+        return [.. pastMockExams.Select(mockExam =>
         {
             var score = MockExamScore.Calculate(mockExam.Questions, mockExam.WrongAnswerPenalty);
             return new PastMockExamResponse(
@@ -503,9 +512,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
     {
         var questions = await PracticeQueries.AvailableQuestions(db, notice.Id)
             .Where(question => question.Exam.Board == notice.Board)
-            .OrderByDescending(question => question.Exam.Year)
-            .ThenBy(question => question.Exam.Slug)
-            .ThenBy(question => question.Number)
+            .OrderByNewestExam()
             .Select(question => new
             {
                 question.Id,
@@ -516,8 +523,8 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             })
             .ToListAsync(cancellationToken);
         var subjects = await db.ExamNotices
-            .Where(row => row.Id == notice.Id)
-            .SelectMany(row => row.Subjects)
+            .Where(examNotice => examNotice.Id == notice.Id)
+            .SelectMany(examNotice => examNotice.Subjects)
             .OrderBy(subject => subject.Position)
             .Select(subject => new
             {
@@ -529,24 +536,21 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             .ToListAsync(cancellationToken);
 
         // A topic listed in two subjects counts only for the first, so no question is drawn twice.
-        var taken = new HashSet<Guid>();
+        var takenIds = new HashSet<Guid>();
         return [.. subjects.Select(subject => new NoticeSubject(
             subject.Name,
             subject.Weight,
             subject.QuestionCount,
             [
                 .. questions
-                    .Where(question => subject.TopicIds.Contains(question.TopicId) && taken.Add(question.Id))
+                    .Where(question => subject.TopicIds.Contains(question.TopicId) && takenIds.Add(question.Id))
                     .Select(question => new QuestionCandidate(question.Id, question.LastAnsweredAt)),
             ]))];
     }
 
     private static List<ShortExamOptionResponse> GetShortExams(ChosenNotice notice, List<NoticeSubject> subjects)
     {
-        var available = subjects.Sum(subject => subject.Questions.Count);
-        int[] sizes = available >= ShortExamSizes[0]
-            ? [.. ShortExamSizes.Where(size => size <= available)]
-            : [.. new[] { available }.Where(size => size > 0)];
+        var sizes = GetShortExamSizes(subjects.Sum(subject => subject.Questions.Count));
 
         return [.. sizes.Select(size => new ShortExamOptionResponse(
             size,
@@ -557,33 +561,52 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             GetScarceSubjects(size, subjects)))];
     }
 
+    private static int[] GetShortExamSizes(int availableQuestions)
+    {
+        if (availableQuestions == 0)
+        {
+            return [];
+        }
+
+        int[] sizes = [.. ShortExamSizes.Where(size => size <= availableQuestions)];
+        return sizes.Length > 0 ? sizes : [availableQuestions];
+    }
+
     private static List<string> GetScarceSubjects(int size, List<NoticeSubject> subjects)
     {
-        var ideal = SubjectQuota.Allocate(
-            size, [.. subjects.Select(subject => new SubjectSupply(subject.QuestionCount, size))]);
+        var idealQuotas = SubjectQuota.Allocate(
+            size,
+            [.. subjects.Select(subject => new SubjectSupply(subject.QuestionCount, Available: size))]);
 
         return
         [
-            .. subjects.Zip(ideal)
-                .Where(pair => pair.First.Questions.Count < pair.Second)
-                .Select(pair => pair.First.Name),
+            .. subjects
+                .Where((subject, index) => subject.Questions.Count < idealQuotas[index])
+                .Select(subject => subject.Name),
         ];
     }
 
     private static bool? ReachedMinimum(
         MockExamScore score,
-        decimal? minimum,
-        List<MockExamPartResultResponse> parts) =>
-        minimum is null && parts.All(part => part.MinimumPoints is null)
-            ? null
-            : score.Points >= (minimum ?? score.Points)
-                && parts.All(part => part.Points >= (part.MinimumPoints ?? part.Points));
+        decimal? minimumPoints,
+        List<MockExamPartResultResponse> parts)
+    {
+        if (minimumPoints is null && parts.All(part => part.MinimumPoints is null))
+        {
+            return null;
+        }
+
+        return IsReached(score.Points, minimumPoints)
+            && parts.All(part => IsReached(part.Points, part.MinimumPoints));
+
+        static bool IsReached(decimal points, decimal? minimum) => minimum is null || points >= minimum;
+    }
 
     private bool IsRunning(MockExam mockExam) =>
         mockExam.SubmittedAt is null && clock.GetUtcNow() < mockExam.EndsAt;
 
-    private static int GetSecondsLeft(DateTimeOffset endsAt, DateTimeOffset now) =>
-        Math.Max(0, (int)Math.Ceiling((endsAt - now).TotalSeconds));
+    private int GetSecondsLeft(DateTimeOffset endsAt) =>
+        Math.Max(0, (int)Math.Ceiling((endsAt - clock.GetUtcNow()).TotalSeconds));
 
     private sealed record ChosenNotice(Guid Id, string Board, int ExamDurationMinutes, decimal WrongAnswerPenalty);
 
@@ -592,6 +615,21 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         decimal Weight,
         int QuestionCount,
         IReadOnlyList<QuestionCandidate> Questions);
+
+    private sealed record QuestionResult(
+        MockExamQuestion MockExamQuestion,
+        Question Question,
+        Exam Exam,
+        string SubjectName,
+        string TopicName,
+        List<PracticeOptionResponse> Options)
+    {
+        public ScoredQuestion Scored { get; } = new(
+            MockExamQuestion.Points,
+            MockExamQuestion.Choice,
+            Question.CorrectChoice,
+            Question.IsVoided);
+    }
 
     private sealed record Rules(Guid ExamNoticeId, int DurationMinutes, decimal WrongAnswerPenalty);
 

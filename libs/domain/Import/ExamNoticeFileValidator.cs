@@ -43,9 +43,9 @@ public static class ExamNoticeFileValidator
             yield return $"prova \"{exam}\" não existe";
         }
 
-        foreach (var exam in file.Exam.Parts.GroupBy(part => part.Exam).Where(group => group.Count() > 1))
+        foreach (var partsOfExam in file.Exam.Parts.GroupBy(part => part.Exam).Where(parts => parts.Count() > 1))
         {
-            yield return $"prova \"{exam.Key}\" aparece em mais de uma parte";
+            yield return $"prova \"{partsOfExam.Key}\" aparece em mais de uma parte";
         }
     }
 

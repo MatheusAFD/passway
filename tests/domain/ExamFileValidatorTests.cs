@@ -9,8 +9,17 @@ public sealed class ExamFileValidatorTests
     private static readonly IReadOnlyList<CatalogSubject> Catalog =
         [new("portugues", "Língua Portuguesa", [new("crase", "Crase")])];
 
-    private static readonly QuestionFile Valid =
-        new(1, QuestionType.TrueFalse, "Julgue o item.", "Enunciado.", [], "C", false, null, "crase", null);
+    private static readonly QuestionFile Valid = new(
+        1,
+        QuestionType.TrueFalse,
+        Command: "Julgue o item.",
+        Statement: "Enunciado.",
+        Options: [],
+        Answer: "C",
+        IsVoided: false,
+        Passage: null,
+        Topic: "crase",
+        UnusableReason: null);
 
     private static readonly QuestionFile ValidMultipleChoice = Valid with
     {

@@ -36,14 +36,14 @@ public static class WeekPlanner
                 continue;
             }
 
-            planned.Add(new(slot, topic.Id));
+            planned.Add(new PlannedSession(slot, topic.Id));
             carriedOver.Remove(topic.Id);
             pending[topic.Id] = topic with { SessionCount = topic.SessionCount + 1 };
         }
 
         if (needsReview)
         {
-            planned.Add(new(slots[^1], null));
+            planned.Add(new PlannedSession(slots[^1], TopicId: null));
         }
 
         return planned;
@@ -55,13 +55,13 @@ public static class WeekPlanner
         List<PlannedSession> sameDay,
         HashSet<Guid> carriedOver)
     {
-        var all = topics.ToList();
+        var allTopics = topics.ToList();
         var previousTopicId = sameDay
             .Where(session => session.Slot.Start < slot.Start)
             .MaxBy(session => session.Slot.Start)?.TopicId;
-        var previousSubjectId = all.Find(topic => topic.Id == previousTopicId)?.SubjectId;
+        var previousSubjectId = allTopics.Find(topic => topic.Id == previousTopicId)?.SubjectId;
 
-        return all
+        return allTopics
             .Where(topic => !sameDay.Exists(session => session.TopicId == topic.Id))
             .OrderByDescending(topic => carriedOver.Contains(topic.Id))
             .ThenByDescending(topic => topic.SubjectId != previousSubjectId)

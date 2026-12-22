@@ -34,10 +34,13 @@ pnpm dev
 |---|---|
 | Web | http://localhost:3000 |
 | API | http://localhost:4000 |
+| Referência da API (Scalar) | http://localhost:4000/scalar |
 | E-mails (Mailpit) | http://localhost:8025 |
 | PostgreSQL | localhost:5433 |
 
 Em desenvolvimento nenhum e-mail sai de verdade: o link de login aparece no Mailpit.
+
+O Scalar só existe em desenvolvimento e usa a sessão da web: entre em http://localhost:3000 e, no mesmo navegador, as requisições feitas pela página já saem logadas.
 
 ## Comandos
 

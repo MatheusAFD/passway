@@ -43,7 +43,7 @@ public sealed class CebraspeExamParserTests
 
         CollectionAssert.AreEqual(
             new[] { "O prazo máximo é de 2 anos.", "O prazo pode mudar." },
-            questions.Select(q => q.Statement).ToArray());
+            questions.Select(question => question.Statement).ToArray());
     }
 
     [TestMethod]
@@ -78,7 +78,7 @@ public sealed class CebraspeExamParserTests
                 "Julgue os itens sobre rios.",
                 "Com relação a lagos, julgue o item.",
             },
-            questions.Select(q => q.Command).ToArray());
+            questions.Select(question => question.Command).ToArray());
     }
 
     [TestMethod]
@@ -99,7 +99,7 @@ public sealed class CebraspeExamParserTests
         Assert.AreEqual(
             "O rio corre para o mar. Muita gente mora perto dele.\n\nOutros vivem longe.\n\nFulano de Tal. Rios (com adaptações).",
             passage.Text);
-        Assert.IsTrue(exam.Questions.All(q => q.Passage == passage.Key));
+        Assert.IsTrue(exam.Questions.All(question => question.Passage == passage.Key));
         Assert.AreEqual("Julgue os itens, com base nas ideias do texto precedente.", exam.Questions[0].Command);
     }
 
@@ -190,7 +190,7 @@ public sealed class CebraspeExamParserTests
         Assert.AreEqual("Julgue os itens.", exam.Questions[0].Command);
         CollectionAssert.AreEqual(
             new[] { "Primeiro começa e termina.", "Segundo." },
-            exam.Questions.Select(q => q.Statement).ToArray());
+            exam.Questions.Select(question => question.Statement).ToArray());
     }
 
     [TestMethod]
@@ -224,5 +224,5 @@ public sealed class CebraspeExamParserTests
 
     private static ParsedExam Parse(string answers, params TextLine[] lines) => CebraspeExamParser.Parse(
         lines,
-        answers.Select((answer, index) => (answer, index)).ToDictionary(a => a.index + 1, a => a.answer.ToString()));
+        answers.Index().ToDictionary(answer => answer.Index + 1, answer => answer.Item.ToString()));
 }

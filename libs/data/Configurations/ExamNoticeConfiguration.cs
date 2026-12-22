@@ -10,8 +10,8 @@ internal sealed class ExamNoticeConfiguration : IEntityTypeConfiguration<ExamNot
     {
         builder.Property(examNotice => examNotice.Id).ValueGeneratedNever();
         builder.HasIndex(examNotice => examNotice.Slug).IsUnique();
-        builder.Property(examNotice => examNotice.WrongAnswerPenalty).HasPrecision(6, 2);
-        builder.Property(examNotice => examNotice.MinimumScore).HasPrecision(6, 2);
+        builder.Property(examNotice => examNotice.WrongAnswerPenalty).HasPointsPrecision();
+        builder.Property(examNotice => examNotice.MinimumScore).HasPointsPrecision();
         builder.HasMany(examNotice => examNotice.Parts)
             .WithOne()
             .HasForeignKey(part => part.ExamNoticeId)

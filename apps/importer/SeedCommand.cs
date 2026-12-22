@@ -9,12 +9,16 @@ namespace Passway.Importer;
 
 internal static class SeedCommand
 {
+    private const string ExamNoticesFolder = "exam-notices";
+
+    private const string ExamsFolder = "exams";
+
     public static async Task RunAsync(string directory, bool examplesOnly, CancellationToken cancellationToken)
     {
-        var content = FindContent(directory, examplesOnly);
+        var contentDirectory = FindContent(directory, examplesOnly);
         var catalog = Read<List<CatalogSubject>>(Path.Combine(directory, "catalog.json"));
-        var examNotices = ReadAll<ExamNoticeFile>(content, "exam-notices");
-        var exams = ReadAll<ExamFile>(content, "exams");
+        var examNotices = ReadAll<ExamNoticeFile>(contentDirectory, ExamNoticesFolder);
+        var exams = ReadAll<ExamFile>(contentDirectory, ExamsFolder);
 
         await using var db = new AppDbContext(
             new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(LocalDatabase.ConnectionString).Options);
@@ -27,20 +31,20 @@ internal static class SeedCommand
     // Real content stays out of the repository. Once there is any, examples would only distort the student's progress.
     internal static string FindContent(string directory, bool examplesOnly)
     {
-        var privateContent = Path.Combine(directory, "private");
-        var hasPrivateContent = FindFiles(privateContent, "exam-notices")
-            .Concat(FindFiles(privateContent, "exams"))
+        var privateDirectory = Path.Combine(directory, "private");
+        var hasPrivateContent = FindFiles(privateDirectory, ExamNoticesFolder)
+            .Concat(FindFiles(privateDirectory, ExamsFolder))
             .Any();
 
-        return hasPrivateContent && !examplesOnly ? privateContent : directory;
+        return hasPrivateContent && !examplesOnly ? privateDirectory : directory;
     }
 
-    private static List<T> ReadAll<T>(string content, string folder) =>
-        [.. FindFiles(content, folder).Select(Read<T>)];
+    private static List<T> ReadAll<T>(string contentDirectory, string folder) =>
+        [.. FindFiles(contentDirectory, folder).Select(Read<T>)];
 
-    private static IEnumerable<string> FindFiles(string content, string folder)
+    private static IEnumerable<string> FindFiles(string contentDirectory, string folder)
     {
-        var path = Path.Combine(content, folder);
+        var path = Path.Combine(contentDirectory, folder);
         return Directory.Exists(path)
             ? Directory.EnumerateFiles(path, "*.json").Order(StringComparer.Ordinal)
             : [];

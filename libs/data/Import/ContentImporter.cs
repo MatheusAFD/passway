@@ -55,17 +55,17 @@ public sealed class ContentImporter(AppDbContext db)
         CancellationToken cancellationToken)
     {
         var subjects = await db.Subjects.ToDictionaryAsync(subject => subject.Slug, cancellationToken);
-        foreach (var file in catalog)
+        foreach (var catalogSubject in catalog)
         {
-            if (subjects.TryGetValue(file.Slug, out var existing))
+            if (subjects.TryGetValue(catalogSubject.Slug, out var existing))
             {
-                existing.Name = file.Name;
+                existing.Name = catalogSubject.Name;
                 continue;
             }
 
-            var subject = new Subject { Slug = file.Slug, Name = file.Name };
+            var subject = new Subject { Slug = catalogSubject.Slug, Name = catalogSubject.Name };
             db.Subjects.Add(subject);
-            subjects.Add(file.Slug, subject);
+            subjects.Add(catalogSubject.Slug, subject);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -78,18 +78,22 @@ public sealed class ContentImporter(AppDbContext db)
         CancellationToken cancellationToken)
     {
         var topics = await db.Topics.ToDictionaryAsync(topic => topic.Slug, cancellationToken);
-        foreach (var (subject, file) in catalog.SelectMany(s => s.Topics.Select(t => (subjects[s.Slug], t))))
+        foreach (var catalogSubject in catalog)
         {
-            if (topics.TryGetValue(file.Slug, out var existing))
+            var subject = subjects[catalogSubject.Slug];
+            foreach (var catalogTopic in catalogSubject.Topics)
             {
-                existing.Name = file.Name;
-                existing.Subject = subject;
-                continue;
-            }
+                if (topics.TryGetValue(catalogTopic.Slug, out var existing))
+                {
+                    existing.Name = catalogTopic.Name;
+                    existing.Subject = subject;
+                    continue;
+                }
 
-            var topic = new Topic { Subject = subject, Slug = file.Slug, Name = file.Name };
-            db.Topics.Add(topic);
-            topics.Add(file.Slug, topic);
+                var topic = new Topic { Subject = subject, Slug = catalogTopic.Slug, Name = catalogTopic.Name };
+                db.Topics.Add(topic);
+                topics.Add(catalogTopic.Slug, topic);
+            }
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -104,7 +108,8 @@ public sealed class ContentImporter(AppDbContext db)
         Dictionary<string, Exam> exams,
         CancellationToken cancellationToken)
     {
-        var examNotice = await db.ExamNotices.SingleOrDefaultAsync(e => e.Slug == file.Slug, cancellationToken);
+        var examNotice = await db.ExamNotices
+            .SingleOrDefaultAsync(notice => notice.Slug == file.Slug, cancellationToken);
         if (examNotice is null)
         {
             examNotice = new ExamNotice

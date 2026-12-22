@@ -13,14 +13,44 @@ public sealed class ExamImportTests(TestContext testContext)
     private static readonly IReadOnlyList<CatalogSubject> Catalog =
         [new("portugues", "Língua Portuguesa", [new("crase", "Crase"), new("sintaxe", "Sintaxe")])];
 
-    private static readonly ExamNoticeFile Notice = new("tj", "TJ", "Tribunal", "FGV", 2027, null, new(210, 270, 1m, 40m, []),
-        [new("portugues", "Português", 1m, 10, [new("Crase", ["crase"])])]);
+    private static readonly ExamNoticeFile Notice = new(
+        "tj",
+        "TJ",
+        "Tribunal",
+        "FGV",
+        2027,
+        ExamDate: null,
+        new(
+            DurationMinutes: 210,
+            OfficialDurationMinutes: 270,
+            WrongAnswerPenalty: 1m,
+            MinimumScore: 40m,
+            Parts: []),
+        [new("portugues", "Português", Weight: 1m, QuestionCount: 10, [new("Crase", ["crase"])])]);
 
-    private static readonly QuestionFile First =
-        new(1, QuestionType.TrueFalse, "Julgue.", "Primeira.", [], "C", false, "1", "crase", null);
+    private static readonly QuestionFile First = new(
+        1,
+        QuestionType.TrueFalse,
+        Command: "Julgue.",
+        Statement: "Primeira.",
+        Options: [],
+        Answer: "C",
+        IsVoided: false,
+        Passage: "1",
+        Topic: "crase",
+        UnusableReason: null);
 
-    private static readonly QuestionFile Second =
-        new(2, QuestionType.MultipleChoice, null, "Segunda.", [new("A", "Um"), new("B", "Dois")], "B", false, null, "sintaxe", null);
+    private static readonly QuestionFile Second = new(
+        2,
+        QuestionType.MultipleChoice,
+        Command: null,
+        Statement: "Segunda.",
+        Options: [new("A", "Um"), new("B", "Dois")],
+        Answer: "B",
+        IsVoided: false,
+        Passage: null,
+        Topic: "sintaxe",
+        UnusableReason: null);
 
     private string _connectionString = string.Empty;
 
@@ -35,7 +65,7 @@ public sealed class ExamImportTests(TestContext testContext)
     {
         var summary = await ImportAsync(Exam(First, Second));
 
-        Assert.AreEqual(new ImportSummary(1, 2, 2), summary);
+        Assert.AreEqual(new ImportSummary(ExamNotices: 1, Topics: 2, Questions: 2), summary);
         var questions = await GetQuestionsAsync();
         Assert.AreEqual("Órgão", questions[0].Exam.Organization);
         Assert.AreEqual("Texto de apoio.", questions[0].Passage?.Text);
@@ -44,7 +74,10 @@ public sealed class ExamImportTests(TestContext testContext)
         Assert.IsNull(questions[1].Passage);
         CollectionAssert.AreEqual(
             new[] { "A:Um", "B:Dois" },
-            questions[1].Options.OrderBy(o => o.Letter).Select(o => $"{o.Letter}:{o.Text}").ToArray());
+            questions[1].Options
+                .OrderBy(option => option.Letter)
+                .Select(option => $"{option.Letter}:{option.Text}")
+                .ToArray());
     }
 
     [TestMethod]
@@ -56,7 +89,9 @@ public sealed class ExamImportTests(TestContext testContext)
         await ImportAsync(Exam(First, Second));
 
         var after = await GetQuestionsAsync();
-        CollectionAssert.AreEqual(before.Select(q => q.Id).ToArray(), after.Select(q => q.Id).ToArray());
+        CollectionAssert.AreEqual(
+            before.Select(question => question.Id).ToArray(),
+            after.Select(question => question.Id).ToArray());
         await using var db = CreateContext();
         Assert.AreEqual(1, await db.Exams.CountAsync(Token));
         Assert.AreEqual(1, await db.Set<Passage>().CountAsync(Token));
@@ -84,7 +119,9 @@ public sealed class ExamImportTests(TestContext testContext)
         Assert.AreEqual("sintaxe", questions[0].Topic.Slug);
         Assert.IsNull(questions[0].Passage);
         Assert.HasCount(1, questions[0].Answers);
-        CollectionAssert.AreEquivalent(new[] { "A", "C" }, questions[1].Options.Select(o => o.Letter).ToArray());
+        CollectionAssert.AreEquivalent(
+            new[] { "A", "C" },
+            questions[1].Options.Select(option => option.Letter).ToArray());
         await using var db = CreateContext();
         Assert.AreEqual(0, await db.Set<Passage>().CountAsync(Token));
     }
@@ -132,13 +169,19 @@ public sealed class ExamImportTests(TestContext testContext)
     [TestMethod]
     public async Task ImportAsync_ExamWithParts_StoresTheRulesAndReplacesTheParts()
     {
-        var notice = Notice with { Exam = Notice.Exam with { Parts = [new("Básicos", "prova", 1m, 10m)] } };
+        var rules = Notice.Exam with
+        {
+            Parts = [new("Básicos", "prova", PointsPerQuestion: 1m, MinimumScore: 10m)],
+        };
+        var notice = Notice with { Exam = rules };
         await ImportAsync(notice, Exam(First, Second));
 
         await ImportAsync(notice, Exam(First, Second));
 
         await using var db = CreateContext();
-        var saved = await db.ExamNotices.Include(n => n.Parts).ThenInclude(part => part.Exam).SingleAsync(Token);
+        var saved = await db.ExamNotices
+            .Include(examNotice => examNotice.Parts).ThenInclude(part => part.Exam)
+            .SingleAsync(Token);
         var part = Assert.ContainsSingle(saved.Parts);
         Assert.AreEqual((210, 270, 1m, 40m), (
             saved.ExamDurationMinutes,
@@ -211,7 +254,7 @@ public sealed class ExamImportTests(TestContext testContext)
                 new()
                 {
                     Position = 1,
-                    QuestionId = (await db.Questions.SingleAsync(q => q.Number == number, Token)).Id,
+                    QuestionId = (await db.Questions.SingleAsync(question => question.Number == number, Token)).Id,
                     Points = 1m,
                 },
             ],
@@ -223,12 +266,12 @@ public sealed class ExamImportTests(TestContext testContext)
     {
         await using var db = CreateContext();
         return await db.Questions
-            .Include(q => q.Exam)
-            .Include(q => q.Passage)
-            .Include(q => q.Topic)
-            .Include(q => q.Options)
-            .Include(q => q.Answers)
-            .OrderBy(q => q.Number)
+            .Include(question => question.Exam)
+            .Include(question => question.Passage)
+            .Include(question => question.Topic)
+            .Include(question => question.Options)
+            .Include(question => question.Answers)
+            .OrderBy(question => question.Number)
             .ToListAsync(Token);
     }
 
@@ -240,7 +283,7 @@ public sealed class ExamImportTests(TestContext testContext)
         db.Answers.Add(new Answer
         {
             UserId = user.Id,
-            QuestionId = (await db.Questions.SingleAsync(q => q.Number == number, Token)).Id,
+            QuestionId = (await db.Questions.SingleAsync(question => question.Number == number, Token)).Id,
             Choice = "C",
             AnsweredAt = DateTimeOffset.UtcNow,
         });

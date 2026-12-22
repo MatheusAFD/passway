@@ -28,7 +28,7 @@ internal static class AuthEndpoints
         }
 
         await magicLinks.SendAsync(email, cancellationToken);
-        return TypedResults.Accepted((string?)null);
+        return TypedResults.Accepted(uri: (string?)null);
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> VerifyAsync(
