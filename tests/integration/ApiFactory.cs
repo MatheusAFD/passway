@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Passway.Api.Email;
+using Passway.Api.Tutor;
 using Passway.Data;
 
 namespace Passway.Integration.Tests;
@@ -17,6 +18,8 @@ public sealed class ApiFactory(string connectionString, int requestsPerMinute = 
     public FakeClock Clock { get; } = new();
 
     public FakeEmailSender Emails { get; } = new();
+
+    public FakeTutorModel Tutor { get; } = new();
 
     public static async Task<ApiFactory> CreateAsync(
         CancellationToken cancellationToken,
@@ -67,11 +70,13 @@ public sealed class ApiFactory(string connectionString, int requestsPerMinute = 
         builder.UseSetting("Auth:WebBaseUrl", WebOrigin);
         builder.UseSetting("Email:Provider", "Smtp");
         builder.UseSetting("Email:From", "Passway <passway@web.test>");
+        builder.UseSetting("Tutor:Provider", "Sample");
         builder.UseSetting("Auth:RequestsPerMinute", $"{requestsPerMinute}");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IEmailSender>(Emails);
+            services.AddSingleton<ITutorModel>(Tutor);
         });
     }
 }

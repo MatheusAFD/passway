@@ -8,6 +8,7 @@ using Passway.Api.MockExams;
 using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
 using Passway.Api.StudyPlans;
+using Passway.Api.Tutor;
 using Passway.Api.Validation;
 
 var isGeneratingOpenApi = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
@@ -27,6 +28,7 @@ services.AddDatabase(configuration);
 services.AddWebCors(configuration);
 services.AddEmail(configuration);
 services.AddMagicLinkAuth(configuration);
+services.AddTutor(configuration);
 services.AddScoped<StudyPlanService>();
 services.AddScoped<MockExamService>();
 
@@ -51,6 +53,7 @@ app.MapAuth();
 app.MapExamNotices();
 app.MapStudyGoal();
 app.MapPractice();
+app.MapTutor();
 app.MapStudyPlan();
 app.MapMockExams();
 if (app.Environment.IsDevelopment())
