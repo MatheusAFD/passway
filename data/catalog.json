@@ -26,6 +26,30 @@
       {
         "slug": "regencia",
         "name": "Regência verbal e nominal"
+      },
+      {
+        "slug": "tipologia-textual",
+        "name": "Tipos e gêneros textuais"
+      },
+      {
+        "slug": "coesao-textual",
+        "name": "Coesão textual"
+      },
+      {
+        "slug": "morfossintaxe",
+        "name": "Classes de palavras e estrutura da oração"
+      },
+      {
+        "slug": "significacao-das-palavras",
+        "name": "Significação das palavras"
+      },
+      {
+        "slug": "reescrita-de-textos",
+        "name": "Reescrita de frases e parágrafos"
+      },
+      {
+        "slug": "redacao-oficial",
+        "name": "Redação oficial e linguagem simples"
       }
     ]
   },
@@ -52,6 +76,34 @@
       {
         "slug": "controle-de-constitucionalidade",
         "name": "Controle de constitucionalidade"
+      },
+      {
+        "slug": "teoria-da-constituicao",
+        "name": "Teoria da Constituição"
+      },
+      {
+        "slug": "poder-legislativo",
+        "name": "Poder Legislativo"
+      },
+      {
+        "slug": "poder-executivo",
+        "name": "Poder Executivo"
+      },
+      {
+        "slug": "funcoes-essenciais-a-justica",
+        "name": "Funções essenciais à Justiça"
+      },
+      {
+        "slug": "financas-publicas",
+        "name": "Finanças públicas e orçamento"
+      },
+      {
+        "slug": "ordem-economica-e-social",
+        "name": "Ordem econômica e ordem social"
+      },
+      {
+        "slug": "defesa-do-estado",
+        "name": "Defesa do Estado e das instituições"
       }
     ]
   },
@@ -78,6 +130,50 @@
       {
         "slug": "improbidade-administrativa",
         "name": "Improbidade administrativa"
+      },
+      {
+        "slug": "regime-juridico-administrativo",
+        "name": "Regime jurídico e princípios"
+      },
+      {
+        "slug": "organizacao-administrativa",
+        "name": "Organização administrativa"
+      },
+      {
+        "slug": "servicos-publicos",
+        "name": "Serviços públicos"
+      },
+      {
+        "slug": "processo-administrativo",
+        "name": "Processo administrativo"
+      },
+      {
+        "slug": "controle-da-administracao",
+        "name": "Controle da administração"
+      },
+      {
+        "slug": "responsabilidade-civil-do-estado",
+        "name": "Responsabilidade civil do Estado"
+      },
+      {
+        "slug": "acesso-a-informacao",
+        "name": "Acesso à informação"
+      },
+      {
+        "slug": "protecao-de-dados",
+        "name": "Proteção de dados pessoais"
+      },
+      {
+        "slug": "registro-de-precos-e-credenciamento",
+        "name": "Registro de preços e credenciamento"
+      },
+      {
+        "slug": "convenios",
+        "name": "Convênios"
+      },
+      {
+        "slug": "governanca-das-contratacoes",
+        "name": "Governança das contratações"
       }
     ]
   },
@@ -126,6 +222,368 @@
       {
         "slug": "probabilidade",
         "name": "Probabilidade"
+      }
+    ]
+  },
+  {
+    "slug": "lingua-inglesa",
+    "name": "Língua Inglesa",
+    "topics": [
+      {
+        "slug": "compreensao-em-ingles",
+        "name": "Compreensão de textos em inglês"
+      },
+      {
+        "slug": "vocabulario-em-ingles",
+        "name": "Vocabulário e gramática do inglês"
+      }
+    ]
+  },
+  {
+    "slug": "nocoes-de-direito",
+    "name": "Noções Gerais de Direito",
+    "topics": [
+      {
+        "slug": "normas-juridicas",
+        "name": "Normas jurídicas e interpretação"
+      },
+      {
+        "slug": "lindb",
+        "name": "Lei de Introdução às Normas do Direito Brasileiro"
+      }
+    ]
+  },
+  {
+    "slug": "direitos-humanos",
+    "name": "Direitos Humanos",
+    "topics": [
+      {
+        "slug": "teoria-dos-direitos-humanos",
+        "name": "Teoria geral dos direitos humanos"
+      },
+      {
+        "slug": "tratados-de-direitos-humanos",
+        "name": "Tratados e declarações internacionais"
+      },
+      {
+        "slug": "direitos-da-pessoa-com-deficiencia",
+        "name": "Direitos da pessoa com deficiência"
+      }
+    ]
+  },
+  {
+    "slug": "governanca-publica",
+    "name": "Governança Pública",
+    "topics": [
+      {
+        "slug": "teorias-da-administracao",
+        "name": "Teorias da administração e organizações"
+      },
+      {
+        "slug": "governanca-e-gestao",
+        "name": "Governança e gestão pública"
+      },
+      {
+        "slug": "planejamento-estrategico",
+        "name": "Planejamento estratégico"
+      },
+      {
+        "slug": "gestao-de-resultados",
+        "name": "Gestão de resultados"
+      },
+      {
+        "slug": "processos-e-projetos",
+        "name": "Gestão de processos e projetos"
+      },
+      {
+        "slug": "inovacao-na-gestao",
+        "name": "Inovação na gestão pública"
+      },
+      {
+        "slug": "estrategia-do-judiciario",
+        "name": "Estratégia do Poder Judiciário"
+      }
+    ]
+  },
+  {
+    "slug": "etica",
+    "name": "Ética no Serviço Público",
+    "topics": [
+      {
+        "slug": "etica-e-cidadania",
+        "name": "Ética, função pública e cidadania"
+      },
+      {
+        "slug": "codigo-de-etica-da-justica-militar",
+        "name": "Código de Ética da Justiça Militar da União"
+      }
+    ]
+  },
+  {
+    "slug": "legislacao-do-judiciario",
+    "name": "Legislação do Poder Judiciário",
+    "topics": [
+      {
+        "slug": "justica-militar-da-uniao",
+        "name": "Organização da Justiça Militar da União"
+      },
+      {
+        "slug": "assedio-e-discriminacao",
+        "name": "Prevenção do assédio e da discriminação"
+      },
+      {
+        "slug": "sustentabilidade-no-judiciario",
+        "name": "Sustentabilidade no Judiciário"
+      },
+      {
+        "slug": "acessibilidade-no-judiciario",
+        "name": "Acessibilidade no Judiciário"
+      },
+      {
+        "slug": "poder-de-policia-nos-tribunais",
+        "name": "Poder de polícia nos tribunais"
+      },
+      {
+        "slug": "sistema-de-inteligencia-do-judiciario",
+        "name": "Sistema de inteligência do Judiciário"
+      },
+      {
+        "slug": "politica-de-seguranca-do-judiciario",
+        "name": "Política de segurança do Judiciário"
+      },
+      {
+        "slug": "porte-de-arma-no-judiciario",
+        "name": "Porte de arma no Judiciário"
+      }
+    ]
+  },
+  {
+    "slug": "direito-penal",
+    "name": "Direito Penal",
+    "topics": [
+      {
+        "slug": "aplicacao-da-lei-penal",
+        "name": "Aplicação da lei penal"
+      },
+      {
+        "slug": "crimes-contra-a-pessoa",
+        "name": "Crimes contra a pessoa"
+      },
+      {
+        "slug": "crimes-contra-o-patrimonio",
+        "name": "Crimes contra o patrimônio"
+      },
+      {
+        "slug": "crimes-contra-a-fe-publica",
+        "name": "Crimes contra a fé pública"
+      },
+      {
+        "slug": "crimes-contra-a-administracao",
+        "name": "Crimes contra a administração pública"
+      }
+    ]
+  },
+  {
+    "slug": "direito-processual-penal",
+    "name": "Direito Processual Penal",
+    "topics": [
+      {
+        "slug": "provas-e-pericias",
+        "name": "Provas e perícias"
+      },
+      {
+        "slug": "prisao-em-flagrante",
+        "name": "Prisão em flagrante"
+      }
+    ]
+  },
+  {
+    "slug": "legislacao-penal-especial",
+    "name": "Legislação Especial",
+    "topics": [
+      {
+        "slug": "juizados-especiais",
+        "name": "Juizados especiais"
+      },
+      {
+        "slug": "abuso-de-autoridade",
+        "name": "Abuso de autoridade"
+      },
+      {
+        "slug": "crimes-de-preconceito",
+        "name": "Crimes de preconceito de raça ou cor"
+      },
+      {
+        "slug": "estatuto-da-pessoa-idosa",
+        "name": "Estatuto da Pessoa Idosa"
+      },
+      {
+        "slug": "documentos-de-identificacao",
+        "name": "Uso de documentos de identificação"
+      },
+      {
+        "slug": "cerimonial-publico",
+        "name": "Cerimonial público e precedência"
+      },
+      {
+        "slug": "estatuto-do-desarmamento",
+        "name": "Estatuto do Desarmamento"
+      }
+    ]
+  },
+  {
+    "slug": "seguranca-de-dignitarios",
+    "name": "Segurança de Dignitários",
+    "topics": [
+      {
+        "slug": "protecao-de-dignitarios",
+        "name": "Planejamento e execução da proteção"
+      },
+      {
+        "slug": "analise-de-riscos",
+        "name": "Análise de riscos"
+      },
+      {
+        "slug": "planejamento-de-contingencias",
+        "name": "Planejamento de contingências"
+      },
+      {
+        "slug": "gerenciamento-de-crises",
+        "name": "Gerenciamento de crises e negociação"
+      },
+      {
+        "slug": "uso-da-forca",
+        "name": "Uso da força e defesa pessoal"
+      },
+      {
+        "slug": "armamento-e-tiro",
+        "name": "Armamento e tiro"
+      },
+      {
+        "slug": "direcao-defensiva-e-ofensiva",
+        "name": "Direção defensiva e ofensiva"
+      },
+      {
+        "slug": "primeiros-socorros",
+        "name": "Primeiros socorros"
+      }
+    ]
+  },
+  {
+    "slug": "seguranca-organica",
+    "name": "Segurança Orgânica",
+    "topics": [
+      {
+        "slug": "fundamentos-da-seguranca-organica",
+        "name": "Fundamentos da segurança orgânica"
+      },
+      {
+        "slug": "seguranca-de-instalacoes",
+        "name": "Segurança de áreas e instalações"
+      },
+      {
+        "slug": "prevencao-de-incendios",
+        "name": "Prevenção de incêndios e evacuação"
+      },
+      {
+        "slug": "atividade-de-inteligencia",
+        "name": "Atividade de inteligência"
+      },
+      {
+        "slug": "atendimento-ao-publico",
+        "name": "Atendimento ao público"
+      }
+    ]
+  },
+  {
+    "slug": "regulacao",
+    "name": "Regulação",
+    "topics": [
+      {
+        "slug": "teoria-da-regulacao",
+        "name": "Teoria econômica da regulação"
+      },
+      {
+        "slug": "agencias-reguladoras",
+        "name": "Agências reguladoras"
+      },
+      {
+        "slug": "boas-praticas-regulatorias",
+        "name": "Boas práticas regulatórias"
+      },
+      {
+        "slug": "lei-geral-de-telecomunicacoes",
+        "name": "Lei Geral de Telecomunicações"
+      },
+      {
+        "slug": "separacao-e-alocacao-de-contas",
+        "name": "Separação e alocação de contas"
+      },
+      {
+        "slug": "fust-e-funttel",
+        "name": "Contribuições ao FUST e ao FUNTTEL"
+      },
+      {
+        "slug": "taxas-de-fiscalizacao-e-cfrp",
+        "name": "Taxas de fiscalização e CFRP"
+      }
+    ]
+  },
+  {
+    "slug": "contabilidade",
+    "name": "Contabilidade",
+    "topics": [
+      {
+        "slug": "principios-contabeis",
+        "name": "Princípios contábeis"
+      },
+      {
+        "slug": "demonstracoes-contabeis",
+        "name": "Demonstrações contábeis"
+      },
+      {
+        "slug": "valor-justo",
+        "name": "Valor justo"
+      },
+      {
+        "slug": "imobilizado-e-intangivel",
+        "name": "Imobilizado e intangível"
+      },
+      {
+        "slug": "reducao-ao-valor-recuperavel",
+        "name": "Redução ao valor recuperável"
+      },
+      {
+        "slug": "investimentos-e-consolidacao",
+        "name": "Investimentos, goodwill e consolidação"
+      },
+      {
+        "slug": "combinacao-de-negocios",
+        "name": "Combinação de negócios"
+      },
+      {
+        "slug": "contabilidade-de-concessoes",
+        "name": "Contabilidade de concessões"
+      },
+      {
+        "slug": "contabilidade-de-custos",
+        "name": "Contabilidade de custos"
+      },
+      {
+        "slug": "custo-volume-lucro",
+        "name": "Custo, volume e lucro"
+      },
+      {
+        "slug": "custo-de-capital",
+        "name": "Custo de capital e fluxo de caixa descontado"
+      },
+      {
+        "slug": "analise-de-investimentos",
+        "name": "Análise de investimentos"
+      },
+      {
+        "slug": "analise-financeira",
+        "name": "Análise financeira e capital de giro"
       }
     ]
   }
