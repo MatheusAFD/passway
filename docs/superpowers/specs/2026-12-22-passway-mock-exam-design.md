@@ -1,6 +1,6 @@
 # Passway: design da parte 4 (simulado)
 
-Status: aguardando aprovação.
+Status: aprovado.
 
 ## Por quê
 
