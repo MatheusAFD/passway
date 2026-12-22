@@ -17,6 +17,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<StudyGoal> StudyGoals => Set<StudyGoal>();
 
+    public DbSet<StudyAvailability> StudyAvailabilities => Set<StudyAvailability>();
+
+    public DbSet<StudyRestriction> StudyRestrictions => Set<StudyRestriction>();
+
+    public DbSet<StudyWeek> StudyWeeks => Set<StudyWeek>();
+
+    public DbSet<StudySession> StudySessions => Set<StudySession>();
+
     public DbSet<Exam> Exams => Set<Exam>();
 
     public DbSet<Question> Questions => Set<Question>();

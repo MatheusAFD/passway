@@ -314,6 +314,31 @@ namespace Passway.Data.Migrations
                     b.ToTable("QuestionOption");
                 });
 
+            modelBuilder.Entity("Passway.Data.Entities.StudyAvailability", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DayOfWeek")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<TimeOnly>("EndsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("StartsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("StudyAvailabilities");
+                });
+
             modelBuilder.Entity("Passway.Data.Entities.StudyGoal", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -333,6 +358,99 @@ namespace Passway.Data.Migrations
                     b.HasIndex("ExamNoticeId");
 
                     b.ToTable("StudyGoals");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudyRestriction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DayOfWeek")
+                        .HasColumnType("text");
+
+                    b.Property<TimeOnly?>("EndsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly?>("StartsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("StudyRestrictions");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudySession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("EndsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<TimeOnly>("StartsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("StudyWeekId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudyWeekId");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("StudySessions");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudyWeek", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ExamDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ExamNoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("PlannedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExamNoticeId");
+
+                    b.HasIndex("UserId", "StartsOn")
+                        .IsUnique();
+
+                    b.ToTable("StudyWeeks");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.Subject", b =>
@@ -503,6 +621,15 @@ namespace Passway.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Passway.Data.Entities.StudyAvailability", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Passway.Data.Entities.StudyGoal", b =>
                 {
                     b.HasOne("Passway.Data.Entities.ExamNotice", "ExamNotice")
@@ -520,6 +647,46 @@ namespace Passway.Data.Migrations
                     b.Navigation("ExamNotice");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudyRestriction", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudySession", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.StudyWeek", null)
+                        .WithMany("Sessions")
+                        .HasForeignKey("StudyWeekId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Passway.Data.Entities.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudyWeek", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.ExamNotice", null)
+                        .WithMany()
+                        .HasForeignKey("ExamNoticeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.Topic", b =>
@@ -555,6 +722,11 @@ namespace Passway.Data.Migrations
                     b.Navigation("Answers");
 
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudyWeek", b =>
+                {
+                    b.Navigation("Sessions");
                 });
 #pragma warning restore 612, 618
         }
