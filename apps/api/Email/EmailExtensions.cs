@@ -1,3 +1,5 @@
+using Resend;
+
 namespace Passway.Api.Email;
 
 internal static class EmailExtensions
@@ -13,7 +15,9 @@ internal static class EmailExtensions
         }
         else
         {
-            services.AddHttpClient<IEmailSender, ResendEmailSender>();
+            services.AddResend(resend =>
+                resend.ApiToken = section.GetValue(nameof(EmailOptions.ResendApiKey), string.Empty));
+            services.AddTransient<IEmailSender, ResendEmailSender>();
         }
 
         return services;
