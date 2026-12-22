@@ -152,3 +152,20 @@ test('adds one free time after another without leftover errors', async ({ page }
     availability.getByText('Esse horário cruza com outro que você já marcou'),
   ).toBeVisible()
 })
+
+test('adds one restriction after another without leftover errors', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/study-plan/routine')
+  const restrictions = page.getByRole('region', { name: 'O que atrapalha?' })
+
+  for (const day of ['Quinta', 'Sexta']) {
+    await restrictions.getByRole('checkbox', { name: day }).check()
+    await restrictions.getByLabel('Das', { exact: true }).fill('14:00')
+    await restrictions.getByLabel('Às', { exact: true }).fill('16:00')
+    await restrictions.getByRole('button', { name: 'Adicionar restrição' }).click()
+    await expect(restrictions.getByText(`${day} · 14:00 às 16:00`)).toBeVisible()
+    await expect(restrictions.getByRole('checkbox', { name: day })).not.toBeChecked()
+    await expect(restrictions.getByRole('alert')).toHaveCount(0)
+  }
+})

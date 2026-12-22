@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
 import { chooseExamNotice } from './support/exam-notice'
+import { returnToTab } from './support/tab'
 
 test('misses a question, sees the accuracy and gets it right later', async ({ page }) => {
   await signIn(page)
@@ -20,9 +21,6 @@ test('misses a question, sees the accuracy and gets it right later', async ({ pa
   await expect(page.getByText('Não foi dessa vez. O gabarito é Errado.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Errado (✓ gabarito)' })).toHaveCSS('opacity', '1')
   await expect(page.getByRole('button', { name: 'Certo (sua resposta)' })).toHaveCSS('opacity', '1')
-
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-  await expect(page.getByText('Não foi dessa vez. O gabarito é Errado.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Próxima' }).click()
   await expect(page.getByText('a estante coletiva deixou de ser usada')).toBeHidden()
@@ -75,6 +73,25 @@ test('skipping does not count as a mistake', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Praticar' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Refazer/ })).toBeHidden()
+})
+
+test('keeps the answered question on screen when returning to the tab', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/practice/questions?topic=pontuacao')
+  await page.getByRole('button', { name: 'Certo' }).click()
+  const feedback = page.getByText(/O gabarito é/)
+  await expect(feedback).toBeVisible()
+
+  let questionsAsked = 0
+  page.on('request', (request) => {
+    if (request.url().includes('/questions/next')) questionsAsked++
+  })
+  await returnToTab(page)
+  await expect(feedback).toBeVisible()
+  await page.getByRole('button', { name: 'Próxima' }).click()
+  await expect(feedback).toBeHidden()
+  expect(questionsAsked).toBe(1)
 })
 
 test('asks for an exam notice before practising', async ({ page }) => {

@@ -57,7 +57,6 @@ export function RestrictionForm({ today, onAdd }: RestrictionFormProps) {
         ? [{ dayOfWeek: null, date: values.date, ...time }]
         : values.days.map((dayOfWeek) => ({ dayOfWeek, date: null, ...time })),
     )
-    // Without values, it would fire the browser's reset event, which makes the checkboxes validate again.
     reset(emptyForm)
   }
 

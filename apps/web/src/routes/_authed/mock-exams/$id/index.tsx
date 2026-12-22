@@ -26,7 +26,6 @@ function MockExamPage() {
   if (error instanceof ApiError && error.status === HttpStatusCodes.NOT_FOUND) {
     return <MockExamNotFound />
   }
-  // A failed background refetch must not take the exam off the screen.
   if (!mockExam) return <PageError />
 
   return <MockExamSheet key={id} mockExam={mockExam} receivedAt={dataUpdatedAt} />

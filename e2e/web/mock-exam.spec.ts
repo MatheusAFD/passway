@@ -1,6 +1,7 @@
 import { type Page, expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
 import { chooseExamNotice } from './support/exam-notice'
+import { returnToTab } from './support/tab'
 
 const MINUTE = 60_000
 
@@ -161,6 +162,21 @@ test('shows an answer that was not saved and saves it again', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Questão 1, respondida' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Questão 1, respondida' })).toBeVisible()
+})
+
+test('keeps the exam on screen when refreshing it fails', async ({ page }) => {
+  await openMockExams(page)
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+  await expect(page.getByText('Questão 1 de 8')).toBeVisible()
+
+  const mockExamUrl = /\/api\/mock-exams\/[^/]+$/
+  await page.route(mockExamUrl, (route) => route.fulfill({ status: 429 }))
+  const refused = page.waitForResponse(mockExamUrl)
+  await returnToTab(page)
+  await refused
+
+  await answer(page, 2, 'Certo')
+  await expect(page.getByText('Questão 2 de 8')).toBeVisible()
 })
 
 test('waits for an answer on its way before submitting, and warns if it fails', async ({

@@ -23,7 +23,6 @@ export function PracticeSession({ search }: PracticeSessionProps) {
     error,
   } = useQuery({
     ...getNextQuestionOptions({ query: { ...search, after } }),
-    // An answered question is no longer the next one, so a background refetch would swap it on screen.
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
   })
