@@ -57,3 +57,8 @@ coverage
 
 # Claude
 .claude
+
+# .NET
+bin/
+obj/
+TestResults/

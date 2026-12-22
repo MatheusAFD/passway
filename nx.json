@@ -8,24 +8,20 @@
   "targetDefaults": {
     "build": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["default", "^default"],
-      "outputs": ["{projectRoot}/dist", "{projectRoot}/.output"]
+      "dependsOn": ["...", "^build"]
     },
     "typecheck": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["default", "^default"]
+      "dependsOn": ["...", "^build"]
     },
     "test": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["default", "^default"]
+      "dependsOn": ["...", "^build"]
     },
     "lint": {
-      "cache": true,
-      "inputs": ["default"]
+      "cache": true
     }
   },
-  "analytics": false
+  "analytics": false,
+  "plugins": ["@nx/dotnet"]
 }

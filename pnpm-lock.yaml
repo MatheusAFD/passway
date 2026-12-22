@@ -17,6 +17,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^20.4.1
         version: 20.4.1
+      '@nx/dotnet':
+        specifier: 24.1.1
+        version: 24.1.1(nx@24.1.1(typescript@5.9.3))
       '@playwright/test':
         specifier: ^1.58.2
         version: 1.58.2
@@ -734,6 +737,14 @@ packages:
   '@noble/hashes@2.0.1':
     resolution: {integrity: sha512-XlOlEbQcE9fmuXxrVTXCTlG2nlRXa9Rj3rr5Ue/+tX+nmkgbX720YHh0VR3hBF9xDvwnb8D2shVGOwNx+ulArw==}
     engines: {node: '>= 20.19.0'}
+
+  '@nx/devkit@24.1.1':
+    resolution: {integrity: sha512-tjCi/nz6ehYAq826lzwUYCLwJh7pCJXWtUr/RpVMsnmtauqDLoO7tTyXA13UXnyjwA4I6B8TjGs0g4hhAGHHhQ==}
+    peerDependencies:
+      nx: '>= 23 <= 25 || ^24.0.0-0'
+
+  '@nx/dotnet@24.1.1':
+    resolution: {integrity: sha512-WQ5dAUz8XxukAPIjm59ZABQv4PetFu7ypTmGu8FZyzvkfH7mm6orACvopJQWKNSOFM0Xx58nXQj/qqtOFKIu9Q==}
 
   '@nx/nx-darwin-arm64@24.1.1':
     resolution: {integrity: sha512-pITPlb6nxUdLx6XpYumYLS217IS8GYh+qvXSfEvfaq2wf6WwBKfcT3NrKEsAV/mFLw1EOMsXQoHRfklyyLHb9Q==}
@@ -2345,6 +2356,7 @@ packages:
   git-raw-commits@4.0.0:
     resolution: {integrity: sha512-ICsMM1Wk8xSGMowkOmPrzo2Fgmfo4bMHLNX6ytHjajRJUqvHOw/TFapQ+QG75c3X/tTDDhOSRPGC52dDbNM8FQ==}
     engines: {node: '>=16'}
+    deprecated: This package is no longer maintained. For the JavaScript API, please use @conventional-changelog/git-client instead.
     hasBin: true
 
   glob-parent@5.1.2:
@@ -4097,6 +4109,23 @@ snapshots:
 
   '@noble/hashes@2.0.1':
     optional: true
+
+  '@nx/devkit@24.1.1(nx@24.1.1(typescript@5.9.3))':
+    dependencies:
+      ejs: 5.0.1
+      minimatch: 11.0.8
+      nx: 24.1.1(typescript@5.9.3)
+      semver: 7.8.6
+      tslib: 2.9.1
+      yargs-parser: 21.1.1
+
+  '@nx/dotnet@24.1.1(nx@24.1.1(typescript@5.9.3))':
+    dependencies:
+      '@nx/devkit': 24.1.1(nx@24.1.1(typescript@5.9.3))
+      ignore: 7.0.12
+      tslib: 2.9.1
+    transitivePeerDependencies:
+      - nx
 
   '@nx/nx-darwin-arm64@24.1.1':
     optional: true

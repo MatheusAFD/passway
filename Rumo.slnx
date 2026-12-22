@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/libs/" />
+  <Folder Name="/libs/domain/">
+    <Project Path="libs/domain/Rumo.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/domain/">
+    <Project Path="tests/domain/Rumo.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
