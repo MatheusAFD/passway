@@ -1,13 +1,8 @@
-import { formatDuration } from '@/modules/study-plan/utils/format'
 import { useStartMockExam } from '@/services/http/mock-exam/use-mock-exam-service'
-import type {
-  FullExamOptionResponse,
-  MockExamOptionsResponse,
-  ShortExamOptionResponse,
-  StartMockExamRequest,
-} from '@repo/api-types'
+import type { MockExamOptionsResponse, StartMockExamRequest } from '@repo/api-types'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
 import { useNavigate } from '@tanstack/react-router'
+import { describeFullExam, describeShortExam } from '../utils/describe'
 import { formatPenalty, formatQuestionCount } from '../utils/format'
 import { MockExamOption } from './mock-exam-option'
 import { OpenMockExam } from './open-mock-exam'
@@ -100,30 +95,4 @@ export function MockExamOptions({ options }: MockExamOptionsProps) {
       {past.length > 0 && <PastMockExams mockExams={past} />}
     </div>
   )
-}
-
-function describeFullExam(exam: FullExamOptionResponse): string[] {
-  const { questionCount, durationMinutes, officialDurationMinutes, unusableCount, answeredCount } =
-    exam
-  return [
-    [
-      formatQuestionCount(questionCount),
-      formatDuration(durationMinutes),
-      formatPenalty(exam.wrongAnswerPenalty),
-    ].join(' · '),
-    officialDurationMinutes &&
-      `No dia eram ${formatDuration(officialDurationMinutes)}, contando a discursiva, que não está aqui.`,
-    unusableCount > 0 && `${formatQuestionCount(unusableCount)} de fora, porque depende de figura.`,
-    answeredCount > 0 &&
-      `Você já respondeu ${answeredCount} destas questões, então a nota pode sair maior.`,
-  ].filter((detail) => typeof detail === 'string')
-}
-
-function describeShortExam({ durationMinutes, scarceSubjects }: ShortExamOptionResponse): string[] {
-  return [
-    formatDuration(durationMinutes),
-    ...(scarceSubjects.length > 0
-      ? [`Faltam questões de ${scarceSubjects.join(', ')}. Outras matérias completam.`]
-      : []),
-  ]
 }

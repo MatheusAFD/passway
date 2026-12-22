@@ -8,17 +8,20 @@ import type { MockExamResponse } from '@repo/api-types'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-type UnsavedChoice = {
+export interface QuestionChoice {
+  position: number
   choice: string | null
   hasFailed: boolean
 }
+
+type UnsavedChoice = Omit<QuestionChoice, 'position'>
 
 export function useMockExamChoices({ id, questions }: MockExamResponse) {
   const queryClient = useQueryClient()
   const setChoice = useSetMockExamChoice(id)
   const [unsaved, setUnsaved] = useState<Record<number, UnsavedChoice>>({})
 
-  const choices = questions.map(({ position, choice }) => ({
+  const choices: QuestionChoice[] = questions.map(({ position, choice }) => ({
     position,
     choice: position in unsaved ? unsaved[position].choice : choice,
     hasFailed: unsaved[position]?.hasFailed ?? false,

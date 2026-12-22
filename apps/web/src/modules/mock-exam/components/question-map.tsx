@@ -1,19 +1,13 @@
 import { Button } from '@repo/ui/components/button'
+import type { QuestionChoice } from '../hooks/use-mock-exam-choices'
 
 interface QuestionMapProps {
-  choices: { position: number; choice: string | null; hasFailed: boolean }[]
+  choices: QuestionChoice[]
   current: number
   onSelect: (position: number) => void
 }
 
 export function QuestionMap({ choices, current, onSelect }: QuestionMapProps) {
-  function getStatus({ choice, hasFailed }: QuestionMapProps['choices'][number]) {
-    if (hasFailed) return { label: 'não foi salva', symbol: '!' }
-    return choice === null
-      ? { label: 'em branco', symbol: '–' }
-      : { label: 'respondida', symbol: '✓' }
-  }
-
   return (
     <nav aria-label="Questões">
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1">
@@ -37,4 +31,11 @@ export function QuestionMap({ choices, current, onSelect }: QuestionMapProps) {
       </ul>
     </nav>
   )
+}
+
+function getStatus({ choice, hasFailed }: QuestionChoice) {
+  if (hasFailed) return { label: 'não foi salva', symbol: '!' }
+  return choice === null
+    ? { label: 'em branco', symbol: '–' }
+    : { label: 'respondida', symbol: '✓' }
 }
