@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 [TestClass]
 public sealed class StudyGoalTests(TestContext testContext)

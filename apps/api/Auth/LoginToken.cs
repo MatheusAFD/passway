@@ -2,7 +2,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Rumo.Api.Auth;
+namespace Passway.Api.Auth;
 
 internal static class LoginToken
 {

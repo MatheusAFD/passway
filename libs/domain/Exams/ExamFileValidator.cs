@@ -1,6 +1,6 @@
-using Rumo.Domain.Import;
+using Passway.Domain.Import;
 
-namespace Rumo.Domain.Exams;
+namespace Passway.Domain.Exams;
 
 public static class ExamFileValidator
 {

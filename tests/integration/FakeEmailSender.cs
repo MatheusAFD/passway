@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using Rumo.Api.Email;
+using Passway.Api.Email;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 public sealed record SentEmail(string To, string Subject, string Body)
 {

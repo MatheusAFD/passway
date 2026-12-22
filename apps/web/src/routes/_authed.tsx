@@ -22,7 +22,7 @@ function AuthedLayout() {
     <div className="min-h-screen bg-muted">
       <header className="flex items-center justify-between gap-4 border-b bg-background px-6 py-4">
         <Link to="/dashboard" className="text-xl font-semibold">
-          Rumo
+          Passway
         </Link>
         <div className="flex min-w-0 items-center gap-4">
           {error && (

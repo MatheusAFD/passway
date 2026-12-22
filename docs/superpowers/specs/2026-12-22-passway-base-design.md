@@ -1,6 +1,6 @@
-# Rumo: design da parte 1 (base)
+# Passway: design da parte 1 (base)
 
-`Rumo` é nome provisório. Status: aprovado em 2026-12-22, com login por magic link.
+`Passway` é nome provisório. Status: aprovado em 2026-12-22, com login por magic link.
 
 ## Por quê
 
@@ -43,10 +43,10 @@ Questões, plano, calendário, simulado, backoffice, papéis de usuário, senha,
 
 ```
 apps/web          TanStack Start (o portal do starter)      :3000
-apps/api          Rumo.Api: Auth/ ExamNotices/ StudyGoals/      :4000
-apps/importer     Rumo.Importer: console que carrega dados
-libs/domain       Rumo.Domain: regras puras, sem banco nem HTTP
-libs/data         Rumo.Data: EF Core, migrations, importação
+apps/api          Passway.Api: Auth/ ExamNotices/ StudyGoals/      :4000
+apps/importer     Passway.Importer: console que carrega dados
+libs/domain       Passway.Domain: regras puras, sem banco nem HTTP
+libs/data         Passway.Data: EF Core, migrations, importação
 packages/ui, shared, typescript-config                      do starter
 packages/api-types   tipos TS gerados do OpenAPI
 data/             catálogo de assuntos e editais em JSON
@@ -80,7 +80,7 @@ Magic link com sessão em cookie, sem senha. Substitui o Better Auth do starter,
 4. A tela tem um botão "Entrar". Só o clique gasta o token, então leitores de e-mail que abrem links sozinhos não o invalidam.
 5. A API gasta o token de forma atômica, cria a conta se for o primeiro acesso e emite o cookie.
 
-**Cookie:** `__Host-rumo`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 14 dias renováveis.
+**Cookie:** `__Host-passway`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 14 dias renováveis.
 
 **Limites:** 3 links não usados por e-mail a cada 15 minutos (o excedente é ignorado em silêncio) e limite de requisições por IP nas rotas de login.
 

@@ -1,4 +1,4 @@
-# Rumo: design da parte 2 (questões)
+# Passway: design da parte 2 (questões)
 
 Status: aguardando aprovação.
 

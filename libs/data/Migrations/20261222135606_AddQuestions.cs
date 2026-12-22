@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Rumo.Data.Migrations
+namespace Passway.Data.Migrations
 {
     /// <inheritdoc />
     public partial class AddQuestions : Migration

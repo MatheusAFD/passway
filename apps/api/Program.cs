@@ -1,10 +1,10 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using Rumo.Api.Auth;
-using Rumo.Api.Email;
-using Rumo.Api.ExamNotices;
-using Rumo.Api.StudyGoals;
-using Rumo.Data;
+using Passway.Api.Auth;
+using Passway.Api.Email;
+using Passway.Api.ExamNotices;
+using Passway.Api.StudyGoals;
+using Passway.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;

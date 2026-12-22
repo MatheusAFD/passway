@@ -1,7 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace Rumo.Importer;
+namespace Passway.Importer;
 
 internal static class ImporterJson
 {

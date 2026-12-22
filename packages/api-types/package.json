@@ -10,7 +10,7 @@
     }
   },
   "scripts": {
-    "codegen": "openapi-ts -i ../../apps/api/obj/Rumo.Api.json -o src/generated -p @hey-api/typescript",
+    "codegen": "openapi-ts -i ../../apps/api/obj/Passway.Api.json -o src/generated -p @hey-api/typescript",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write ."
@@ -21,14 +21,14 @@
     "typescript": "^5.7.3"
   },
   "nx": {
-    "implicitDependencies": ["Rumo.Api"],
+    "implicitDependencies": ["Passway.Api"],
     "targets": {
       "codegen": {
         "cache": true,
         "dependsOn": ["^build"],
         "inputs": [
           "{projectRoot}/package.json",
-          { "dependentTasksOutputFiles": "**/obj/Rumo.Api.json" }
+          { "dependentTasksOutputFiles": "**/obj/Passway.Api.json" }
         ],
         "outputs": ["{projectRoot}/src/generated"]
       },

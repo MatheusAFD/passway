@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Rumo.Data.Entities;
+using Passway.Data.Entities;
 
-namespace Rumo.Data;
+namespace Passway.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

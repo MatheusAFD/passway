@@ -1,4 +1,4 @@
-namespace Rumo.Domain.Tests;
+namespace Passway.Domain.Tests;
 
 [TestClass]
 public sealed class ExamShareTests

@@ -1,6 +1,6 @@
-using Rumo.Domain.Exams;
+using Passway.Domain.Exams;
 
-namespace Rumo.Data.Entities;
+namespace Passway.Data.Entities;
 
 public sealed class Question
 {

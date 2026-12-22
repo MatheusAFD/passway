@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 [TestClass]
 public sealed class AuthTests(TestContext testContext)
@@ -68,7 +68,7 @@ public sealed class AuthTests(TestContext testContext)
 
         var cookie = Assert.ContainsSingle(response.Headers.GetValues("Set-Cookie"));
         var attributes = cookie.Split("; ").Skip(1).ToArray();
-        Assert.StartsWith("__Host-rumo=", cookie);
+        Assert.StartsWith("__Host-passway=", cookie);
         Assert.Contains("httponly", attributes);
         Assert.Contains("secure", attributes);
         Assert.Contains("samesite=lax", attributes);

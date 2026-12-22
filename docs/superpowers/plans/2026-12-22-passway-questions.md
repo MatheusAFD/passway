@@ -1,4 +1,4 @@
-# Rumo Questions Implementation Plan
+# Passway Questions Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** .NET 10, EF Core 10, PostgreSQL 17, PdfPig 0.1.16, TanStack Start, TanStack Query, MSTest, Vitest, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-rumo-questions-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-22-passway-questions-design.md`
 
 ## Global Constraints
 

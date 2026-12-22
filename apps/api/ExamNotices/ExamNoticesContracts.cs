@@ -1,4 +1,4 @@
-namespace Rumo.Api.ExamNotices;
+namespace Passway.Api.ExamNotices;
 
 internal sealed record ExamNoticeSummaryResponse(
     string Slug,

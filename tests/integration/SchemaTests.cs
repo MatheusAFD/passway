@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Rumo.Data.Entities;
+using Passway.Data.Entities;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 [TestClass]
 public sealed class SchemaTests(TestContext testContext)

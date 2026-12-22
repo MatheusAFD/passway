@@ -1,4 +1,4 @@
-# Rumo - Architecture Documentation
+# Passway - Architecture Documentation
 
 ## Visão geral
 
@@ -19,7 +19,7 @@ apps/web ──HTTP──> apps/api ──┐
 
 ## Tipos da API
 
-O build da API gera `apps/api/obj/Rumo.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em TypeScript, e o Nx roda tudo na ordem certa antes de `dev`, `build` e `typecheck`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
+O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em TypeScript, e o Nx roda tudo na ordem certa antes de `dev`, `build` e `typecheck`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
 
 ## Dados
 
@@ -31,7 +31,7 @@ O build da API gera `apps/api/obj/Rumo.Api.json`. O target `codegen` de `package
 
 1. `POST /api/auth/magic-link` sempre responde 202, exista a conta ou não. O banco guarda só o hash do token.
 2. O link leva o token depois do `#`, que o navegador não manda para servidor nenhum.
-3. `POST /api/auth/magic-link/verify` gasta o token uma vez só, cria a conta se for nova e grava o cookie `__Host-rumo` (`HttpOnly`, `Secure`, `SameSite=Lax`, 14 dias, renovado com o uso).
+3. `POST /api/auth/magic-link/verify` gasta o token uma vez só, cria a conta se for nova e grava o cookie `__Host-passway` (`HttpOnly`, `Secure`, `SameSite=Lax`, 14 dias, renovado com o uso).
 
 O envio de e-mail fica atrás de `IEmailSender`: Resend por padrão, SMTP (Mailpit) em desenvolvimento, escolhido por `Email:Provider`.
 

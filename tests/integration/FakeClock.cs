@@ -1,4 +1,4 @@
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 public sealed class FakeClock : TimeProvider
 {

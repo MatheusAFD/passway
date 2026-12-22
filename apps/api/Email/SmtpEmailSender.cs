@@ -1,7 +1,7 @@
 using System.Net.Mail;
 using Microsoft.Extensions.Options;
 
-namespace Rumo.Api.Email;
+namespace Passway.Api.Email;
 
 internal sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSender
 {

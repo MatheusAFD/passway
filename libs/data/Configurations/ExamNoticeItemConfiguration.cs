@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Rumo.Data.Entities;
+using Passway.Data.Entities;
 
-namespace Rumo.Data.Configurations;
+namespace Passway.Data.Configurations;
 
 internal sealed class ExamNoticeItemConfiguration : IEntityTypeConfiguration<ExamNoticeItem>
 {

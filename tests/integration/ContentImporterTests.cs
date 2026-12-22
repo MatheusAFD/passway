@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Rumo.Data;
-using Rumo.Data.Entities;
-using Rumo.Data.Import;
-using Rumo.Domain.Import;
+using Passway.Data;
+using Passway.Data.Entities;
+using Passway.Data.Import;
+using Passway.Domain.Import;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 [TestClass]
 public sealed class ContentImporterTests(TestContext testContext)

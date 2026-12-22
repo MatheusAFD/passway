@@ -1,4 +1,4 @@
-# Rumo
+# Passway
 
 App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital e vê quanto cada matéria pesa na prova.
 
@@ -23,7 +23,7 @@ Precisa de Node 22.18+, pnpm 10, SDK do .NET 10 e Docker.
 ```bash
 pnpm install
 dotnet tool restore
-dotnet restore Rumo.slnx
+dotnet restore Passway.slnx
 docker compose up -d
 pnpm db:migrate
 pnpm db:seed
@@ -77,6 +77,6 @@ Configuração da API por variáveis de ambiente:
 
 Antes de publicar:
 
-- Web e API precisam responder no mesmo host (por exemplo, `/api` no mesmo domínio). O cookie `__Host-rumo` não vale entre subdomínios.
+- Web e API precisam responder no mesmo host (por exemplo, `/api` no mesmo domínio). O cookie `__Host-passway` não vale entre subdomínios.
 - Atrás de um proxy, a API precisa receber o IP real da pessoa. Sem isso, o limite de pedidos de login vale para todo mundo junto.
 - As chaves do ASP.NET Data Protection precisam ficar guardadas entre publicações. Sem isso, cada publicação desloga todo mundo.

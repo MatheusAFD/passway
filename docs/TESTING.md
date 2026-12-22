@@ -9,7 +9,7 @@
 
 ```bash
 pnpm test                                 # tudo menos navegador
-pnpm nx test Rumo.Integration.Tests       # um projeto
+pnpm nx test Passway.Integration.Tests       # um projeto
 pnpm test:e2e                             # navegador
 pnpm test:e2e:ui                          # modo interativo
 npx playwright test e2e/web/auth.spec.ts  # um arquivo

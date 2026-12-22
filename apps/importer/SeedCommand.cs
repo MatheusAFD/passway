@@ -1,11 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Rumo.Data;
-using Rumo.Data.Import;
-using Rumo.Domain.Exams;
-using Rumo.Domain.Import;
+using Passway.Data;
+using Passway.Data.Import;
+using Passway.Domain.Exams;
+using Passway.Domain.Import;
 
-namespace Rumo.Importer;
+namespace Passway.Importer;
 
 internal static class SeedCommand
 {

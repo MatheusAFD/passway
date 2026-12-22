@@ -1,4 +1,4 @@
-namespace Rumo.Domain.Exams;
+namespace Passway.Domain.Exams;
 
 public static class QuestionChoices
 {

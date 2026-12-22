@@ -1,7 +1,7 @@
-using Rumo.Domain.Exams;
-using Rumo.Domain.Import;
+using Passway.Domain.Exams;
+using Passway.Domain.Import;
 
-namespace Rumo.Domain.Tests;
+namespace Passway.Domain.Tests;
 
 [TestClass]
 public sealed class ExamFileValidatorTests

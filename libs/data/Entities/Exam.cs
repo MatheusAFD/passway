@@ -1,4 +1,4 @@
-namespace Rumo.Data.Entities;
+namespace Passway.Data.Entities;
 
 public sealed class Exam
 {

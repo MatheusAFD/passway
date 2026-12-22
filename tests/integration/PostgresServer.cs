@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Rumo.Data;
+using Passway.Data;
 using Testcontainers.PostgreSql;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 [TestClass]
 public static class PostgresServer
 {
-    private const string TemplateDatabase = "rumo_template";
+    private const string TemplateDatabase = "passway_template";
 
     private static readonly PostgreSqlContainer Container =
         new PostgreSqlBuilder("postgres:17-alpine").Build();

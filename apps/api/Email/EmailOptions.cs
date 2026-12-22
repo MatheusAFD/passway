@@ -1,4 +1,4 @@
-namespace Rumo.Api.Email;
+namespace Passway.Api.Email;
 
 public enum EmailProvider
 {

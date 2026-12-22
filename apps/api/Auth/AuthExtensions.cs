@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Rumo.Data;
+using Passway.Data;
 
-namespace Rumo.Api.Auth;
+namespace Passway.Api.Auth;
 
 internal static class AuthExtensions
 {
@@ -22,7 +22,7 @@ internal static class AuthExtensions
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
-                options.Cookie.Name = "__Host-rumo";
+                options.Cookie.Name = "__Host-passway";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Lax;

@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Rumo.Api.Email;
-using Rumo.Data;
+using Passway.Api.Email;
+using Passway.Data;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 public sealed class ApiFactory(string connectionString, int requestsPerMinute = 1000)
     : WebApplicationFactory<Program>

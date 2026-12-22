@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Mail;
 
-namespace Rumo.Api.Auth;
+namespace Passway.Api.Auth;
 
 internal static class LoginEmail
 {

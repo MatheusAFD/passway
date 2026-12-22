@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using Microsoft.Extensions.Options;
 
-namespace Rumo.Api.Email;
+namespace Passway.Api.Email;
 
 public sealed class ResendEmailSender(HttpClient client, IOptions<EmailOptions> options) : IEmailSender
 {
@@ -16,7 +16,7 @@ public sealed class ResendEmailSender(HttpClient client, IOptions<EmailOptions> 
         using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.Value.ResendApiKey);
         // Resend answers 403 to requests without a User-Agent, and HttpClient sends none by default.
-        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("rumo", "1.0"));
+        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("passway", "1.0"));
         request.Content = JsonContent.Create(new
         {
             from = options.Value.From,

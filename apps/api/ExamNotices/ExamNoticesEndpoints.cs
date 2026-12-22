@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Rumo.Data;
-using Rumo.Domain;
+using Passway.Data;
+using Passway.Domain;
 
-namespace Rumo.Api.ExamNotices;
+namespace Passway.Api.ExamNotices;
 
 internal static class ExamNoticesEndpoints
 {

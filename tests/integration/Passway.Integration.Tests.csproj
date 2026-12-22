@@ -7,7 +7,7 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../apps/api/Rumo.Api.csproj" />
-    <ProjectReference Include="../../libs/data/Rumo.Data.csproj" />
+    <ProjectReference Include="../../apps/api/Passway.Api.csproj" />
+    <ProjectReference Include="../../libs/data/Passway.Data.csproj" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,5 @@
-using Rumo.Data.Import;
-using Rumo.Importer;
+using Passway.Data.Import;
+using Passway.Importer;
 
 try
 {

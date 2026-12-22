@@ -1,5 +1,5 @@
 {
-  "name": "rumo",
+  "name": "passway",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,19 +11,19 @@
   "scripts": {
     "dev": "nx run-many -t dev",
     "build": "nx run-many -t build",
-    "lint": "nx run-many -t lint && dotnet format Rumo.slnx --verify-no-changes",
+    "lint": "nx run-many -t lint && dotnet format Passway.slnx --verify-no-changes",
     "lint:fix": "nx run-many -t lint:fix",
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:all": "pnpm test && pnpm test:e2e",
-    "format": "biome format --write . && dotnet format Rumo.slnx",
-    "format:check": "biome format . && dotnet format Rumo.slnx --verify-no-changes",
+    "format": "biome format --write . && dotnet format Passway.slnx",
+    "format:check": "biome format . && dotnet format Passway.slnx --verify-no-changes",
     "clean": "nx run-many -t clean && rimraf node_modules .nx",
     "prepare": "husky",
-    "db:migrate": "nx db:migrate Rumo.Data",
-    "db:seed": "nx db:seed Rumo.Importer"
+    "db:migrate": "nx db:migrate Passway.Data",
+    "db:seed": "nx db:seed Passway.Importer"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

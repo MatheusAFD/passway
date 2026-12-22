@@ -1,23 +1,23 @@
 <Solution>
   <Folder Name="/apps/" />
   <Folder Name="/apps/api/">
-    <Project Path="apps/api/Rumo.Api.csproj" />
+    <Project Path="apps/api/Passway.Api.csproj" />
   </Folder>
   <Folder Name="/apps/importer/">
-    <Project Path="apps/importer/Rumo.Importer.csproj" />
+    <Project Path="apps/importer/Passway.Importer.csproj" />
   </Folder>
   <Folder Name="/libs/" />
   <Folder Name="/libs/data/">
-    <Project Path="libs/data/Rumo.Data.csproj" />
+    <Project Path="libs/data/Passway.Data.csproj" />
   </Folder>
   <Folder Name="/libs/domain/">
-    <Project Path="libs/domain/Rumo.Domain.csproj" />
+    <Project Path="libs/domain/Passway.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/domain/">
-    <Project Path="tests/domain/Rumo.Domain.Tests.csproj" />
+    <Project Path="tests/domain/Passway.Domain.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/integration/">
-    <Project Path="tests/integration/Rumo.Integration.Tests.csproj" />
+    <Project Path="tests/integration/Passway.Integration.Tests.csproj" />
   </Folder>
 </Solution>

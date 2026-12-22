@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Rumo.Api.Email;
-using Rumo.Data;
-using Rumo.Data.Entities;
+using Passway.Api.Email;
+using Passway.Data;
+using Passway.Data.Entities;
 
-namespace Rumo.Api.Auth;
+namespace Passway.Api.Auth;
 
 internal sealed class MagicLinkService(
     AppDbContext db,
@@ -41,9 +41,9 @@ internal sealed class MagicLinkService(
 
         await emailSender.SendAsync(
             email,
-            "Seu link para entrar no Rumo",
+            "Seu link para entrar no Passway",
             $"""
-            Oi! Para entrar no Rumo, abra este link:
+            Oi! Para entrar no Passway, abra este link:
 
             {options.Value.WebBaseUrl}/auth/verify#token={token}
 

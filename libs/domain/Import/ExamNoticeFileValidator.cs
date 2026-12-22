@@ -1,4 +1,4 @@
-namespace Rumo.Domain.Import;
+namespace Passway.Domain.Import;
 
 public static class ExamNoticeFileValidator
 {

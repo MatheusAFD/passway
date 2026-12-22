@@ -1,4 +1,4 @@
-namespace Rumo.Api.StudyGoals;
+namespace Passway.Api.StudyGoals;
 
 internal sealed record SetStudyGoalRequest(string ExamNoticeSlug, DateOnly? ExamDate = null);
 

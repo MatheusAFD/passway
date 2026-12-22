@@ -58,7 +58,7 @@ export function SignInForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-2xl">Entrar no Rumo</CardTitle>
+        <CardTitle className="text-2xl">Entrar no Passway</CardTitle>
         <CardDescription>Sem senha: mandamos um link para o seu e-mail.</CardDescription>
       </CardHeader>
       <CardContent>

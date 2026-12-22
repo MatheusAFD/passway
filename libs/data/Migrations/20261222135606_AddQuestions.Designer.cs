@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using Rumo.Data;
+using Passway.Data;
 
 #nullable disable
 
-namespace Rumo.Data.Migrations
+namespace Passway.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     [Migration("20261222135606_AddQuestions")]
@@ -40,7 +40,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("ExamNoticeItemTopic");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Answer", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Answer", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -67,7 +67,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("Answers");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Exam", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Exam", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -103,7 +103,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("Exams");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.ExamNotice", b =>
+            modelBuilder.Entity("Passway.Data.Entities.ExamNotice", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -138,7 +138,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("ExamNotices");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeItem", b =>
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -160,7 +160,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("ExamNoticeItem");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeSubject", b =>
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeSubject", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -194,7 +194,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("ExamNoticeSubject");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.LoginLink", b =>
+            modelBuilder.Entity("Passway.Data.Entities.LoginLink", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -227,7 +227,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("LoginLinks");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Passage", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Passage", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -251,7 +251,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("Passage");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Question", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Question", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -300,7 +300,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("Questions");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.QuestionOption", b =>
+            modelBuilder.Entity("Passway.Data.Entities.QuestionOption", b =>
                 {
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uuid");
@@ -317,7 +317,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("QuestionOption");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.StudyGoal", b =>
+            modelBuilder.Entity("Passway.Data.Entities.StudyGoal", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -338,7 +338,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("StudyGoals");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Subject", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Subject", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -359,7 +359,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("Subjects");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Topic", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Topic", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -385,7 +385,7 @@ namespace Rumo.Data.Migrations
                     b.ToTable("Topics");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.User", b =>
+            modelBuilder.Entity("Passway.Data.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -408,52 +408,52 @@ namespace Rumo.Data.Migrations
 
             modelBuilder.Entity("ExamNoticeItemTopic", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.ExamNoticeItem", null)
+                    b.HasOne("Passway.Data.Entities.ExamNoticeItem", null)
                         .WithMany()
                         .HasForeignKey("ExamNoticeItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Rumo.Data.Entities.Topic", null)
+                    b.HasOne("Passway.Data.Entities.Topic", null)
                         .WithMany()
                         .HasForeignKey("TopicsId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Answer", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Answer", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.Question", null)
+                    b.HasOne("Passway.Data.Entities.Question", null)
                         .WithMany("Answers")
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Rumo.Data.Entities.User", null)
+                    b.HasOne("Passway.Data.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeItem", b =>
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeItem", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.ExamNoticeSubject", null)
+                    b.HasOne("Passway.Data.Entities.ExamNoticeSubject", null)
                         .WithMany("Items")
                         .HasForeignKey("ExamNoticeSubjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeSubject", b =>
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeSubject", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.ExamNotice", null)
+                    b.HasOne("Passway.Data.Entities.ExamNotice", null)
                         .WithMany("Subjects")
                         .HasForeignKey("ExamNoticeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Rumo.Data.Entities.Subject", "Subject")
+                    b.HasOne("Passway.Data.Entities.Subject", "Subject")
                         .WithMany()
                         .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -462,29 +462,29 @@ namespace Rumo.Data.Migrations
                     b.Navigation("Subject");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Passage", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Passage", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.Exam", null)
+                    b.HasOne("Passway.Data.Entities.Exam", null)
                         .WithMany("Passages")
                         .HasForeignKey("ExamId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Question", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Question", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.Exam", "Exam")
+                    b.HasOne("Passway.Data.Entities.Exam", "Exam")
                         .WithMany("Questions")
                         .HasForeignKey("ExamId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Rumo.Data.Entities.Passage", "Passage")
+                    b.HasOne("Passway.Data.Entities.Passage", "Passage")
                         .WithMany()
                         .HasForeignKey("PassageId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Rumo.Data.Entities.Topic", "Topic")
+                    b.HasOne("Passway.Data.Entities.Topic", "Topic")
                         .WithMany()
                         .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -497,26 +497,26 @@ namespace Rumo.Data.Migrations
                     b.Navigation("Topic");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.QuestionOption", b =>
+            modelBuilder.Entity("Passway.Data.Entities.QuestionOption", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.Question", null)
+                    b.HasOne("Passway.Data.Entities.Question", null)
                         .WithMany("Options")
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.StudyGoal", b =>
+            modelBuilder.Entity("Passway.Data.Entities.StudyGoal", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.ExamNotice", "ExamNotice")
+                    b.HasOne("Passway.Data.Entities.ExamNotice", "ExamNotice")
                         .WithMany()
                         .HasForeignKey("ExamNoticeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Rumo.Data.Entities.User", "User")
+                    b.HasOne("Passway.Data.Entities.User", "User")
                         .WithOne()
-                        .HasForeignKey("Rumo.Data.Entities.StudyGoal", "UserId")
+                        .HasForeignKey("Passway.Data.Entities.StudyGoal", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -525,9 +525,9 @@ namespace Rumo.Data.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Topic", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Topic", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.Subject", "Subject")
+                    b.HasOne("Passway.Data.Entities.Subject", "Subject")
                         .WithMany()
                         .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -536,24 +536,24 @@ namespace Rumo.Data.Migrations
                     b.Navigation("Subject");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Exam", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Exam", b =>
                 {
                     b.Navigation("Passages");
 
                     b.Navigation("Questions");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.ExamNotice", b =>
+            modelBuilder.Entity("Passway.Data.Entities.ExamNotice", b =>
                 {
                     b.Navigation("Subjects");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeSubject", b =>
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeSubject", b =>
                 {
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Question", b =>
+            modelBuilder.Entity("Passway.Data.Entities.Question", b =>
                 {
                     b.Navigation("Answers");
 

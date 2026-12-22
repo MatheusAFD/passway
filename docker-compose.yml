@@ -1,25 +1,25 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: rumo_postgres
+    container_name: passway_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: rumo
+      POSTGRES_DB: passway
     ports:
       - '127.0.0.1:5433:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d rumo']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d passway']
       interval: 2s
       timeout: 3s
       retries: 15
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: rumo_mailpit
+    container_name: passway_mailpit
     restart: unless-stopped
     ports:
       - '127.0.0.1:1025:1025'

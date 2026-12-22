@@ -1,4 +1,4 @@
-namespace Rumo.Domain;
+namespace Passway.Domain;
 
 public static class ExamShare
 {

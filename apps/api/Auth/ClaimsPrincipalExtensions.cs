@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using Rumo.Data.Entities;
+using Passway.Data.Entities;
 
-namespace Rumo.Api.Auth;
+namespace Passway.Api.Auth;
 
 internal static class ClaimsPrincipalExtensions
 {

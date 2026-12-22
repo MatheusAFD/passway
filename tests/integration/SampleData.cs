@@ -1,7 +1,7 @@
-using Rumo.Data.Import;
-using Rumo.Domain.Import;
+using Passway.Data.Import;
+using Passway.Domain.Import;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 internal static class SampleData
 {

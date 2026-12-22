@@ -1,4 +1,4 @@
-namespace Rumo.Domain.Import;
+namespace Passway.Domain.Import;
 
 public sealed record CatalogTopic(string Slug, string Name);
 

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace Rumo.Api.Auth;
+namespace Passway.Api.Auth;
 
 internal static class AuthEndpoints
 {

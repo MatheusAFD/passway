@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Rumo.Data.Entities;
-using Rumo.Domain.Exams;
+using Passway.Data.Entities;
+using Passway.Domain.Exams;
 
-namespace Rumo.Data.Import;
+namespace Passway.Data.Import;
 
 // Updates questions in place, because answers point to their ids.
 internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topics)

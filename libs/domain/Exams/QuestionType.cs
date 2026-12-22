@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Rumo.Domain.Exams;
+namespace Passway.Domain.Exams;
 
 [JsonConverter(typeof(JsonStringEnumConverter<QuestionType>))]
 public enum QuestionType

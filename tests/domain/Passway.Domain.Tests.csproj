@@ -3,6 +3,6 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../libs/domain/Rumo.Domain.csproj" />
+    <ProjectReference Include="../../libs/domain/Passway.Domain.csproj" />
   </ItemGroup>
 </Project>

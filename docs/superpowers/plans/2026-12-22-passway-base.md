@@ -1,4 +1,4 @@
-# Rumo Base Implementation Plan
+# Passway Base Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,11 +8,11 @@
 
 **Tech Stack:** Nx 24.1.1, .NET 10, EF Core 10 + Npgsql, autenticação por cookie, MSTest 4, Testcontainers, TanStack Start, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-rumo-base-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-22-passway-base-design.md`
 
 ## Global Constraints
 
-- Repo em `~/www/personal/rumo`, copiado de `MatheusAFD/mono-repo-auth`. Sem remote até o usuário pedir.
+- Repo em `~/www/personal/passway`, copiado de `MatheusAFD/mono-repo-auth`. Sem remote até o usuário pedir.
 - Versões: pacotes Microsoft/EF `10.0.16`, `Npgsql.EntityFrameworkCore.PostgreSQL` `10.0.4`, `MSTest.Sdk` `4.5.3`, `Testcontainers.PostgreSql` `4.17.0`, `nx` e `@nx/dotnet` `24.1.1`, `@hey-api/openapi-ts` `0.99.0`. Nenhuma outra dependência nova. SDK pela fórmula `dotnet@10` do Homebrew.
 - Portas locais: web 3000, API 4000, Postgres 5433 (a 5432 é de outro projeto), Mailpit 1025 e 8025.
 - Token de login e e-mail nunca aparecem em log.
@@ -35,7 +35,7 @@
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `nx.json`, `global.json`, `Directory.*.props`, `Rumo.slnx` | configuração das duas stacks |
+| `nx.json`, `global.json`, `Directory.*.props`, `Passway.slnx` | configuração das duas stacks |
 | `libs/domain/ExamShare.cs` | peso de cada matéria na prova |
 | `libs/domain/Import/ExamNoticeFiles.cs`, `ExamNoticeFileValidator.cs` | formato dos JSON e validação |
 | `libs/data/Entities/*.cs`, `AppDbContext.cs`, `Migrations/` | tabelas |
@@ -59,7 +59,7 @@ Exige o ok do usuário: instala software.
 ### Task 1: Monorepo com Nx no lugar do Turborepo
 
 **Files:**
-- Create: `nx.json`, `docker-compose.yml` (movido de `apps/api`, com banco `rumo`, container `rumo_postgres`, porta 5433, mais o serviço `rumo_mailpit`)
+- Create: `nx.json`, `docker-compose.yml` (movido de `apps/api`, com banco `passway`, container `passway_postgres`, porta 5433, mais o serviço `passway_mailpit`)
 - Rename: `apps/portal` para `apps/web` (`@repo/web`), `e2e/portal` para `e2e/web`
 - Delete: `turbo.json`, `apps/api`, `apps/backoffice`, `packages/auth`, `e2e/backoffice`; em `apps/web/src`: `lib/auth-client.ts`, `middleware/auth.ts`, `modules/auth`, `routes/auth`, `routes/_authed*`
 - Modify: `package.json`, `playwright.config.ts`, `CLAUDE.md`, `README.md`, `docs/*.md`
@@ -68,10 +68,10 @@ Exige o ok do usuário: instala software.
 - Produces: targets Nx `dev`, `build`, `test`, `lint`, `lint:fix`, `typecheck`; tag git `starter` com o código original, de onde a Task 7 recupera as telas de login.
 
 - [ ] **Step 1:** Copiar o starter sem histórico, `git init`, commit `chore: import mono-repo-auth starter`, `git tag starter`. Copiar este plano e o design para `docs/superpowers/`.
-- [ ] **Step 2:** Aplicar os deletes e renames. Remover `better-auth` e `@repo/auth` do `apps/web/package.json`. A home fica com o título "Rumo" e sem links de login.
+- [ ] **Step 2:** Aplicar os deletes e renames. Remover `better-auth` e `@repo/auth` do `apps/web/package.json`. A home fica com o título "Passway" e sem links de login.
 - [ ] **Step 3:** Remover `turbo`, instalar `nx@24.1.1`. Trocar `turbo run X` por `nx run-many -t X` nos scripts da raiz. Trocar `.turbo` por `.nx` no `clean` do `packages/ui` e no `.gitignore`.
 - [ ] **Step 4:** Criar `nx.json`: `build`, `lint`, `typecheck` e `test` com cache; `build`, `typecheck` e `test` com `dependsOn: ["^build"]`; `outputs` do `build` em `{projectRoot}/dist` e `{projectRoot}/.output`.
-- [ ] **Step 5:** `playwright.config.ts` só com o projeto `web` e seu servidor. Trocar o teste antigo por um: a home mostra o título "Rumo".
+- [ ] **Step 5:** `playwright.config.ts` só com o projeto `web` e seu servidor. Trocar o teste antigo por um: a home mostra o título "Passway".
 - [ ] **Step 6:** Rodar `pnpm build && pnpm typecheck && pnpm lint && pnpm test:e2e`. Esperado: tudo passa. Rodar `pnpm build` de novo. Esperado: Nx informa que leu do cache.
 - [ ] **Step 7:** Atualizar docs que citam Turbo, Nest, Drizzle ou backoffice. `git grep -niE "turbo|nestjs|drizzle|backoffice|better.auth" -- . ':!docs/superpowers' ':!pnpm-lock.yaml'` não retorna nada.
 - [ ] **Step 8:** Commit `build: replace turborepo with nx`.
@@ -81,15 +81,15 @@ Exige o ok do usuário: instala software.
 ### Task 2: Solução .NET e peso das matérias
 
 **Files:**
-- Create: `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `Rumo.slnx`, `libs/domain/Rumo.Domain.csproj`, `libs/domain/ExamShare.cs`
+- Create: `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `Passway.slnx`, `libs/domain/Passway.Domain.csproj`, `libs/domain/ExamShare.cs`
 - Modify: `nx.json`, `package.json`, `.gitignore` (`bin/`, `obj/`, `TestResults/`)
-- Test: `tests/domain/Rumo.Domain.Tests.csproj`, `tests/domain/ExamShareTests.cs`
+- Test: `tests/domain/Passway.Domain.Tests.csproj`, `tests/domain/ExamShareTests.cs`
 
 **Interfaces:**
-- Produces: `public static IReadOnlyList<decimal> ExamShare.Calculate(IReadOnlyList<SubjectWeight> subjects)` e `public readonly record struct SubjectWeight(decimal Weight, int QuestionCount)`, em `Rumo.Domain`.
+- Produces: `public static IReadOnlyList<decimal> ExamShare.Calculate(IReadOnlyList<SubjectWeight> subjects)` e `public readonly record struct SubjectWeight(decimal Weight, int QuestionCount)`, em `Passway.Domain`.
 
 - [ ] **Step 1:** Criar os arquivos de configuração. `global.json` fixa SDK `10.0.100` com `rollForward: latestFeature`, `msbuild-sdks` com `MSTest.Sdk` `4.5.3` e `test.runner` `Microsoft.Testing.Platform`.
-- [ ] **Step 2:** Criar os dois projetos e a solução; `nx add @nx/dotnet@24.1.1`; `dotnet restore`; `nx reset`. `nx show projects` lista `Rumo.Domain` e `Rumo.Domain.Tests`.
+- [ ] **Step 2:** Criar os dois projetos e a solução; `nx add @nx/dotnet@24.1.1`; `dotnet restore`; `nx reset`. `nx show projects` lista `Passway.Domain` e `Passway.Domain.Tests`.
 - [ ] **Step 3: Teste que falha**
 
 ```csharp
@@ -120,10 +120,10 @@ public void Calculate_InvalidInput_Throws(int weight, int questions) =>
         () => ExamShare.Calculate([new(weight, questions)]));
 ```
 
-- [ ] **Step 4:** `pnpm nx test Rumo.Domain.Tests`. Esperado: falha de compilação, `ExamShare` não existe.
+- [ ] **Step 4:** `pnpm nx test Passway.Domain.Tests`. Esperado: falha de compilação, `ExamShare` não existe.
 - [ ] **Step 5:** Implementar `ExamShare.Calculate`. Peso deve ser maior que zero; número de questões, zero ou mais.
 - [ ] **Step 6:** Rodar de novo. Esperado: 6 testes passam. Se aparecer "0 tests", corrigir o runner antes de seguir.
-- [ ] **Step 7:** Na raiz, `lint` passa a rodar também `dotnet format Rumo.slnx --verify-no-changes`, e `format` roda `dotnet format Rumo.slnx`. `pnpm lint` passa.
+- [ ] **Step 7:** Na raiz, `lint` passa a rodar também `dotnet format Passway.slnx --verify-no-changes`, e `format` roda `dotnet format Passway.slnx`. `pnpm lint` passa.
 - [ ] **Step 8:** Commit `feat(domain): add exam share calculation`.
 
 ---
@@ -131,8 +131,8 @@ public void Calculate_InvalidInput_Throws(int weight, int questions) =>
 ### Task 3: Banco com EF Core
 
 **Files:**
-- Create: `libs/data/Rumo.Data.csproj`, `libs/data/AppDbContext.cs`, `libs/data/Entities/{User,LoginLink,Subject,Topic,Edital,ExamNoticeSubject,ExamNoticeItem,StudyGoal}.cs`, `libs/data/Configurations/*.cs`, `libs/data/DesignTimeDbContextFactory.cs`, `libs/data/project.json`, `.config/dotnet-tools.json`
-- Test: `tests/integration/Rumo.Integration.Tests.csproj`, `tests/integration/PostgresServer.cs`, `tests/integration/SchemaTests.cs`
+- Create: `libs/data/Passway.Data.csproj`, `libs/data/AppDbContext.cs`, `libs/data/Entities/{User,LoginLink,Subject,Topic,Edital,ExamNoticeSubject,ExamNoticeItem,StudyGoal}.cs`, `libs/data/Configurations/*.cs`, `libs/data/DesignTimeDbContextFactory.cs`, `libs/data/project.json`, `.config/dotnet-tools.json`
+- Test: `tests/integration/Passway.Integration.Tests.csproj`, `tests/integration/PostgresServer.cs`, `tests/integration/SchemaTests.cs`
 
 **Interfaces:**
 - Produces: `AppDbContext : DbContext` com `DbSet` `Users`, `LoginLinks`, `Subjects`, `Topics`, `ExamNotices`, `StudyGoals`.
@@ -171,7 +171,7 @@ public async Task ExamNotice_InUseByStudyGoal_CannotBeDeleted()
 
 O segundo cria usuário, edital e `StudyGoal`, chama `db.ExamNotices.Where(...).ExecuteDeleteAsync(ct)` e espera `PostgresException` com `SqlState` `23503`.
 
-- [ ] **Step 2:** `pnpm nx test Rumo.Integration.Tests`. Esperado: falha de compilação.
+- [ ] **Step 2:** `pnpm nx test Passway.Integration.Tests`. Esperado: falha de compilação.
 - [ ] **Step 3:** Implementar entidades, uma `IEntityTypeConfiguration<T>` por entidade e o contexto.
 - [ ] **Step 4:** Instalar `dotnet-ef` `10.0.16` como ferramenta local e gerar a migration `Initial`. Criar o target `db:migrate` em `libs/data/project.json` e o script `pnpm db:migrate`.
 - [ ] **Step 5:** Rodar os testes. Esperado: passam. `docker compose up -d && pnpm db:migrate` aplica `Initial` no banco local.
@@ -182,11 +182,11 @@ O segundo cria usuário, edital e `StudyGoal`, chama `db.ExamNotices.Where(...).
 ### Task 4: Carga de editais
 
 **Files:**
-- Create: `libs/domain/Import/ExamNoticeFiles.cs`, `libs/domain/Import/ExamNoticeFileValidator.cs`, `libs/data/Import/ExamNoticeImporter.cs`, `apps/importer/Rumo.Importer.csproj`, `apps/importer/Program.cs`, `apps/importer/project.json`, `data/catalog.json`, `data/exam-notices/exemplo-tecnico-administrativo.json`, `data/exam-notices/exemplo-analista-judiciario.json`
+- Create: `libs/domain/Import/ExamNoticeFiles.cs`, `libs/domain/Import/ExamNoticeFileValidator.cs`, `libs/data/Import/ExamNoticeImporter.cs`, `apps/importer/Passway.Importer.csproj`, `apps/importer/Program.cs`, `apps/importer/project.json`, `data/catalog.json`, `data/exam-notices/exemplo-tecnico-administrativo.json`, `data/exam-notices/exemplo-analista-judiciario.json`
 - Test: `tests/domain/ExamNoticeFileValidatorTests.cs`, `tests/integration/ExamNoticeImporterTests.cs`
 
 **Interfaces:**
-- Produces (`Rumo.Domain.Import`):
+- Produces (`Passway.Domain.Import`):
 
 ```csharp
 public sealed record CatalogTopic(string Slug, string Name);
@@ -198,7 +198,7 @@ public sealed record ExamNoticeFile(string Slug, string Name, string Organizatio
 public static IReadOnlyList<string> ExamNoticeFileValidator.Validate(ExamNoticeFile file, IReadOnlyList<CatalogSubject> catalog);
 ```
 
-- Produces (`Rumo.Data.Import`): `ExamNoticeImporter(AppDbContext db).ImportAsync(IReadOnlyList<CatalogSubject> catalog, IReadOnlyList<ExamNoticeFile> editais, CancellationToken ct) : Task<ImportSummary>`, com `record ImportSummary(int ExamNotices, int Topics)`; lança `ImportValidationException` com `IReadOnlyList<string> Errors`.
+- Produces (`Passway.Data.Import`): `ExamNoticeImporter(AppDbContext db).ImportAsync(IReadOnlyList<CatalogSubject> catalog, IReadOnlyList<ExamNoticeFile> editais, CancellationToken ct) : Task<ImportSummary>`, com `record ImportSummary(int ExamNotices, int Topics)`; lança `ImportValidationException` com `IReadOnlyList<string> Errors`.
 
 **Mensagens exatas do validador:**
 - `{edital}: assunto "{slug}" não existe no catálogo`
@@ -220,7 +220,7 @@ ImportAsync_SameTopicInTwoExamNotices_SharesTopic       // 1 Topic ligado a iten
 ```
 
 - [ ] **Step 4:** Implementar o importador: validar todos os arquivos, abrir transação, atualizar ou criar por `Slug`, e trocar as matérias e itens do edital mantendo o `Id` dele. Assuntos nunca são apagados.
-- [ ] **Step 5:** Rodar `pnpm nx test Rumo.Integration.Tests`. Esperado: passa.
+- [ ] **Step 5:** Rodar `pnpm nx test Passway.Integration.Tests`. Esperado: passa.
 - [ ] **Step 6:** `Program.cs` recebe a pasta (padrão `data`), lê JSON em camelCase com `System.Text.Json` e imprime `2 editais e N assuntos carregados`. Com erro de validação, imprime um por linha em stderr e sai com código 1. Script `pnpm db:seed`.
 - [ ] **Step 7:** Escrever os dados. Catálogo com 5 matérias: Língua Portuguesa, Direito Constitucional, Direito Administrativo, Informática, Raciocínio Lógico, com 4 a 8 assuntos cada. Os dois editais têm nome começando com "Exemplo:", bancas Cebraspe e FGV, pesos diferentes, ao menos 3 assuntos em comum, `examDate` `2027-06-14` no de técnico e nenhuma no de analista.
 - [ ] **Step 8:** `pnpm db:seed` duas vezes: mesma saída nas duas.
@@ -231,7 +231,7 @@ ImportAsync_SameTopicInTwoExamNotices_SharesTopic       // 1 Topic ligado a iten
 ### Task 5: API com magic link
 
 **Files:**
-- Create: `apps/api/Rumo.Api.csproj`, `apps/api/Program.cs`, `apps/api/Auth/{AuthEndpoints,AuthContracts,MagicLinkService,LoginToken,AuthOptions}.cs`, `apps/api/Email/{IEmailSender,SmtpEmailSender,EmailOptions}.cs`, `apps/api/appsettings.json`, `apps/api/appsettings.Development.json`, `apps/api/Properties/launchSettings.json`, `apps/api/project.json`
+- Create: `apps/api/Passway.Api.csproj`, `apps/api/Program.cs`, `apps/api/Auth/{AuthEndpoints,AuthContracts,MagicLinkService,LoginToken,AuthOptions}.cs`, `apps/api/Email/{IEmailSender,SmtpEmailSender,EmailOptions}.cs`, `apps/api/appsettings.json`, `apps/api/appsettings.Development.json`, `apps/api/Properties/launchSettings.json`, `apps/api/project.json`
 - Test: `tests/integration/{ApiFactory,FakeEmailSender,FakeClock}.cs`, `tests/integration/AuthTests.cs`
 
 **Interfaces:**
@@ -248,7 +248,7 @@ ImportAsync_SameTopicInTwoExamNotices_SharesTopic       // 1 Topic ligado a iten
 - Produces: `LoginToken.Create() : (string Token, byte[] Hash)` e `LoginToken.Hash(string token) : byte[]`; `ClaimsPrincipal.GetUserId() : Guid`.
 - Produces: `IEmailSender.SendAsync(string to, string subject, string body, CancellationToken ct) : Task`.
 - Produces: `ApiFactory : WebApplicationFactory<Program>` com `CreateSignedInClientAsync(string email, CancellationToken) : Task<HttpClient>`, `Emails` e `Clock`. Base `https://localhost`, porque o cookie é `Secure`.
-- Produces: `apps/api/obj/Rumo.Api.json` (OpenAPI) a cada build.
+- Produces: `apps/api/obj/Passway.Api.json` (OpenAPI) a cada build.
 
 - [ ] **Step 1: Testes que falham**
 
@@ -256,7 +256,7 @@ ImportAsync_SameTopicInTwoExamNotices_SharesTopic       // 1 Topic ligado a iten
 Me_WithoutCookie_Returns401                      // 401, sem redirect
 Verify_NewEmail_CreatesAccountAndSignsIn         // 204; GET me devolve o e-mail
 Verify_ExistingEmail_ReusesAccount               // 1 User; "ANA@x.com" e "ana@x.com" são a mesma conta
-Verify_SetsHardenedCookie                        // __Host-rumo; httponly; secure; samesite=lax; path=/
+Verify_SetsHardenedCookie                        // __Host-passway; httponly; secure; samesite=lax; path=/
 Verify_SameTokenTwice_Returns400
 Verify_SameTokenTwiceAtOnce_SignsInOnce          // Task.WhenAll: um 204, um 400
 Verify_After15Minutes_Returns400
@@ -274,7 +274,7 @@ Cors_UnknownOrigin_IsNotAllowed                  // sem Access-Control-Allow-Ori
 - [ ] **Step 3:** Implementar. Link: `{Auth:WebBaseUrl}/auth/verify#token={token}`, token em Base64Url. Gasto do token com `ExecuteUpdateAsync` filtrando `ConsumedAt == null && ExpiresAt > now`: só quem altera 1 linha entra. Entrar também gasta os outros links do mesmo e-mail. `AddProblemDetails`, `TimeProvider.System`, CORS lendo `AllowedOrigins` com credenciais, limite por IP em `Auth:RequestsPerMinute` (10; 100 em desenvolvimento), porta 4000. Connection string `Default` só em `appsettings.Development.json`, sem falhar ao iniciar quando ausente: o build gera o OpenAPI fora do ambiente de desenvolvimento.
 - [ ] **Step 4:** `ConfigureHttpJsonOptions` com `NumberHandling = JsonNumberHandling.Strict`; sem isso, os números podem sair no OpenAPI como "número ou texto".
 - [ ] **Step 5:** Target `dev` com `dotnet watch run`. E-mail por SMTP no Mailpit.
-- [ ] **Step 6:** Rodar os testes: passam. Com o Postgres **desligado**, `pnpm nx build Rumo.Api` passa e cria `apps/api/obj/Rumo.Api.json`.
+- [ ] **Step 6:** Rodar os testes: passam. Com o Postgres **desligado**, `pnpm nx build Passway.Api` passa e cria `apps/api/obj/Passway.Api.json`.
 - [ ] **Step 7:** Commit `feat(api): add magic link authentication`.
 
 ---
@@ -342,12 +342,12 @@ O relógio falso é uma subclasse de `TimeProvider` de poucas linhas no projeto 
 - Test: `apps/web/src/services/adapters/fetch-adapter.spec.ts`, `apps/web/src/middleware/auth.spec.ts`, `apps/web/src/modules/auth/utils/read-login-token.spec.ts`, `e2e/web/auth.spec.ts`
 
 **Interfaces:**
-- Produces: `@repo/api-types` exporta os tipos da Task 6, gerados de `apps/api/obj/Rumo.Api.json` para `src/generated` (no `.gitignore`).
+- Produces: `@repo/api-types` exporta os tipos da Task 6, gerados de `apps/api/obj/Passway.Api.json` para `src/generated` (no `.gitignore`).
 - Produces: `AuthService` com `requestLink(email)`, `verify(token)`, `signOut()`, `getSession(headers?: Record<string, string>)`, em tuplas `[Error | null, Data | null]`.
 - Produces: `resolveSession(result): Session`, em `middleware/auth.ts`: 401 redireciona para `/auth/sign-in`; outro erro é relançado.
 - Produces: `readLoginToken(hash: string): string | null`.
 
-- [ ] **Step 1:** Criar o pacote. No bloco `nx` do `package.json`: `implicitDependencies: ["Rumo.Api"]` e o target `codegen` com `dependsOn: ["^build"]`, `inputs` com `{ "dependentTasksOutputFiles": "**/obj/Rumo.Api.json" }` e o próprio `package.json`, `outputs` em `src/generated`. Em `nx.json`, `build`, `dev` e `typecheck` dependem de `^codegen`, e o `typecheck` inclui os `.ts` gerados nos `inputs`.
+- [ ] **Step 1:** Criar o pacote. No bloco `nx` do `package.json`: `implicitDependencies: ["Passway.Api"]` e o target `codegen` com `dependsOn: ["^build"]`, `inputs` com `{ "dependentTasksOutputFiles": "**/obj/Passway.Api.json" }` e o próprio `package.json`, `outputs` em `src/generated`. Em `nx.json`, `build`, `dev` e `typecheck` dependem de `^codegen`, e o `typecheck` inclui os `.ts` gerados nos `inputs`.
 - [ ] **Step 2:** `pnpm typecheck` passa. Conferir que `weight` foi gerado como `number`. Renomear `Name` em `ExamNoticeSummary` para `Title`, rodar `pnpm nx codegen @repo/api-types` e ver o tipo mudar; desfazer.
 - [ ] **Step 3: Testes que falham do adapter**
 

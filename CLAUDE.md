@@ -1,4 +1,4 @@
-# CLAUDE.md — Rumo
+# CLAUDE.md — Passway
 
 > Full architecture and coding rules are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/CODING-STANDARDS.md`](docs/CODING-STANDARDS.md) and [`docs/TESTING.md`](docs/TESTING.md).
 
@@ -28,12 +28,12 @@ e2e/web/        # Playwright
 pnpm dev | build | typecheck | lint | format
 pnpm test                         # unit + integration, needs Docker
 pnpm test:e2e                     # starts web and API by itself
-pnpm nx test Rumo.Domain.Tests    # one project
+pnpm nx test Passway.Domain.Tests    # one project
 pnpm db:migrate && pnpm db:seed
 cd libs/data && dotnet ef migrations add <Name>
 ```
 
-Run `dotnet restore Rumo.slnx` after changing a `.csproj` or `Directory.Packages.props`: Nx builds with `--no-restore`.
+Run `dotnet restore Passway.slnx` after changing a `.csproj` or `Directory.Packages.props`: Nx builds with `--no-restore`.
 
 ## Language
 

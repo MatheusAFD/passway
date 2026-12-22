@@ -16,7 +16,7 @@ test('chooses an exam notice and changes it later', async ({ page }) => {
   await page.getByRole('button', { name: 'Estudar este edital' }).click()
   await expect(page.getByText('Você está estudando este edital')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Rumo' }).click()
+  await page.getByRole('link', { name: 'Passway' }).click()
   await expect(page.getByRole('heading', { name: 'Exemplo: Técnico Administrativo' })).toBeVisible()
   await expect(page.getByText('Prova: 14/06/2027')).toBeVisible()
 
@@ -24,7 +24,7 @@ test('chooses an exam notice and changes it later', async ({ page }) => {
   await page.getByRole('link', { name: /Exemplo: Analista Judiciário/ }).click()
   await page.getByRole('button', { name: 'Estudar este edital' }).click()
   await expect(page.getByText('Você está estudando este edital')).toBeVisible()
-  await page.getByRole('link', { name: 'Rumo' }).click()
+  await page.getByRole('link', { name: 'Passway' }).click()
 
   await expect(page.getByRole('heading', { name: 'Exemplo: Analista Judiciário' })).toBeVisible()
   await expect(page.getByText('Prova: Data a definir')).toBeVisible()

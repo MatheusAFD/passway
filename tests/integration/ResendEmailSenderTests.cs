@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using Rumo.Api.Email;
+using Passway.Api.Email;
 
-namespace Rumo.Integration.Tests;
+namespace Passway.Integration.Tests;
 
 [TestClass]
 public sealed class ResendEmailSenderTests(TestContext testContext)
@@ -19,7 +19,7 @@ public sealed class ResendEmailSenderTests(TestContext testContext)
         Assert.AreEqual("Bearer test-key", handler.Request.Headers.Authorization!.ToString());
         Assert.IsNotEmpty(handler.Request.Headers.UserAgent);
         var body = JsonDocument.Parse(handler.Body!).RootElement;
-        Assert.AreEqual("Rumo <rumo@example.com>", body.GetProperty("from").GetString());
+        Assert.AreEqual("Passway <passway@example.com>", body.GetProperty("from").GetString());
         Assert.AreEqual("ana@example.com", body.GetProperty("to").GetString());
         Assert.AreEqual("Assunto", body.GetProperty("subject").GetString());
         Assert.AreEqual("Corpo", body.GetProperty("text").GetString());
@@ -40,7 +40,7 @@ public sealed class ResendEmailSenderTests(TestContext testContext)
             Options.Create(new EmailOptions
             {
                 Provider = EmailProvider.Resend,
-                From = "Rumo <rumo@example.com>",
+                From = "Passway <passway@example.com>",
                 ResendApiKey = "test-key",
             }));
 

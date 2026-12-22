@@ -1,4 +1,4 @@
-namespace Rumo.Api.Auth;
+namespace Passway.Api.Auth;
 
 internal sealed record MagicLinkRequest(string Email);
 
