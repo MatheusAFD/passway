@@ -32,7 +32,7 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
         Assert.AreEqual("server-side-fallback-2026-07-01", handler.Request.Headers.GetValues("anthropic-beta").Single());
         using var body = JsonDocument.Parse(handler.Body!);
         var root = body.RootElement;
-        Assert.AreEqual("claude-opus-5-6", root.GetProperty("model").GetString());
+        Assert.AreEqual("claude-sonnet-5-6", root.GetProperty("model").GetString());
         Assert.AreEqual("low", root.GetProperty("output_config").GetProperty("effort").GetString());
         Assert.AreEqual(4096, root.GetProperty("max_tokens").GetInt32());
         Assert.AreEqual("default", root.GetProperty("fallbacks").GetString());
@@ -86,7 +86,7 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
         [
             new TutorModelText("O item "),
             new TutorModelText("troca a regra."),
-            new TutorModelUsage("claude-opus-5-6", InputTokens: 900, OutputTokens: 120),
+            new TutorModelUsage("claude-sonnet-5-6", InputTokens: 900, OutputTokens: 120),
         ];
         CollectionAssert.AreEqual(expected, events);
     }
@@ -160,7 +160,7 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
 
     private static string CreateStream(string stopReason) => """
         event: message_start
-        data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":900,"output_tokens":1}}}
+        data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":900,"output_tokens":1}}}
 
         event: content_block_start
         data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
@@ -195,7 +195,7 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
     private async Task<List<TutorModelEvent>> ReplyAsync(
         RecordingHandler handler,
         TutorPrompt? prompt = null,
-        string model = "claude-opus-5-6",
+        string? model = null,
         List<TutorModelEvent>? events = null,
         CancellationToken? cancellationToken = null)
     {
@@ -209,7 +209,11 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
             builder.UseSetting("Email:From", "Passway <passway@example.com>");
             builder.UseSetting("Email:ResendApiKey", "test-key");
             builder.UseSetting("Tutor:AnthropicApiKey", "test-key");
-            builder.UseSetting("Tutor:Model", model);
+            if (model is not null)
+            {
+                builder.UseSetting("Tutor:Model", model);
+            }
+
             builder.ConfigureTestServices(services => services.ConfigureHttpClientDefaults(
                 client => client.ConfigurePrimaryHttpMessageHandler(() => handler)));
         });

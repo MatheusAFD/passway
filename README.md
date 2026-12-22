@@ -97,11 +97,11 @@ Para voltar ao exemplo:
 dotnet user-secrets remove Tutor:Provider --project apps/api
 ```
 
-Cada pergunta é cobrada na sua conta da Anthropic e envia para ela o texto da questão e a conversa, sem nome nem e-mail. O modelo padrão, `claude-opus-5-6`, exige que a Anthropic guarde esses dados por 30 dias.
+Cada pergunta é cobrada na sua conta da Anthropic e envia para ela o texto da questão e a conversa, sem nome nem e-mail. A Anthropic guarda esses dados pelo prazo da política dela. Se trocar o modelo para `claude-opus-5-6`, ele exige 30 dias de retenção.
 
 | Configuração | Padrão |
 |---|---|
-| `Tutor:Model` | `claude-opus-5-6` |
+| `Tutor:Model` | `claude-sonnet-5-6` |
 | `Tutor:TurnsPerMinute` | 10 por pessoa |
 | `Tutor:TurnsPerDay` | 50 por pessoa |
 

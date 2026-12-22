@@ -122,8 +122,8 @@ O mesmo teste mostrou dois cuidados com o cliente gerado:
 
 ## Custo
 
-- Modelo: Claude Opus 5.6 (US$ 4 por milhão de tokens de entrada, US$ 20 de saída), esforço baixo. Estimativa: US$ 0,02 a 0,05 por dúvida, a conferir com o uso real.
-- O modelo é configuração. O Haiku 5.5 custa 40 vezes menos por token, e a parte 6 mede se a qualidade basta.
+- Modelo: Claude Sonnet 5.6, escolhido por Matheus (US$ 2 por milhão de tokens de entrada, US$ 10 de saída), esforço baixo. Estimativa: US$ 0,01 a 0,03 por dúvida, a conferir com o uso real.
+- O modelo é configuração. O Haiku 5.5 custa 20 vezes menos por token, e a parte 6 mede se a qualidade basta.
 - Limites por pessoa: 10 perguntas por minuto e 50 em 24 horas. Pergunta que falhou depois de chamar a IA também conta, porque pode ter sido cobrada.
 - Resposta com teto de tamanho. Se bater no teto, chega como falha, não como resposta cortada.
 - Cada troca grava modelo e tokens usados.
@@ -131,7 +131,7 @@ O mesmo teste mostrou dois cuidados com o cliente gerado:
 
 ## Privacidade
 
-O texto da questão e a pergunta vão para a Anthropic. O Opus 5.6 exige retenção de 30 dias. A pergunta, a resposta e a chave nunca entram no log.
+O texto da questão e a pergunta vão para a Anthropic. O Sonnet 5.6 não exige retenção de 30 dias, ao contrário do Opus 5.6. A pergunta, a resposta e a chave nunca entram no log.
 
 ## Configuração
 
@@ -139,7 +139,7 @@ O texto da questão e a pergunta vão para a Anthropic. O Opus 5.6 exige retenç
 |---|---|
 | `Tutor:Provider` | `Anthropic` (padrão) ou `Sample` |
 | `Tutor:AnthropicApiKey` | Fora do Git. Obrigatória com `Anthropic` |
-| `Tutor:Model` | `claude-opus-5-6` |
+| `Tutor:Model` | `claude-sonnet-5-6` |
 | `Tutor:TurnsPerMinute`, `Tutor:TurnsPerDay` | 10 e 50 |
 
 `Sample` devolve um texto fixo aos poucos, avisando que é exemplo. É o padrão em desenvolvimento e nos testes de navegador: quem clonar o repositório roda tudo sem conta nem custo. Fora do desenvolvimento, a API não sobe sem a chave, como já faz com o Resend.
@@ -174,7 +174,7 @@ Nenhum teste automático chama a IA de verdade.
 
 - Só depois de responder.
 - Uma conversa por questão, guardada.
-- Opus 5.6 com esforço baixo.
+- Esforço baixo.
 - 50 dúvidas em 24 horas.
 - Texto simples, sem Markdown.
 - Fora do simulado por enquanto.

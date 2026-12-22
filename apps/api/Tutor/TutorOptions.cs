@@ -14,7 +14,7 @@ public sealed class TutorOptions
 
     public string AnthropicApiKey { get; init; } = string.Empty;
 
-    public string Model { get; init; } = "claude-opus-5-6";
+    public string Model { get; init; } = "claude-sonnet-5-6";
 
     public int TurnsPerMinute { get; init; } = 10;
 

@@ -17,7 +17,7 @@
 - Message, reply and key never reach the log. A failure logs only its type.
 - One person's turns are never shown or sent for another.
 - Messages have at most 1,000 characters; 10 per minute and 50 per 24 hours; the last 10 finished turns go to the model.
-- Model `claude-opus-5-6`, low effort, 4,096 output tokens, no SDK retries, fallback on refusal except on Haiku.
+- Model `claude-sonnet-5-6`, low effort, 4,096 output tokens, no SDK retries, fallback on refusal except on Haiku.
 
 ## Review Focus
 
