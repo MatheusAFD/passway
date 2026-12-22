@@ -22,7 +22,7 @@ public sealed class CebraspeAnswerKeyParserTests
 
         CollectionAssert.AreEqual(
             new[] { "51E", "52C", "53X", "54C", "55E" },
-            answers.OrderBy(a => a.Key).Select(a => $"{a.Key}{a.Value}").ToArray());
+            answers.OrderBy(answer => answer.Key).Select(answer => $"{answer.Key}{answer.Value}").ToArray());
     }
 
     [TestMethod]
@@ -34,5 +34,5 @@ public sealed class CebraspeAnswerKeyParserTests
         Assert.ThrowsExactly<InvalidDataException>(() => Parse("CARGO 9: TÉCNICO"));
 
     private static IReadOnlyDictionary<int, string> Parse(params string[] lines) =>
-        CebraspeAnswerKeyParser.Parse([.. lines.Select(line => new TextLine(0, line))]);
+        CebraspeAnswerKeyParser.Parse([.. lines.Select(line => new TextLine(Indent: 0, line))]);
 }

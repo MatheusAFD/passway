@@ -5,16 +5,16 @@ namespace Passway.Domain.Tests;
 [TestClass]
 public sealed class MockExamScoreTests
 {
-    private static readonly ScoredQuestion Correct = new(1m, "C", "C", false);
-    private static readonly ScoredQuestion Wrong = new(1m, "E", "C", false);
-    private static readonly ScoredQuestion Blank = new(1m, null, "C", false);
+    private static readonly ScoredQuestion Correct = new(1m, Choice: "C", CorrectChoice: "C", IsVoided: false);
+    private static readonly ScoredQuestion Wrong = new(1m, Choice: "E", CorrectChoice: "C", IsVoided: false);
+    private static readonly ScoredQuestion Blank = new(1m, Choice: null, CorrectChoice: "C", IsVoided: false);
 
     [TestMethod]
     public void Calculate_WithPenalty_DiscountsOnlyWrongOnes()
     {
         var score = MockExamScore.Calculate([Correct, Correct, Correct, Wrong, Blank], penalty: 1m);
 
-        Assert.AreEqual(new MockExamScore(2m, 5m, 3, 1, 1, 0), score);
+        Assert.AreEqual(new MockExamScore(2m, 5m, Correct: 3, Wrong: 1, Blank: 1, Voided: 0), score);
     }
 
     [TestMethod]
@@ -23,9 +23,9 @@ public sealed class MockExamScoreTests
     [DataRow("E")]
     public void Calculate_VoidedQuestion_PaysWhateverTheChoice(string? choice)
     {
-        var score = MockExamScore.Calculate([new(1m, choice, "C", true)], penalty: 1m);
+        var score = MockExamScore.Calculate([new(1m, choice, CorrectChoice: "C", IsVoided: true)], penalty: 1m);
 
-        Assert.AreEqual(new MockExamScore(1m, 1m, 0, 0, 0, 1), score);
+        Assert.AreEqual(new MockExamScore(1m, 1m, Correct: 0, Wrong: 0, Blank: 0, Voided: 1), score);
     }
 
     [TestMethod]
@@ -53,6 +53,8 @@ public sealed class MockExamScoreTests
     [TestMethod]
     public void Calculate_NoQuestions_IsZero()
     {
-        Assert.AreEqual(new MockExamScore(0m, 0m, 0, 0, 0, 0), MockExamScore.Calculate([], penalty: 1m));
+        Assert.AreEqual(
+            new MockExamScore(0m, 0m, Correct: 0, Wrong: 0, Blank: 0, Voided: 0),
+            MockExamScore.Calculate([], penalty: 1m));
     }
 }

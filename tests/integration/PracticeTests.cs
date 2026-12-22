@@ -210,10 +210,14 @@ public sealed class PracticeTests(TestContext testContext)
         Assert.AreEqual("4 2 1", $"{progress.Available} {progress.Answered} {progress.Correct}");
         CollectionAssert.AreEqual(
             new[] { "portugues 3 2 1", "direito 1 0 0" },
-            progress.Subjects.Select(s => $"{s.Slug} {s.Available} {s.Answered} {s.Correct}").ToArray());
+            progress.Subjects
+                .Select(subject => $"{subject.Slug} {subject.Available} {subject.Answered} {subject.Correct}")
+                .ToArray());
         CollectionAssert.AreEqual(
             new[] { "crase 2 1 1", "sintaxe 1 1 0" },
-            progress.Subjects[0].Topics.Select(t => $"{t.Slug} {t.Available} {t.Answered} {t.Correct}").ToArray());
+            progress.Subjects[0].Topics
+                .Select(topic => $"{topic.Slug} {topic.Available} {topic.Answered} {topic.Correct}")
+                .ToArray());
     }
 
     [TestMethod]
@@ -240,7 +244,17 @@ public sealed class PracticeTests(TestContext testContext)
     }
 
     private static QuestionFile TrueFalse(int number, string topic, string statement, string? answer) =>
-        new(number, QuestionType.TrueFalse, "Julgue.", statement, [], answer, false, null, topic, null);
+        new(
+            number,
+            QuestionType.TrueFalse,
+            Command: "Julgue.",
+            statement,
+            Options: [],
+            answer,
+            IsVoided: false,
+            Passage: null,
+            topic,
+            UnusableReason: null);
 
     private async Task<HttpClient> SignInAsync(string email, string examNotice)
     {
@@ -275,7 +289,10 @@ public sealed class PracticeTests(TestContext testContext)
     private async Task<HttpResponseMessage> AnswerAsync(string statement, string choice, HttpClient? client = null)
     {
         await using var db = _api.CreateContext();
-        var questionId = await db.Questions.Where(q => q.Statement == statement).Select(q => q.Id).SingleAsync(Token);
+        var questionId = await db.Questions
+            .Where(question => question.Statement == statement)
+            .Select(question => question.Id)
+            .SingleAsync(Token);
         _api.Clock.Now += TimeSpan.FromSeconds(1);
         return await (client ?? _client).PostAsJsonAsync("/api/practice/answers", new { questionId, choice }, Token);
     }

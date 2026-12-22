@@ -13,10 +13,20 @@ internal static class SampleData
         "FGV",
         2027,
         new DateOnly(2027, 6, 14),
-        new(100, null, 0m, null, []),
+        new(
+            DurationMinutes: 100,
+            OfficialDurationMinutes: null,
+            WrongAnswerPenalty: 0m,
+            MinimumScore: null,
+            Parts: []),
         [
-            new("portugues", "Português", 1m, 20, [new("Crase e sintaxe", ["crase", "sintaxe"]), new("Crase", ["crase"])]),
-            new("direito", "Direito", 2m, 30, [new("Atos", ["atos"])]),
+            new(
+                "portugues",
+                "Português",
+                Weight: 1m,
+                QuestionCount: 20,
+                [new("Crase e sintaxe", ["crase", "sintaxe"]), new("Crase", ["crase"])]),
+            new("direito", "Direito", Weight: 2m, QuestionCount: 30, [new("Atos", ["atos"])]),
         ]);
 
     public static readonly ExamNoticeFile Agency = new(
@@ -25,9 +35,14 @@ internal static class SampleData
         "AG",
         "Cebraspe",
         2027,
-        null,
-        new(20, null, 1m, null, []),
-        [new("portugues", "Português", 1m, 10, [new("Crase", ["crase"])])]);
+        ExamDate: null,
+        new(
+            DurationMinutes: 20,
+            OfficialDurationMinutes: null,
+            WrongAnswerPenalty: 1m,
+            MinimumScore: null,
+            Parts: []),
+        [new("portugues", "Português", Weight: 1m, QuestionCount: 10, [new("Crase", ["crase"])])]);
 
     private static readonly IReadOnlyList<CatalogSubject> Catalog =
     [

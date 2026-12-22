@@ -27,13 +27,16 @@ public sealed class ContentImporterTests(TestContext testContext)
 
         await using var db = CreateContext();
         var examNotice = await db.ExamNotices
-            .Include(e => e.Subjects).ThenInclude(s => s.Items).ThenInclude(i => i.Topics)
+            .Include(notice => notice.Subjects).ThenInclude(subject => subject.Items).ThenInclude(item => item.Topics)
             .SingleAsync(Token);
         var subject = Assert.ContainsSingle(examNotice.Subjects);
-        Assert.AreEqual(new ImportSummary(1, 2, 0), summary);
+        Assert.AreEqual(new ImportSummary(ExamNotices: 1, Topics: 2, Questions: 0), summary);
         CollectionAssert.AreEqual(
             new[] { "1:crase", "2:sintaxe" },
-            subject.Items.OrderBy(i => i.Position).Select(i => $"{i.Position}:{i.Topics.Single().Slug}").ToArray());
+            subject.Items
+                .OrderBy(item => item.Position)
+                .Select(item => $"{item.Position}:{item.Topics.Single().Slug}")
+                .ToArray());
     }
 
     [TestMethod]
@@ -63,7 +66,7 @@ public sealed class ContentImporterTests(TestContext testContext)
         var examNotice = await check.ExamNotices.SingleAsync(Token);
         Assert.AreEqual("TJ retificado", examNotice.Name);
         Assert.AreEqual(new DateOnly(2027, 6, 14), examNotice.ExamDate);
-        Assert.AreEqual("Uso da crase", (await check.Topics.SingleAsync(t => t.Slug == "crase", Token)).Name);
+        Assert.AreEqual("Uso da crase", (await check.Topics.SingleAsync(topic => topic.Slug == "crase", Token)).Name);
     }
 
     [TestMethod]
@@ -84,7 +87,7 @@ public sealed class ContentImporterTests(TestContext testContext)
         await ImportAsync(ExamNotice("tj", "sintaxe"));
 
         await using var check = CreateContext();
-        var goal = await check.StudyGoals.Include(g => g.ExamNotice).SingleAsync(Token);
+        var goal = await check.StudyGoals.Include(goal => goal.ExamNotice).SingleAsync(Token);
         Assert.AreEqual("tj", goal.ExamNotice.Slug);
     }
 
@@ -120,16 +123,36 @@ public sealed class ContentImporterTests(TestContext testContext)
         await ImportAsync(ExamNotice("tj", "crase"), ExamNotice("trf", "crase"));
 
         await using var db = CreateContext();
-        var topicIds = await db.Set<ExamNoticeItem>().SelectMany(i => i.Topics).Select(t => t.Id).ToListAsync(Token);
+        var topicIds = await db.Set<ExamNoticeItem>()
+            .SelectMany(item => item.Topics)
+            .Select(topic => topic.Id)
+            .ToListAsync(Token);
         Assert.HasCount(2, topicIds);
         Assert.HasCount(1, topicIds.Distinct());
     }
 
     private static ExamNoticeFile ExamNotice(string slug, params string[] topics) =>
-        new(slug, slug.ToUpperInvariant(), "Tribunal", "FGV", 2027, null, new(210, null, 1m, null, []),
-        [
-            new("portugues", "Português", 1m, 10, [.. topics.Select(t => new ExamNoticeItemFile($"Item {t}", [t]))]),
-        ]);
+        new(
+            slug,
+            slug.ToUpperInvariant(),
+            "Tribunal",
+            "FGV",
+            2027,
+            ExamDate: null,
+            new(
+                DurationMinutes: 210,
+                OfficialDurationMinutes: null,
+                WrongAnswerPenalty: 1m,
+                MinimumScore: null,
+                Parts: []),
+            [
+                new(
+                    "portugues",
+                    "Português",
+                    Weight: 1m,
+                    QuestionCount: 10,
+                    [.. topics.Select(topic => new ExamNoticeItemFile($"Item {topic}", [topic]))]),
+            ]);
 
     private AppDbContext CreateContext() => PostgresServer.CreateContext(_connectionString);
 
@@ -139,7 +162,7 @@ public sealed class ContentImporterTests(TestContext testContext)
         return await new ContentImporter(db).ImportAsync(Catalog, examNotices, [], Token);
     }
 
-    private async Task<(int, int, int, int, int)> CountRowsAsync()
+    private async Task<(int Subjects, int Topics, int ExamNotices, int NoticeSubjects, int Items)> CountRowsAsync()
     {
         await using var db = CreateContext();
         return (

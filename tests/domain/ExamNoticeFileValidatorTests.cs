@@ -11,11 +11,16 @@ public sealed class ExamNoticeFileValidatorTests
     private static readonly ExamNoticeItemFile ValidItem = new("Emprego da crase", ["crase"]);
 
     private static readonly ExamNoticeSubjectFile ValidSubject =
-        new("portugues", "Português", 1m, 10, [ValidItem]);
+        new("portugues", "Português", Weight: 1m, QuestionCount: 10, [ValidItem]);
 
-    private static readonly ExamPartFile ValidPart = new("Básicos", "prova", 1m, 10m);
+    private static readonly ExamPartFile ValidPart = new("Básicos", "prova", PointsPerQuestion: 1m, MinimumScore: 10m);
 
-    private static readonly ExamRulesFile ValidRules = new(210, 270, 1m, 40m, [ValidPart]);
+    private static readonly ExamRulesFile ValidRules = new(
+        DurationMinutes: 210,
+        OfficialDurationMinutes: 270,
+        WrongAnswerPenalty: 1m,
+        MinimumScore: 40m,
+        [ValidPart]);
 
     [TestMethod]
     public void Validate_ValidFile_ReturnsNoErrors()
@@ -139,7 +144,7 @@ public sealed class ExamNoticeFileValidatorTests
 
     private static IReadOnlyList<string> Validate(ExamNoticeSubjectFile subject, ExamRulesFile? rules = null) =>
         ExamNoticeFileValidator.Validate(
-            new ExamNoticeFile("tj-2027", "TJ 2027", "TJ", "FGV", 2027, null, rules ?? ValidRules, [subject]),
+            new ExamNoticeFile("tj-2027", "TJ 2027", "TJ", "FGV", 2027, ExamDate: null, rules ?? ValidRules, [subject]),
             Catalog,
             new HashSet<string> { "prova" });
 }

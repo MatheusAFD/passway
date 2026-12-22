@@ -12,7 +12,7 @@ public sealed class MockExamDrawTests
     {
         var recent = new QuestionCandidate(Guid.NewGuid(), Now);
         var old = new QuestionCandidate(Guid.NewGuid(), Now.AddDays(-30));
-        var neverAnswered = new QuestionCandidate(Guid.NewGuid(), null);
+        var neverAnswered = new QuestionCandidate(Guid.NewGuid(), LastAnsweredAt: null);
 
         var drawn = MockExamDraw.Draw(2, [new(10, [recent, old, neverAnswered])], new Random(1));
 
@@ -22,8 +22,8 @@ public sealed class MockExamDrawTests
     [TestMethod]
     public void Draw_QuestionInTwoSubjects_AppearsOnlyInTheFirst()
     {
-        var shared = new QuestionCandidate(Guid.NewGuid(), null);
-        var other = new QuestionCandidate(Guid.NewGuid(), null);
+        var shared = new QuestionCandidate(Guid.NewGuid(), LastAnsweredAt: null);
+        var other = new QuestionCandidate(Guid.NewGuid(), LastAnsweredAt: null);
 
         var drawn = MockExamDraw.Draw(4, [new(10, [shared]), new(10, [shared, other])], new Random(1));
 
@@ -34,8 +34,9 @@ public sealed class MockExamDrawTests
     [TestMethod]
     public void Draw_SeveralNewQuestions_DependsOnlyOnTheRandomSource()
     {
-        SubjectCandidates[] subjects =
-            [new(10, [.. Enumerable.Range(0, 50).Select(_ => new QuestionCandidate(Guid.NewGuid(), null))])];
+        List<QuestionCandidate> newQuestions =
+            [.. Enumerable.Range(0, 50).Select(_ => new QuestionCandidate(Guid.NewGuid(), LastAnsweredAt: null))];
+        SubjectCandidates[] subjects = [new(10, newQuestions)];
 
         var first = MockExamDraw.Draw(5, subjects, new Random(1))[0].ToHashSet();
 

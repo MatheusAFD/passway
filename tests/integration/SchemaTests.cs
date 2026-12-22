@@ -10,31 +10,31 @@ public sealed class SchemaTests(TestContext testContext)
     [TestMethod]
     public async Task Topic_DuplicateSlug_IsRejectedByDatabase()
     {
-        var ct = testContext.CancellationToken;
-        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(ct));
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
         var subject = new Subject { Slug = "portugues", Name = "Português" };
         db.Topics.AddRange(
             new Topic { Subject = subject, Slug = "crase", Name = "Crase" },
             new Topic { Subject = subject, Slug = "crase", Name = "Crase 2" });
 
-        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => db.SaveChangesAsync(ct));
+        await Assert.ThrowsExactlyAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken));
     }
 
     [TestMethod]
     public async Task ExamNotice_InUseByStudyGoal_CannotBeDeleted()
     {
-        var ct = testContext.CancellationToken;
-        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(ct));
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
         db.StudyGoals.Add(new StudyGoal
         {
             User = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow },
             ExamNotice = CreateExamNotice(),
             UpdatedAt = DateTimeOffset.UtcNow,
         });
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(cancellationToken);
 
         var exception = await Assert.ThrowsExactlyAsync<PostgresException>(
-            () => db.ExamNotices.ExecuteDeleteAsync(ct));
+            () => db.ExamNotices.ExecuteDeleteAsync(cancellationToken));
 
         Assert.AreEqual(PostgresErrorCodes.ForeignKeyViolation, exception.SqlState);
     }
@@ -42,16 +42,16 @@ public sealed class SchemaTests(TestContext testContext)
     [TestMethod]
     public async Task MockExam_SecondOneOpenForTheSamePerson_IsRejectedByDatabase()
     {
-        var ct = testContext.CancellationToken;
-        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(ct));
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
         var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
         var examNotice = CreateExamNotice();
-        db.AddRange(user, examNotice, CreateMockExam(DateTimeOffset.UtcNow), CreateMockExam(null));
-        await db.SaveChangesAsync(ct);
+        db.AddRange(user, examNotice, CreateMockExam(DateTimeOffset.UtcNow), CreateMockExam(submittedAt: null));
+        await db.SaveChangesAsync(cancellationToken);
 
-        db.Add(CreateMockExam(null));
+        db.Add(CreateMockExam(submittedAt: null));
 
-        var exception = await Assert.ThrowsExactlyAsync<DbUpdateException>(() => db.SaveChangesAsync(ct));
+        var exception = await Assert.ThrowsExactlyAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellationToken));
         Assert.AreEqual(
             PostgresErrorCodes.UniqueViolation,
             Assert.IsInstanceOfType<PostgresException>(exception.InnerException).SqlState);

@@ -17,7 +17,15 @@ public sealed class MockExamTests(TestContext testContext)
     // "agency" has 10 questions in 20 minutes: 2 minutes each, and wrong answers cost one point.
     private static readonly ExamNoticeFile Agency = SampleData.Agency with
     {
-        Exam = new(20, 40, 1m, 4m, [new("Básicos", "basics", 1m, 1m), new("Específicos", "specifics", 2m, null)]),
+        Exam = new(
+            DurationMinutes: 20,
+            OfficialDurationMinutes: 40,
+            WrongAnswerPenalty: 1m,
+            MinimumScore: 4m,
+            [
+                new("Básicos", "basics", PointsPerQuestion: 1m, MinimumScore: 1m),
+                new("Específicos", "specifics", PointsPerQuestion: 2m, MinimumScore: null),
+            ]),
     };
 
     private static readonly ExamFile Basics = Exam(
@@ -95,7 +103,16 @@ public sealed class MockExamTests(TestContext testContext)
         var options = await GetOptionsAsync();
 
         Assert.AreEqual(
-            new FullExam("agency", "Agência", true, 5, 0, 20, 40, 1m, 1),
+            new FullExam(
+                "agency",
+                "Agência",
+                IsChosen: true,
+                QuestionCount: 5,
+                UnusableCount: 0,
+                DurationMinutes: 20,
+                OfficialDurationMinutes: 40,
+                WrongAnswerPenalty: 1m,
+                AnsweredCount: 1),
             Assert.ContainsSingle(options.FullExams));
         Assert.IsNull(options.Open);
         Assert.IsEmpty(options.Past);
@@ -287,10 +304,18 @@ public sealed class MockExamTests(TestContext testContext)
         Assert.AreEqual((2, 1, 1, 1), (result.Correct, result.Wrong, result.Blank, result.Voided));
         Assert.AreEqual(12, result.MinutesSpent);
         CollectionAssert.AreEqual(
-            new Part[] { new("Básicos", 1m, 3m, 1m), new("Específicos", 2m, 4m, null) },
+            new Part[]
+            {
+                new("Básicos", Points: 1m, MaxPoints: 3m, MinimumPoints: 1m),
+                new("Específicos", Points: 2m, MaxPoints: 4m, MinimumPoints: null),
+            },
             result.Parts);
         CollectionAssert.AreEqual(
-            new SubjectResult[] { new("Língua Portuguesa", 1, 1, 0, 1), new("Direito Administrativo", 1, 0, 1, 0) },
+            new SubjectResult[]
+            {
+                new("Língua Portuguesa", Correct: 1, Wrong: 1, Blank: 0, Voided: 1),
+                new("Direito Administrativo", Correct: 1, Wrong: 0, Blank: 1, Voided: 0),
+            },
             result.Subjects);
         CollectionAssert.AreEqual(
             new[] { "Correct", "Wrong", "Voided", "Correct", "Blank" },
@@ -424,7 +449,17 @@ public sealed class MockExamTests(TestContext testContext)
     }
 
     private static QuestionFile Question(int number, string topic) =>
-        new(number, QuestionType.TrueFalse, null, $"Item {number}", [], "C", false, null, topic, null);
+        new(
+            number,
+            QuestionType.TrueFalse,
+            Command: null,
+            Statement: $"Item {number}",
+            Options: [],
+            Answer: "C",
+            IsVoided: false,
+            Passage: null,
+            topic,
+            UnusableReason: null);
 
     private static ExamFile Exam(string slug, string board, params QuestionFile[] questions) =>
         new(slug, board, "STM", "Técnico", 2026, "https://example.com/p.pdf", [new("1", "Texto.")], questions);

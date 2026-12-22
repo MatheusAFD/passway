@@ -13,9 +13,9 @@ public sealed class StudyRoutineValidatorTests
         var routine = new StudyRoutine(
             [Evening, new(DayOfWeek.Monday, new(20, 0), new(20, 25)), new(DayOfWeek.Tuesday, new(19, 0), new(20, 0))],
             [
-                new(DayOfWeek.Monday, null, new(19, 0), new(19, 30)),
-                new(DayOfWeek.Monday, null, new(19, 10), new(19, 40)),
-                new(null, new DateOnly(2027, 3, 4), null, null),
+                new(DayOfWeek.Monday, Date: null, new(19, 0), new(19, 30)),
+                new(DayOfWeek.Monday, Date: null, new(19, 10), new(19, 40)),
+                new(DayOfWeek: null, new DateOnly(2027, 3, 4), Start: null, End: null),
             ]);
 
         Assert.IsEmpty(StudyRoutineValidator.Validate(routine));
@@ -69,17 +69,25 @@ public sealed class StudyRoutineValidatorTests
 
     public static IEnumerable<(TimeRestriction Restriction, string Expected)> InvalidRestrictions =>
     [
-        (new(null, null, null, null), "Cada restrição precisa de um dia da semana ou de uma data."),
-        (new(DayOfWeek.Monday, new(2027, 3, 1), null, null), "Cada restrição precisa de um dia da semana ou de uma data."),
-        (new(DayOfWeek.Monday, null, new(8, 0), null), "Informe o início e o fim da restrição, ou deixe o dia todo."),
-        (new(DayOfWeek.Monday, null, null, new(8, 0)), "Informe o início e o fim da restrição, ou deixe o dia todo."),
-        (new(DayOfWeek.Monday, null, new(9, 0), new(8, 0)), "O fim precisa ser depois do início."),
+        (
+            new(DayOfWeek: null, Date: null, Start: null, End: null),
+            "Cada restrição precisa de um dia da semana ou de uma data."),
+        (
+            new(DayOfWeek.Monday, new(2027, 3, 1), Start: null, End: null),
+            "Cada restrição precisa de um dia da semana ou de uma data."),
+        (
+            new(DayOfWeek.Monday, Date: null, new(8, 0), End: null),
+            "Informe o início e o fim da restrição, ou deixe o dia todo."),
+        (
+            new(DayOfWeek.Monday, Date: null, Start: null, new(8, 0)),
+            "Informe o início e o fim da restrição, ou deixe o dia todo."),
+        (new(DayOfWeek.Monday, Date: null, new(9, 0), new(8, 0)), "O fim precisa ser depois do início."),
     ];
 
     [TestMethod]
     public void Validate_TooManyEntries_ReturnsError()
     {
-        var restriction = new TimeRestriction(DayOfWeek.Monday, null, null, null);
+        var restriction = new TimeRestriction(DayOfWeek.Monday, Date: null, Start: null, End: null);
         var routine = new StudyRoutine([Evening], [.. Enumerable.Repeat(restriction, 51)]);
 
         Assert.AreEqual(

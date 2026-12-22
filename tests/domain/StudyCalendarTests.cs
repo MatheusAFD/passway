@@ -58,7 +58,7 @@ public sealed class StudyCalendarTests
     {
         var routine = Routine(
             [On(DayOfWeek.Thursday, "13:00-18:00")],
-            [new TimeRestriction(null, new DateOnly(2027, 3, 4), null, null)]);
+            [new TimeRestriction(DayOfWeek: null, new DateOnly(2027, 3, 4), Start: null, End: null)]);
 
         var free = StudyCalendar.GetFreeTime(routine, StartOfWeek, Monday.AddDays(14));
 
@@ -121,7 +121,8 @@ public sealed class StudyCalendarTests
 
     private static AvailableTime On(DayOfWeek day, string range) => new(day, Start(range), End(range));
 
-    private static TimeRestriction Weekly(DayOfWeek day, string range) => new(day, null, Start(range), End(range));
+    private static TimeRestriction Weekly(DayOfWeek day, string range) =>
+        new(day, Date: null, Start(range), End(range));
 
     private static TimeOnly Start(string range) => TimeOnly.Parse(range.Split('-')[0], CultureInfo.InvariantCulture);
 

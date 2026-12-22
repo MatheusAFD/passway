@@ -35,8 +35,10 @@ public sealed class ExtractCommandTests
                 "2 Segunda. E",
                 "3 Terceira na outra coluna. C",
             },
-            exam.Questions.Select(q => $"{q.Number} {q.Statement} {q.Answer}").ToArray());
-        Assert.IsTrue(exam.Questions.All(q => q.Command == "Julgue os itens."));
+            exam.Questions
+                .Select(question => $"{question.Number} {question.Statement} {question.Answer}")
+                .ToArray());
+        Assert.IsTrue(exam.Questions.All(question => question.Command == "Julgue os itens."));
     }
 
     [TestMethod]
@@ -60,7 +62,7 @@ public sealed class ExtractCommandTests
 
     private string Extract(string header = "CEBRASPE - EDITAL 2027")
     {
-        var exam = WritePdf(
+        var examPdf = WritePdf(
             "001_ORGAO_CB1.PDF",
             (405, 803, header),
             (RightColumn, 700, "3 Terceira na outra"),
@@ -69,9 +71,9 @@ public sealed class ExtractCommandTests
             (LeftColumn, 680, "1 Primeira linha"),
             (LeftColumn + 18, 669, "e continua aqui."),
             (LeftColumn, 650, "2 Segunda."));
-        var key = WritePdf("GAB.PDF", (45, 565, "Item 1 2 3"), (33, 558, "Gabarito C E C"));
+        var answerKeyPdf = WritePdf("GAB.PDF", (45, 565, "Item 1 2 3"), (33, 558, "Gabarito C E C"));
 
-        return ExtractCommand.Run(exam, key, Path.Combine(_directory, "exams"));
+        return ExtractCommand.Run(examPdf, answerKeyPdf, Path.Combine(_directory, "exams"));
     }
 
     private string WritePdf(string name, params (double X, double Y, string Text)[] lines)
@@ -81,7 +83,7 @@ public sealed class ExtractCommandTests
         var page = builder.AddPage(PageSize.A4);
         foreach (var (x, y, text) in lines)
         {
-            page.AddText(text, 10, new PdfPoint(x, y), font);
+            page.AddText(text, fontSize: 10, new PdfPoint(x, y), font);
         }
 
         var path = Path.Combine(_directory, name);

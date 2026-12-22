@@ -55,5 +55,5 @@ public sealed class ExamForecastTests
     }
 
     private static PlanTopic Topic(decimal share) =>
-        new(Guid.CreateVersion7(), Guid.CreateVersion7(), share, 0, 0, 0);
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), share, Answered: 0, Correct: 0, SessionCount: 0);
 }

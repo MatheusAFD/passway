@@ -81,9 +81,9 @@ public sealed class StudyPlanTests(TestContext testContext)
         await SetRoutineAsync(
             [new("Sunday", "09:00:00", "10:00:00"), new("Monday", "20:00:00", "21:00:00"), new("Monday", "08:00:00", "09:00:00")],
             [
-                new("Thursday", null, "14:00:00", "16:00:00"),
-                new(null, Monday.AddDays(-1), null, null),
-                new(null, Monday, null, null),
+                new("Thursday", Date: null, "14:00:00", "16:00:00"),
+                new(DayOfWeek: null, Monday.AddDays(-1), StartsAt: null, EndsAt: null),
+                new(DayOfWeek: null, Monday, StartsAt: null, EndsAt: null),
             ]);
 
         var routine = await _client.GetFromJsonAsync<Routine>(RoutineUrl, Token);
@@ -97,7 +97,11 @@ public sealed class StudyPlanTests(TestContext testContext)
             },
             routine!.Availability);
         CollectionAssert.AreEquivalent(
-            new Restriction[] { new("Thursday", null, "14:00:00", "16:00:00"), new(null, Monday, null, null) },
+            new Restriction[]
+            {
+                new("Thursday", Date: null, "14:00:00", "16:00:00"),
+                new(DayOfWeek: null, Monday, StartsAt: null, EndsAt: null),
+            },
             routine.Restrictions);
     }
 
@@ -207,7 +211,7 @@ public sealed class StudyPlanTests(TestContext testContext)
 
         var forecast = (await GetWeekAsync()).Forecast;
 
-        Assert.AreEqual(new Forecast(freeMinutes, coveredTopics, 3, (decimal)coveredShare), forecast);
+        Assert.AreEqual(new Forecast(freeMinutes, coveredTopics, TotalTopics: 3, (decimal)coveredShare), forecast);
     }
 
     [TestMethod]
@@ -337,7 +341,7 @@ public sealed class StudyPlanTests(TestContext testContext)
     {
         await PrepareAsync();
         await GetWeekAsync();
-        await SetRoutineAsync(MondayAndWednesday, [new("Monday", null, "18:00:00", "20:00:00")]);
+        await SetRoutineAsync(MondayAndWednesday, [new("Monday", Date: null, "18:00:00", "20:00:00")]);
 
         var week = await GetWeekAsync();
 
@@ -348,12 +352,17 @@ public sealed class StudyPlanTests(TestContext testContext)
     public async Task Week_NoTimeLeftByRestrictions_IsEmpty()
     {
         await PrepareAsync();
-        await SetRoutineAsync(MondayAndWednesday, [new("Monday", null, null, null), new("Wednesday", null, null, null)]);
+        await SetRoutineAsync(
+            MondayAndWednesday,
+            [
+                new("Monday", Date: null, StartsAt: null, EndsAt: null),
+                new("Wednesday", Date: null, StartsAt: null, EndsAt: null),
+            ]);
 
         var week = await GetWeekAsync();
 
         Assert.IsEmpty(week.Sessions);
-        Assert.AreEqual(new Forecast(0, 0, 3, 0m), week.Forecast);
+        Assert.AreEqual(new Forecast(FreeMinutes: 0, CoveredTopics: 0, TotalTopics: 3, CoveredShare: 0m), week.Forecast);
     }
 
     [TestMethod]
@@ -446,7 +455,17 @@ public sealed class StudyPlanTests(TestContext testContext)
     }
 
     private static QuestionFile Question(int number, string topic) =>
-        new(number, QuestionType.TrueFalse, "Julgue.", $"Item {number}", [], "C", false, null, topic, null);
+        new(
+            number,
+            QuestionType.TrueFalse,
+            Command: "Julgue.",
+            Statement: $"Item {number}",
+            Options: [],
+            Answer: "C",
+            IsVoided: false,
+            Passage: null,
+            topic,
+            UnusableReason: null);
 
     private static string Describe(Week week) => string.Join(
         ", ", week.Sessions.Select(session => $"{session.Date:MM-dd} {session.StartsAt[..5]} {session.TopicSlug ?? session.Kind}"));
@@ -480,14 +499,14 @@ public sealed class StudyPlanTests(TestContext testContext)
 
     private async Task<Week> GetWeekAsync()
     {
-        var response = await _client.PutAsync(WeekUrl, null, Token);
+        var response = await _client.PutAsync(WeekUrl, content: null, Token);
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync(Token));
         return (await response.Content.ReadFromJsonAsync<Week>(Token))!;
     }
 
     private async Task AssertMissingAsync(string expected)
     {
-        var response = await _client.PutAsync(WeekUrl, null, Token);
+        var response = await _client.PutAsync(WeekUrl, content: null, Token);
 
         Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Token);
@@ -503,7 +522,7 @@ public sealed class StudyPlanTests(TestContext testContext)
     }
 
     private async Task<HttpStatusCode> CompleteAsync(Guid id) =>
-        (await _client.PutAsync($"/api/study-plan/sessions/{id}/completion", null, Token)).StatusCode;
+        (await _client.PutAsync($"/api/study-plan/sessions/{id}/completion", content: null, Token)).StatusCode;
 
     private async Task<HttpStatusCode> UndoAsync(Guid id) =>
         (await _client.DeleteAsync($"/api/study-plan/sessions/{id}/completion", Token)).StatusCode;

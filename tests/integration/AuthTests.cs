@@ -14,12 +14,12 @@ public sealed class AuthTests(TestContext testContext)
     private ApiFactory _api = null!;
     private HttpClient _client = null!;
 
-    private CancellationToken Token => testContext.CancellationToken;
+    private CancellationToken CancellationToken => testContext.CancellationToken;
 
     [TestInitialize]
     public async Task StartAsync()
     {
-        _api = await ApiFactory.CreateAsync(Token);
+        _api = await ApiFactory.CreateAsync(CancellationToken);
         _client = _api.CreateBrowser();
     }
 
@@ -29,7 +29,7 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task Me_WithoutCookie_Returns401()
     {
-        var response = await _client.GetAsync("/api/auth/me", Token);
+        var response = await _client.GetAsync("/api/auth/me", CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -37,32 +37,32 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task Verify_NewEmail_CreatesAccountAndSignsIn()
     {
-        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        var token = await _api.RequestTokenAsync(_client, Email, CancellationToken);
 
         var response = await VerifyAsync(_client, token);
 
         Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
-        var me = await _client.GetFromJsonAsync<Dictionary<string, string>>("/api/auth/me", Token);
+        var me = await _client.GetFromJsonAsync<Dictionary<string, string>>("/api/auth/me", CancellationToken);
         Assert.AreEqual(Email, me!["email"]);
         await using var db = _api.CreateContext();
-        Assert.AreEqual(Email, (await db.Users.SingleAsync(Token)).Email);
+        Assert.AreEqual(Email, (await db.Users.SingleAsync(CancellationToken)).Email);
     }
 
     [TestMethod]
     public async Task Verify_ExistingEmail_ReusesAccount()
     {
-        await _api.CreateSignedInClientAsync("ana@example.com", Token);
+        await _api.CreateSignedInClientAsync("ana@example.com", CancellationToken);
 
-        await _api.CreateSignedInClientAsync("ANA@Example.com", Token);
+        await _api.CreateSignedInClientAsync("ANA@Example.com", CancellationToken);
 
         await using var db = _api.CreateContext();
-        Assert.AreEqual(1, await db.Users.CountAsync(Token));
+        Assert.AreEqual(1, await db.Users.CountAsync(CancellationToken));
     }
 
     [TestMethod]
     public async Task Verify_SetsHardenedCookie()
     {
-        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        var token = await _api.RequestTokenAsync(_client, Email, CancellationToken);
 
         var response = await VerifyAsync(_client, token);
 
@@ -79,7 +79,7 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task Verify_SameTokenTwice_Returns400()
     {
-        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        var token = await _api.RequestTokenAsync(_client, Email, CancellationToken);
         await VerifyAsync(_client, token);
 
         var response = await VerifyAsync(_api.CreateBrowser(), token);
@@ -91,7 +91,7 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task Verify_SameTokenTwiceAtOnce_SignsInOnce()
     {
-        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        var token = await _api.RequestTokenAsync(_client, Email, CancellationToken);
 
         var responses = await Task.WhenAll(
             VerifyAsync(_api.CreateBrowser(), token),
@@ -105,8 +105,8 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task Verify_OlderLinkAfterSignIn_Returns400()
     {
-        var older = await _api.RequestTokenAsync(_client, Email, Token);
-        var newer = await _api.RequestTokenAsync(_client, Email, Token);
+        var older = await _api.RequestTokenAsync(_client, Email, CancellationToken);
+        var newer = await _api.RequestTokenAsync(_client, Email, CancellationToken);
         await VerifyAsync(_client, newer);
 
         var response = await VerifyAsync(_api.CreateBrowser(), older);
@@ -119,7 +119,7 @@ public sealed class AuthTests(TestContext testContext)
     [DataRow(15, HttpStatusCode.BadRequest)]
     public async Task Verify_AfterSomeMinutes_RespectsExpiration(int minutes, HttpStatusCode expected)
     {
-        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        var token = await _api.RequestTokenAsync(_client, Email, CancellationToken);
         _api.Clock.Now += TimeSpan.FromMinutes(minutes);
 
         var response = await VerifyAsync(_client, token);
@@ -140,17 +140,17 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task RequestLink_StoresOnlyTheHash()
     {
-        var token = await _api.RequestTokenAsync(_client, Email, Token);
+        var token = await _api.RequestTokenAsync(_client, Email, CancellationToken);
 
         await using var db = _api.CreateContext();
-        var link = await db.LoginLinks.SingleAsync(Token);
+        var link = await db.LoginLinks.SingleAsync(CancellationToken);
         CollectionAssert.AreEqual(SHA256.HashData(Encoding.UTF8.GetBytes(token)), link.TokenHash);
     }
 
     [TestMethod]
     public async Task RequestLink_KnownAndUnknownEmail_SameResponse()
     {
-        await _api.CreateSignedInClientAsync(Email, Token);
+        await _api.CreateSignedInClientAsync(Email, CancellationToken);
 
         var known = await RequestAsync(_client, Email);
         var unknown = await RequestAsync(_client, "bia@example.com");
@@ -158,14 +158,14 @@ public sealed class AuthTests(TestContext testContext)
         Assert.AreEqual(HttpStatusCode.Accepted, known.StatusCode);
         Assert.AreEqual(HttpStatusCode.Accepted, unknown.StatusCode);
         Assert.AreEqual(
-            await known.Content.ReadAsStringAsync(Token),
-            await unknown.Content.ReadAsStringAsync(Token));
+            await known.Content.ReadAsStringAsync(CancellationToken),
+            await unknown.Content.ReadAsStringAsync(CancellationToken));
     }
 
     [TestMethod]
     public async Task RequestLink_FourthInFifteenMinutes_SendsNothing()
     {
-        for (var i = 0; i < 4; i++)
+        for (var request = 0; request < 4; request++)
         {
             var response = await RequestAsync(_client, Email);
             Assert.AreEqual(HttpStatusCode.Accepted, response.StatusCode);
@@ -182,9 +182,9 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task RequestLink_AfterSigningInThreeTimes_StillSends()
     {
-        for (var i = 0; i < 3; i++)
+        for (var signIn = 0; signIn < 3; signIn++)
         {
-            await _api.CreateSignedInClientAsync(Email, Token);
+            await _api.CreateSignedInClientAsync(Email, CancellationToken);
         }
 
         await RequestAsync(_client, Email);
@@ -208,7 +208,7 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task RequestLink_TooManyFromSameIp_Returns429()
     {
-        await using var api = await ApiFactory.CreateAsync(Token, requestsPerMinute: 2);
+        await using var api = await ApiFactory.CreateAsync(CancellationToken, requestsPerMinute: 2);
         var client = api.CreateBrowser();
         await RequestAsync(client, "a@example.com");
         await RequestAsync(client, "b@example.com");
@@ -221,23 +221,23 @@ public sealed class AuthTests(TestContext testContext)
     [TestMethod]
     public async Task Logout_ClearsSession()
     {
-        var client = await _api.CreateSignedInClientAsync(Email, Token);
+        var client = await _api.CreateSignedInClientAsync(Email, CancellationToken);
 
-        var response = await client.PostAsync("/api/auth/logout", null, Token);
+        var response = await client.PostAsync("/api/auth/logout", content: null, CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
-        var me = await client.GetAsync("/api/auth/me", Token);
+        var me = await client.GetAsync("/api/auth/me", CancellationToken);
         Assert.AreEqual(HttpStatusCode.Unauthorized, me.StatusCode);
     }
 
     [TestMethod]
     public async Task Me_AccountNoLongerExists_Returns401()
     {
-        var client = await _api.CreateSignedInClientAsync(Email, Token);
+        var client = await _api.CreateSignedInClientAsync(Email, CancellationToken);
         await using var db = _api.CreateContext();
-        await db.Users.ExecuteDeleteAsync(Token);
+        await db.Users.ExecuteDeleteAsync(CancellationToken);
 
-        var response = await client.GetAsync("/api/auth/me", Token);
+        var response = await client.GetAsync("/api/auth/me", CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -250,15 +250,15 @@ public sealed class AuthTests(TestContext testContext)
         using var request = new HttpRequestMessage(HttpMethod.Get, "/health");
         request.Headers.Add("Origin", origin);
 
-        var response = await _client.SendAsync(request, Token);
+        var response = await _client.SendAsync(request, CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.AreEqual(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
     }
 
     private Task<HttpResponseMessage> RequestAsync(HttpClient client, string email) =>
-        client.PostAsJsonAsync("/api/auth/magic-link", new { email }, Token);
+        client.PostAsJsonAsync("/api/auth/magic-link", new { email }, CancellationToken);
 
     private Task<HttpResponseMessage> VerifyAsync(HttpClient client, string token) =>
-        client.PostAsJsonAsync("/api/auth/magic-link/verify", new { token }, Token);
+        client.PostAsJsonAsync("/api/auth/magic-link/verify", new { token }, CancellationToken);
 }
