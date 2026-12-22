@@ -38,9 +38,12 @@ test('asks about a missed question and finds the conversation again', async ({ p
   await expect(page.getByRole('button', { name: 'Por que está certo?' })).toBeVisible()
 })
 
-test('stopping gives the message back and keeps nothing', async ({ page }) => {
+test('explains an empty message, and stopping gives the message back', async ({ page }) => {
   await missQuestionAndOpenTutor(page)
   const conversation = page.getByRole('log', { name: 'Conversa' })
+
+  await page.getByRole('button', { name: 'Enviar' }).click()
+  await expect(page.getByLabel('Sua dúvida')).toHaveAccessibleDescription('Escreva sua dúvida')
 
   await page.getByLabel('Sua dúvida').fill('Pode explicar melhor?')
   await page.keyboard.press('Enter')

@@ -23,7 +23,13 @@ export function TutorPanel({ questionId, isCorrect }: TutorPanelProps) {
     refetch,
   } = useQuery(getTutorTurnsOptions({ path: { id: questionId } }))
   const { askTutor, partialReply, stop } = useAskTutor(questionId)
-  const { register, handleSubmit, reset, setFocus } = useForm<AskTutorRequest>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setFocus,
+    formState: { errors },
+  } = useForm<AskTutorRequest>({
     resolver: zodResolver(askTutorSchema),
     defaultValues: { message: '' },
   })
@@ -122,6 +128,8 @@ export function TutorPanel({ questionId, isCorrect }: TutorPanelProps) {
               placeholder="Escreva sua dúvida"
               maxLength={maxMessageLength}
               disabled={isPending}
+              aria-invalid={!!errors.message}
+              aria-describedby={errors.message && 'tutor-message-error'}
               {...register('message')}
             />
             {isPending ? (
@@ -134,6 +142,11 @@ export function TutorPanel({ questionId, isCorrect }: TutorPanelProps) {
               </Button>
             )}
           </form>
+          {errors.message && (
+            <p id="tutor-message-error" className="text-sm text-destructive">
+              {errors.message.message}
+            </p>
+          )}
         </>
       )}
     </section>
