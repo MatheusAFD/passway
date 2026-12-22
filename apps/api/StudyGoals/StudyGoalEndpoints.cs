@@ -26,11 +26,11 @@ internal static class StudyGoalEndpoints
         var userId = user.GetUserId();
         var goal = await db.StudyGoals
             .AsNoTracking()
-            .Where(g => g.UserId == userId)
-            .Select(g => new StudyGoalResponse(
-                g.ExamNotice.Slug,
-                g.ExamNotice.Name,
-                g.ExamDate ?? g.ExamNotice.ExamDate))
+            .Where(goal => goal.UserId == userId)
+            .Select(goal => new StudyGoalResponse(
+                goal.ExamNotice.Slug,
+                goal.ExamNotice.Name,
+                goal.ExamDate ?? goal.ExamNotice.ExamDate))
             .SingleOrDefaultAsync(cancellationToken);
 
         return goal is null ? TypedResults.NoContent() : TypedResults.Ok(goal);
@@ -61,7 +61,7 @@ internal static class StudyGoalEndpoints
 
         var notice = await db.ExamNotices
             .AsNoTracking()
-            .SingleOrDefaultAsync(n => n.Slug == request.ExamNoticeSlug, cancellationToken);
+            .SingleOrDefaultAsync(notice => notice.Slug == request.ExamNoticeSlug, cancellationToken);
         if (notice is null)
         {
             return TypedResults.NotFound();

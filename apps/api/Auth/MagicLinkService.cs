@@ -59,10 +59,10 @@ internal sealed class MagicLinkService(
         var hash = LoginToken.Hash(token);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var consumed = await db.LoginLinks
+        var consumedLinks = await db.LoginLinks
             .Where(link => link.TokenHash == hash && link.ConsumedAt == null && link.ExpiresAt > now)
-            .ExecuteUpdateAsync(link => link.SetProperty(l => l.ConsumedAt, now), cancellationToken);
-        if (consumed == 0)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(link => link.ConsumedAt, now), cancellationToken);
+        if (consumedLinks == 0)
         {
             return null;
         }
@@ -73,7 +73,7 @@ internal sealed class MagicLinkService(
             .SingleAsync(cancellationToken);
         await db.LoginLinks
             .Where(link => link.Email == email && link.ConsumedAt == null)
-            .ExecuteUpdateAsync(link => link.SetProperty(l => l.ConsumedAt, now), cancellationToken);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(link => link.ConsumedAt, now), cancellationToken);
 
         // Two links for a new email can be used at the same time; the unique index picks one account.
         await db.Database.ExecuteSqlAsync(
@@ -83,7 +83,7 @@ internal sealed class MagicLinkService(
             ON CONFLICT ("Email") DO NOTHING
             """,
             cancellationToken);
-        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Email == email, cancellationToken);
+        var user = await db.Users.AsNoTracking().SingleAsync(user => user.Email == email, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return user;

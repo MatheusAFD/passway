@@ -65,14 +65,14 @@ internal static class StudyPlanEndpoints
         ClaimsPrincipal user,
         StudyPlanService plans,
         CancellationToken cancellationToken) =>
-        SetCompletedAsync(id, true, user, plans, cancellationToken);
+        SetCompletedAsync(id, isCompleted: true, user, plans, cancellationToken);
 
     private static Task<Results<NoContent, NotFound>> UndoCompletionAsync(
         Guid id,
         ClaimsPrincipal user,
         StudyPlanService plans,
         CancellationToken cancellationToken) =>
-        SetCompletedAsync(id, false, user, plans, cancellationToken);
+        SetCompletedAsync(id, isCompleted: false, user, plans, cancellationToken);
 
     private static async Task<Results<NoContent, NotFound>> SetCompletedAsync(
         Guid id,

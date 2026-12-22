@@ -6,6 +6,9 @@ internal static class SaoPauloTime
 
     public static DateTime GetSaoPauloNow(this TimeProvider clock) => clock.GetUtcNow().ToSaoPaulo();
 
+    public static DateOnly GetSaoPauloToday(this TimeProvider clock) =>
+        DateOnly.FromDateTime(clock.GetSaoPauloNow());
+
     public static DateTime ToSaoPaulo(this DateTimeOffset instant) =>
         TimeZoneInfo.ConvertTime(instant, Zone).DateTime;
 }

@@ -11,6 +11,14 @@ internal static class AuthExtensions
 {
     public const string RateLimitPolicy = "login";
 
+    private const string SessionCookieName = "__Host-passway";
+
+    private const string UnknownIpAddress = "unknown";
+
+    private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(14);
+
+    private static readonly TimeSpan RateLimitWindow = TimeSpan.FromMinutes(1);
+
     public static IServiceCollection AddMagicLinkAuth(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -22,12 +30,12 @@ internal static class AuthExtensions
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
-                options.Cookie.Name = "__Host-passway";
+                options.Cookie.Name = SessionCookieName;
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.Cookie.Path = "/";
-                options.ExpireTimeSpan = TimeSpan.FromDays(14);
+                options.ExpireTimeSpan = SessionLifetime;
                 options.SlidingExpiration = true;
                 options.Events.OnValidatePrincipal = RejectDeletedAccountAsync;
                 options.Events.OnRedirectToLogin = context => Reject(context, StatusCodes.Status401Unauthorized);
@@ -39,12 +47,12 @@ internal static class AuthExtensions
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                context.Connection.RemoteIpAddress?.ToString() ?? UnknownIpAddress,
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = context.RequestServices
                         .GetRequiredService<IOptions<AuthOptions>>().Value.RequestsPerMinute,
-                    Window = TimeSpan.FromMinutes(1),
+                    Window = RateLimitWindow,
                 }));
         });
 
