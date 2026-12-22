@@ -6,7 +6,6 @@ export default defineConfig({
   parser: {
     hooks: {
       operations: {
-        // Repeating this PUT returns the same week, so the front reads it like a GET.
         isQuery: ({ operationId }) => (operationId === 'EnsureStudyWeek' ? true : undefined),
       },
     },
@@ -14,7 +13,7 @@ export default defineConfig({
       operations: (_method, _path, operation) => {
         const noContent = operation.responses?.['204']
         if (noContent) {
-          // apps/web/src/services/api-client.ts turns a 204 into null; the type would say void.
+          // Must match apps/web/src/services/api-client.ts, which turns a 204 into null.
           Object.assign(noContent, {
             content: { 'application/json': { schema: { type: 'null' } } },
           })

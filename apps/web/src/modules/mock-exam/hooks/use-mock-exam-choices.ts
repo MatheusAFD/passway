@@ -27,21 +27,19 @@ export function useMockExamChoices({ id, questions }: MockExamResponse) {
 
   async function choose(position: number, choice: string | null) {
     const entry: UnsavedChoice = { choice, hasFailed: false }
+    const isLatestChoice = (current: Record<number, UnsavedChoice>) => current[position] === entry
     setUnsaved((current) => ({ ...current, [position]: entry }))
 
     try {
       await setChoice.mutateAsync({ position, choice })
-      // A newer choice for the same question may still be on its way.
       setUnsaved((current) => {
-        if (current[position] !== entry) return current
+        if (!isLatestChoice(current)) return current
         const { [position]: _, ...rest } = current
         return rest
       })
     } catch (error) {
       setUnsaved((current) =>
-        current[position] === entry
-          ? { ...current, [position]: { choice, hasFailed: true } }
-          : current,
+        isLatestChoice(current) ? { ...current, [position]: { choice, hasFailed: true } } : current,
       )
       if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {
         await queryClient.invalidateQueries({ queryKey: getMockExamQueryKey({ path: { id } }) })

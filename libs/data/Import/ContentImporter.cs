@@ -100,7 +100,6 @@ public sealed class ContentImporter(AppDbContext db)
         return topics;
     }
 
-    // Replaces the children but keeps the exam notice row, because study goals point to its id.
     private async Task SaveExamNoticeAsync(
         ExamNoticeFile file,
         Dictionary<string, Subject> subjects,

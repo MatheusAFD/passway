@@ -27,7 +27,6 @@ internal sealed record StudyRoutineResponse(
     IReadOnlyList<AvailableTimeResponse> Availability,
     IReadOnlyList<TimeRestrictionResponse> Restrictions);
 
-/// <param name="PracticeMode">Null when there is nothing left to practise.</param>
 internal sealed record StudySessionResponse(
     Guid Id,
     DateOnly Date,
@@ -48,7 +47,6 @@ internal sealed record StudyForecastResponse(
     int TotalTopics,
     decimal CoveredShare);
 
-/// <param name="MissedOn">The missed day that made the week be reorganized today.</param>
 internal sealed record StudyWeekResponse(
     DateOnly StartsOn,
     DateOnly EndsOn,

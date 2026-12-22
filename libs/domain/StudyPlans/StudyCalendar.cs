@@ -8,7 +8,6 @@ public static class StudyCalendar
 
     private const int StartStepMinutes = 5;
 
-    /// <summary>Lists what is left of the availability from a moment until a date, which is excluded.</summary>
     public static IReadOnlyList<StudySlot> GetFreeTime(StudyRoutine routine, DateTime from, DateOnly until) =>
         GetFreeTime(routine, from, until, []);
 

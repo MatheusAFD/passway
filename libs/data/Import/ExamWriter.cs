@@ -4,7 +4,6 @@ using Passway.Domain.Exams;
 
 namespace Passway.Data.Import;
 
-// Updates questions in place, because answers point to their ids.
 internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topics)
 {
     public async Task<Exam> SaveAsync(ExamFile file, CancellationToken cancellationToken)

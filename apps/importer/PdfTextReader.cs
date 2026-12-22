@@ -5,7 +5,6 @@ using UglyToad.PdfPig.DocumentLayoutAnalysis.WordExtractor;
 
 namespace Passway.Importer;
 
-/// <summary>Reads two-column pages in reading order, keeping the lines that cross both columns whole.</summary>
 internal static class PdfTextReader
 {
     private const double BaselineTolerance = 3;

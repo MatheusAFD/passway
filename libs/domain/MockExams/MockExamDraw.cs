@@ -2,9 +2,6 @@ namespace Passway.Domain.MockExams;
 
 public static class MockExamDraw
 {
-    /// <summary>
-    /// Draws questions for each subject: never answered first, then the ones answered longest ago.
-    /// </summary>
     public static IReadOnlyList<IReadOnlyList<Guid>> Draw(
         int size,
         IReadOnlyList<SubjectCandidates> subjects,
@@ -15,7 +12,7 @@ public static class MockExamDraw
             [.. subjects.Select(subject => subject.Questions.Where(question => takenIds.Add(question.Id)).ToList())];
         var quotas = SubjectQuota.Allocate(
             size,
-            [.. subjects.Zip(pools, (subject, pool) => new SubjectSupply(subject.QuestionCount, pool.Count))]);
+            [.. subjects.Zip(pools, (subject, pool) => new SubjectSupply(subject.ExamQuestionCount, pool.Count))]);
 
         return
         [

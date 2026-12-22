@@ -14,7 +14,6 @@ public sealed class MockExamTests(TestContext testContext)
 
     private static readonly DateTimeOffset Start = new(2027, 3, 1, 12, 0, 0, TimeSpan.Zero);
 
-    // "agency" has 10 questions in 20 minutes: 2 minutes each, and wrong answers cost one point.
     private static readonly ExamNoticeFile Agency = SampleData.Agency with
     {
         Exam = new(
@@ -145,7 +144,6 @@ public sealed class MockExamTests(TestContext testContext)
 
         var options = (await GetOptionsAsync()).ShortExams;
 
-        // 14 language questions: enough for 12 of 30, not for 24 of 60.
         CollectionAssert.AreEqual(new[] { 30, 60 }, options.Select(option => option.QuestionCount).ToArray());
         Assert.IsEmpty(options[0].ScarceSubjects);
         CollectionAssert.AreEqual(new[] { "Português" }, options[1].ScarceSubjects);

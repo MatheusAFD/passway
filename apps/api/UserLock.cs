@@ -6,7 +6,6 @@ namespace Passway.Api;
 
 internal static class UserLock
 {
-    /// <summary>Starts a transaction that makes requests of the same person take turns.</summary>
     public static async Task<IDbContextTransaction> BeginUserTransactionAsync(
         this AppDbContext db,
         Guid userId,

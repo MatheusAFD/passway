@@ -73,7 +73,6 @@ internal static class StudyGoalEndpoints
             return TypedResults.NotFound();
         }
 
-        // Upsert in one statement so a double click cannot violate the one-goal-per-user key.
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO "StudyGoals" ("UserId", "ExamNoticeId", "ExamDate", "UpdatedAt")

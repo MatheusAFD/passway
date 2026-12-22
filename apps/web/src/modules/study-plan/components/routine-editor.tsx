@@ -57,7 +57,6 @@ export function RoutineEditor({ studyGoal, routine, today }: RoutineEditorProps)
       }
       await setStudyRoutine.mutateAsync({ body: data })
     } catch {
-      // The failed mutation keeps the error, shown next to the button.
       return
     }
     await navigate({ to: '/study-plan' })

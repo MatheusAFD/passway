@@ -85,7 +85,6 @@ internal sealed class MagicLinkService(
             .Where(link => link.Email == email && link.ConsumedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(link => link.ConsumedAt, now), cancellationToken);
 
-        // Two links for a new email can be used at the same time; the unique index picks one account.
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO "Users" ("Id", "Email", "CreatedAt")

@@ -28,7 +28,6 @@ internal static class SeedCommand
             $"{summary.ExamNotices} editais, {summary.Topics} assuntos e {summary.Questions} questões carregados");
     }
 
-    // Real content stays out of the repository. Once there is any, examples would only distort the student's progress.
     internal static string FindContent(string directory, bool examplesOnly)
     {
         var privateDirectory = Path.Combine(directory, "private");

@@ -16,7 +16,6 @@ public sealed class MockExam
 
     public required DateTimeOffset EndsAt { get; init; }
 
-    /// <summary>Null while the mock exam is open, even after its time is over.</summary>
     public DateTimeOffset? SubmittedAt { get; set; }
 
     public required decimal WrongAnswerPenalty { get; init; }

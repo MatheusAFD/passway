@@ -100,7 +100,6 @@ internal sealed record MockExamQuestionResultResponse(
     string? CorrectChoice,
     QuestionOutcome Outcome);
 
-/// <param name="ReachedMinimum">Null when the notice sets no minimum or the mock exam is a short one.</param>
 internal sealed record MockExamResultResponse(
     Guid Id,
     string Name,

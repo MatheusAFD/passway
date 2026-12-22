@@ -229,7 +229,6 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         return null;
     }
 
-    /// <summary>Closes the mock exam. Repeating it changes nothing.</summary>
     public async Task<MockExamError?> SubmitAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
@@ -365,7 +364,6 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         return mockExam.Id;
     }
 
-    // Choices become ordinary answers, so practice and the study plan need no special case.
     private async Task SubmitAsync(MockExam mockExam, CancellationToken cancellationToken)
     {
         var answeredQuestions = await GetQuestionsOf(mockExam.Id)
@@ -556,7 +554,6 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             })
             .ToListAsync(cancellationToken);
 
-        // A topic listed in two subjects counts only for the first, so no question is drawn twice.
         var takenIds = new HashSet<Guid>();
         return [.. subjects.Select(subject => new NoticeSubject(
             subject.Name,

@@ -9,7 +9,6 @@ internal static class ExtractCommand
 
     private const string BoardMarker = "CEBRASPE";
 
-    /// <summary>Writes a draft that still needs the exam details and the topic of each question.</summary>
     public static string Run(string examPdf, string answerKeyPdf, string outputDirectory)
     {
         var slug = Path.GetFileNameWithoutExtension(examPdf).ToLowerInvariant().Replace('_', '-');

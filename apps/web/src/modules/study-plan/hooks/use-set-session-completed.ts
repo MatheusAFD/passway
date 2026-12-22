@@ -15,7 +15,6 @@ export function useSetSessionCompleted() {
       const setCompletion = isCompleted ? completeStudySession : undoStudySessionCompletion
       return setCompletion({ path: { id }, throwOnError: true })
     },
-    // Also after a failure: a session is refused when its week is over.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ensureStudyWeekQueryKey() }),
   })
 }

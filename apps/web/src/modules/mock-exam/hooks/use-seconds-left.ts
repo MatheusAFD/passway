@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 
 const TICK = 1000
 
-/** Counts from when the server answered, so a sleeping laptop catches up as soon as it wakes. */
 export function useSecondsLeft(secondsLeft: number, receivedAt: number): number {
   const [now, setNow] = useState(receivedAt)
 

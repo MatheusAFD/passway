@@ -8,7 +8,6 @@ public sealed record MockExamScore(
     int Blank,
     int Voided)
 {
-    /// <summary>Everyone earns the points of a voided question, as in the real exam.</summary>
     public static MockExamScore Calculate(IReadOnlyCollection<ScoredQuestion> questions, decimal penalty)
     {
         return new(

@@ -28,7 +28,6 @@ function logSuccess(response: Response, request: Request) {
   return response
 }
 
-// Left alone, a 204 becomes an empty stream in Chrome and {} when it has a Content-Type.
 function emptyNoContent(response: Response) {
   return response.status === HttpStatusCodes.NO_CONTENT
     ? new Response(null, { status: response.status })
@@ -40,7 +39,6 @@ function toApiError(body: unknown, response: Response | undefined, request: Requ
 
   const { url, method } = request ?? {}
 
-  // An ok response only gets here when its body could not be read.
   if (!response || response.ok) {
     return new ApiError({
       status: HttpStatusCodes.INTERNAL_SERVER_ERROR,

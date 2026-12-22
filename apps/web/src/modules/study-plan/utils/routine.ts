@@ -5,6 +5,7 @@ import type {
 } from '@repo/api-types'
 
 const MINUTES_PER_DAY = 24 * 60
+const ISO_DATE_LOCALE = 'sv-SE'
 
 export function toMinutes(time: string): number {
   const [hours, minutes] = time.split(':').map(Number)
@@ -36,8 +37,9 @@ export function hasOverlap(availability: AvailableTimeResponse[]): boolean {
 }
 
 export function getTodayInSaoPaulo(): string {
-  // The Swedish locale writes dates as yyyy-mm-dd, the format used by the API and by date inputs.
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  return new Intl.DateTimeFormat(ISO_DATE_LOCALE, { timeZone: 'America/Sao_Paulo' }).format(
+    new Date(),
+  )
 }
 
 function covers({ startsAt, endsAt }: TimeRestrictionResponse, minute: number): boolean {

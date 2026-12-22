@@ -44,7 +44,6 @@ test('api failure is not mistaken for having no exam notice', async ({ page }) =
   await page.route('**/api/study-goal', (route) => route.abort())
   await page.reload()
 
-  // A failed request is retried twice before the error shows.
   await expect(page.getByRole('heading', { name: 'Algo não funcionou por aqui' })).toBeVisible({
     timeout: 15_000,
   })

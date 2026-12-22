@@ -4,7 +4,6 @@ public static class WeekPlanner
 {
     private const int SessionsToDeserveReview = 3;
 
-    /// <summary>Fills the slots of one week, around the sessions it already has.</summary>
     public static IReadOnlyList<PlannedSession> Plan(
         IReadOnlyList<StudySlot> slots,
         IReadOnlyList<PlanTopic> topics,

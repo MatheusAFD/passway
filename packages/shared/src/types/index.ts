@@ -1,5 +1,3 @@
-// Shared domain types used across frontend and backend
-
 export interface PaginationParams {
   page?: number
   limit?: number

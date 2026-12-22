@@ -6,7 +6,6 @@ export function useStartMockExam() {
 
   return useMutation({
     ...startMockExamMutation(),
-    // Also after a failure: starting is refused when another tab has already started one.
     onSettled: () => queryClient.invalidateQueries({ queryKey: getMockExamOverviewQueryKey() }),
   })
 }

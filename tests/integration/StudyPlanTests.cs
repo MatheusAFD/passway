@@ -11,6 +11,7 @@ public sealed class StudyPlanTests(TestContext testContext)
     private const string RoutineUrl = "/api/study-plan/routine";
     private const string WeekUrl = "/api/study-plan/week";
 
+    private static readonly TimeSpan SaoPauloOffset = TimeSpan.FromHours(-3);
     private static readonly DateOnly Monday = new(2027, 3, 1);
     private static readonly DateOnly Tuesday = Monday.AddDays(1);
     private static readonly DateOnly Wednesday = Monday.AddDays(2);
@@ -472,10 +473,9 @@ public sealed class StudyPlanTests(TestContext testContext)
 
     private static Guid[] Ids(Week week) => [.. week.Sessions.Select(session => session.Id)];
 
-    // São Paulo is three hours behind UTC all year round.
     private void MoveTo(DateOnly date, int hour, int minute = 0) =>
         _api.Clock.Now =
-            new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, minute)), TimeSpan.FromHours(-3)).ToUniversalTime();
+            new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, minute)), SaoPauloOffset).ToUniversalTime();
 
     private Task<HttpClient> SignInAsync(string email) => _api.CreateSignedInClientAsync(email, Token);
 

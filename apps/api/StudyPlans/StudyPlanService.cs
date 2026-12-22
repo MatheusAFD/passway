@@ -74,7 +74,6 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>Returns the current week, planning it only when it is new or no longer stands.</summary>
     public async Task<(StudyWeekResponse? Week, string? Missing)> EnsureWeekAsync(
         Guid userId,
         CancellationToken cancellationToken)
@@ -132,7 +131,6 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             null);
     }
 
-    /// <summary>Returns false when the session is not in the person's current week.</summary>
     public async Task<bool> SetCompletedAsync(
         Guid userId,
         Guid sessionId,
@@ -273,7 +271,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             nextWeek < week.ExamDate ? nextWeek : week.ExamDate,
             [.. existing.Select(session => session.Slot)]);
 
-        // Added through the context: the ids are already set, so EF Core would take them for existing rows.
+        // Not through week.Sessions: the ids are already set, so EF Core would take them for existing rows.
         db.AddRange(WeekPlanner.Plan(slots, topics, existing, today).Select(planned => new StudySession
         {
             StudyWeekId = week.Id,

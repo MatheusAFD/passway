@@ -11,7 +11,6 @@ function weekDayFromToday(days: number) {
   return weekDays[names.indexOf(name)]
 }
 
-// Free all day, every day, so that there is something to study whenever the test runs.
 async function addWholeWeek(page: Page) {
   const availability = page.getByRole('region', { name: 'Quando você consegue estudar?' })
   for (const day of weekDays) await availability.getByRole('checkbox', { name: day }).check()

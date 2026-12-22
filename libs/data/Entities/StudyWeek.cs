@@ -12,7 +12,6 @@ public sealed class StudyWeek
 
     public required DateOnly ExamDate { get; set; }
 
-    /// <summary>Null when the routine changed and the week has to be planned again.</summary>
     public DateTimeOffset? PlannedAt { get; set; }
 
     public ICollection<StudySession> Sessions { get; init; } = [];

@@ -7,7 +7,7 @@ internal static class ImporterJson
 {
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
-        // The files are read by people and never embedded in HTML, so accents stay readable.
+        // Safe only because these files never go into HTML; it keeps the accents readable.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,

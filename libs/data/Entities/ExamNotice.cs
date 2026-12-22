@@ -18,7 +18,6 @@ public sealed class ExamNotice
 
     public required int ExamDurationMinutes { get; set; }
 
-    /// <summary>Set when the real exam lasted longer, because it also had an essay.</summary>
     public int? OfficialExamDurationMinutes { get; set; }
 
     public required decimal WrongAnswerPenalty { get; set; }

@@ -4,7 +4,6 @@ public static class ExamForecast
 {
     private const int DaysPerWeek = 7;
 
-    /// <summary>Plans week after week until the exam and returns the topics that get at least one session.</summary>
     public static IReadOnlySet<Guid> GetCoveredTopics(
         StudyRoutine routine,
         IReadOnlyList<PlanTopic> topics,
