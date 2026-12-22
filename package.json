@@ -21,7 +21,8 @@
     "format": "biome format --write . && dotnet format Rumo.slnx",
     "format:check": "biome format . && dotnet format Rumo.slnx --verify-no-changes",
     "clean": "nx run-many -t clean && rimraf node_modules .nx",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate": "nx db:migrate Rumo.Data"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

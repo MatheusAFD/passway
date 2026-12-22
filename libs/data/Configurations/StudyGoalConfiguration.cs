@@ -1,0 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Rumo.Data.Entities;
+
+namespace Rumo.Data.Configurations;
+
+internal sealed class StudyGoalConfiguration : IEntityTypeConfiguration<StudyGoal>
+{
+    public void Configure(EntityTypeBuilder<StudyGoal> builder)
+    {
+        builder.HasKey(goal => goal.UserId);
+        builder.HasOne(goal => goal.User)
+            .WithOne()
+            .HasForeignKey<StudyGoal>(goal => goal.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(goal => goal.Edital)
+            .WithMany()
+            .HasForeignKey(goal => goal.EditalId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

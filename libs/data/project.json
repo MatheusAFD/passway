@@ -1,0 +1,9 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "db:migrate": {
+      "command": "dotnet ef database update",
+      "options": { "cwd": "{projectRoot}" }
+    }
+  }
+}

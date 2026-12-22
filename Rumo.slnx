@@ -1,10 +1,16 @@
 <Solution>
   <Folder Name="/libs/" />
+  <Folder Name="/libs/data/">
+    <Project Path="libs/data/Rumo.Data.csproj" />
+  </Folder>
   <Folder Name="/libs/domain/">
     <Project Path="libs/domain/Rumo.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/domain/">
     <Project Path="tests/domain/Rumo.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/integration/">
+    <Project Path="tests/integration/Rumo.Integration.Tests.csproj" />
   </Folder>
 </Solution>

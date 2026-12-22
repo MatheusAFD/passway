@@ -1,0 +1,56 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Rumo.Data;
+using Testcontainers.PostgreSql;
+
+namespace Rumo.Integration.Tests;
+
+[TestClass]
+public static class PostgresServer
+{
+    private const string TemplateDatabase = "rumo_template";
+
+    private static readonly PostgreSqlContainer Container =
+        new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    [AssemblyInitialize]
+    public static async Task StartAsync(TestContext context)
+    {
+        await Container.StartAsync(context.CancellationToken);
+        await ExecuteAsync($"CREATE DATABASE {TemplateDatabase}", context.CancellationToken);
+
+        await using var db = CreateContext(ConnectionStringFor(TemplateDatabase, pooling: false));
+        await db.Database.MigrateAsync(context.CancellationToken);
+    }
+
+    [AssemblyCleanup]
+    public static async Task StopAsync() => await Container.DisposeAsync();
+
+    public static async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
+    {
+        var name = $"test_{Guid.NewGuid():N}";
+        await ExecuteAsync(
+            $"CREATE DATABASE {name} TEMPLATE {TemplateDatabase} STRATEGY FILE_COPY",
+            cancellationToken);
+        return ConnectionStringFor(name, pooling: true);
+    }
+
+    public static AppDbContext CreateContext(string connectionString) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options);
+
+    private static string ConnectionStringFor(string database, bool pooling) =>
+        new NpgsqlConnectionStringBuilder(Container.GetConnectionString())
+        {
+            Database = database,
+            Pooling = pooling,
+            MaxPoolSize = 5,
+        }.ConnectionString;
+
+    private static async Task ExecuteAsync(string sql, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(Container.GetConnectionString());
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+}
