@@ -1,33 +1,18 @@
 import { formatDuration } from '@/modules/study-plan/utils/format'
 import type { MockExamResultResponse } from '@repo/api-types'
 import { buttonVariants } from '@repo/ui/components/button'
-import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table'
 import { Link } from '@tanstack/react-router'
-import {
-  formatMinimum,
-  formatNumber,
-  formatPenalty,
-  formatPoints,
-  formatScoreShare,
-  formatStartDate,
-} from '../utils/format'
+import { formatStartDate } from '../utils/format'
 import { ResultReview } from './result-review'
+import { ResultSubjects } from './result-subjects'
+import { ResultSummary } from './result-summary'
 
 interface MockExamResultProps {
   result: MockExamResultResponse
 }
 
 export function MockExamResult({ result }: MockExamResultProps) {
-  const { points, maxPoints, minimumPoints, reachedMinimum, parts, subjects } = result
-  const isFullExam = result.kind === 'FullExam'
+  const title = result.kind === 'FullExam' ? result.name : 'Simulado curto'
 
   return (
     <div className="space-y-6">
@@ -35,7 +20,7 @@ export function MockExamResult({ result }: MockExamResultProps) {
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold">Resultado</h1>
           <p className="text-sm text-muted-foreground">
-            {`${isFullExam ? result.name : 'Simulado curto'} · ${formatStartDate(result.startedAt)} · ${formatDuration(result.minutesSpent)}`}
+            {`${title} · ${formatStartDate(result.startedAt)} · ${formatDuration(result.minutesSpent)}`}
           </p>
         </div>
         <Link to="/mock-exams" className={buttonVariants({ variant: 'outline' })}>
@@ -43,72 +28,8 @@ export function MockExamResult({ result }: MockExamResultProps) {
         </Link>
       </header>
 
-      <Card>
-        <CardContent className="space-y-4 pt-6">
-          <div className="space-y-1">
-            <p className="text-2xl font-semibold">
-              {`${formatPoints(points)} de ${formatNumber(maxPoints)} (${formatScoreShare(points, maxPoints)})`}
-            </p>
-            {reachedMinimum !== null && (
-              <p>
-                {`${formatMinimum({ points, minimumPoints, reachedMinimum })} O mínimo não garante vaga.`}
-              </p>
-            )}
-            {!isFullExam && <p>É uma estimativa: com poucas questões, a nota oscila bastante.</p>}
-          </div>
-          <p>
-            {`Certas ${result.correct} · Erradas ${result.wrong} · Em branco ${result.blank}`}
-            {result.voided > 0 && ` · Anuladas ${result.voided}`}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {`Questão ${formatPenalty(result.wrongAnswerPenalty)}.`}
-            {result.voided > 0 && ' Anulada dá o ponto a todos.'}
-          </p>
-          {parts.length > 0 && (
-            <ul className="divide-y border-t">
-              {parts.map((part) => (
-                <li key={part.name} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3">
-                  <span className="font-medium">{part.name}</span>
-                  <span className="tabular-nums">
-                    {`${formatNumber(part.points)} de ${formatNumber(part.maxPoints)}`}
-                    {part.minimumPoints !== null &&
-                      ` · mínimo ${formatNumber(part.minimumPoints)} ${part.points >= part.minimumPoints ? '✓ alcançado' : '✗ não alcançado'}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <h2 className="font-semibold">Por matéria</h2>
-        </CardHeader>
-        <CardContent>
-          <Table className="max-sm:[&_:is(td,th)]:px-1">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Matéria</TableHead>
-                <TableHead className="text-right">Certas</TableHead>
-                <TableHead className="text-right">Erradas</TableHead>
-                <TableHead className="whitespace-normal text-right">Em branco</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {subjects.map((subject) => (
-                <TableRow key={subject.name}>
-                  <TableCell className="whitespace-normal">{subject.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">{subject.correct}</TableCell>
-                  <TableCell className="text-right tabular-nums">{subject.wrong}</TableCell>
-                  <TableCell className="text-right tabular-nums">{subject.blank}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
+      <ResultSummary result={result} />
+      <ResultSubjects subjects={result.subjects} />
       <ResultReview questions={result.questions} passages={result.passages} />
     </div>
   )
