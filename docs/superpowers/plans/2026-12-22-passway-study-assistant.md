@@ -1,6 +1,6 @@
 # Passway Study Assistant Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A chat on every page that answers about the person's own study by reading it through tools.
 
@@ -36,8 +36,8 @@
 
 **Produces:** `TutorTurn.QuestionId` as `Guid?`, `Sources: List<TutorSource>`, `IsArchived`, `CachedInputTokens: long?`; `TutorSource { ExamNotice, Progress, StudyWeek, Questions, MockExams }`, stored as text.
 
-- [ ] Schema test: a turn without a question keeps its sources, and they are stored by name.
-- [ ] Commit `feat(data): store assistant turns`.
+- [x] Schema test: a turn without a question keeps its sources, and they are stored by name.
+- [x] Commit `feat(data): store assistant turns`.
 
 ### Task 2: Tools
 
@@ -45,8 +45,8 @@
 
 **Produces:** `TutorTool(string Name, string Description, TutorSource Source, IReadOnlyList<TutorToolParameter> Parameters, Func<TutorToolInput, CancellationToken, Task<string>> RunAsync)`.
 
-- [ ] Tests: right numbers for each tool; empty states; topic matched without accents; unknown topic lists the subjects; unanswered questions never appear; another person's data never appears; nothing is written.
-- [ ] Commit `feat(api): read the study data for the assistant`.
+- [x] Tests: right numbers for each tool; empty states; topic matched without accents; unknown topic lists the subjects; unanswered questions never appear; another person's data never appears; nothing is written.
+- [x] Commit `feat(api): read the study data for the assistant`.
 
 ### Task 3: Tool loop
 
@@ -54,8 +54,8 @@
 
 **Produces:** `TutorPrompt.Tools`, optional `QuestionContext`, `TutorModelSource(TutorSource)`, `TutorModelUsage(..., long CachedInputTokens)` with the sum of the calls.
 
-- [ ] Tests: tool definitions, cache marks and echo of thinking and tool blocks; result under the right id; two tools in one reply; unknown tool; fourth call forbids tools; usage summed; fallback in the middle; requests without tools unchanged.
-- [ ] Commit `feat(api): let the tutor use tools`.
+- [x] Tests: tool definitions, cache marks and echo of thinking and tool blocks; result under the right id; two tools in one reply; unknown tool; fourth call forbids tools; usage summed; fallback in the middle; requests without tools unchanged.
+- [x] Commit `feat(api): let the tutor use tools`.
 
 ### Task 4: Routes
 
@@ -63,23 +63,23 @@
 
 **Produces:** `GetAssistantTurns`, `AskAssistant`, `ClearAssistantTurns`; `TutorTurnResponse.Sources`; event `source {source}`.
 
-- [ ] Tests: sources streamed and stored; history; new conversation; shared limit; 409 without exam notice and during a mock exam; people kept apart; no e-mail in the prompt; nothing private in the log.
-- [ ] Commit `feat(api): add the study assistant`.
+- [x] Tests: sources streamed and stored; history; new conversation; shared limit; 409 without exam notice and during a mock exam; people kept apart; no e-mail in the prompt; nothing private in the log.
+- [x] Commit `feat(api): add the study assistant`.
 
 ### Task 5: Web
 
 **Files:** `packages/ui/src/components/sheet.tsx`, `apps/web/src/modules/tutor/components/tutor-chat.tsx` (shared), `apps/web/src/modules/assistant/components/*`, `_authed.tsx`; tests `stream-tutor-reply.spec.ts`, `e2e/web/assistant.spec.ts`.
 
-- [ ] Browser tests: ask and follow a source link; conversation kept after reload; new conversation; blocked during a mock exam; phone width; keyboard.
-- [ ] Commits `feat(web): add the study assistant` and `test(e2e): cover the study assistant`.
+- [x] Browser tests: ask and follow a source link; conversation kept after reload; new conversation; blocked during a mock exam; phone width; keyboard.
+- [x] Commits `feat(web): add the study assistant` and `test(e2e): cover the study assistant`.
 
 ### Task 6: Evals
 
 **Files:** `tests/integration/AssistantEvals.cs`.
 
-- [ ] 15 questions checked by code, skipped without `PASSWAY_RUN_PAID_EVALS=1`.
-- [ ] Commit `test(api): add paid evals for the assistant`.
+- [x] 15 questions checked by code, skipped without `PASSWAY_RUN_PAID_EVALS=1`.
+- [x] Commit `test(api): add paid evals for the assistant`.
 
 ### Task 7: Docs, review and pull request
 
-- [ ] README, `CLAUDE.md`, architecture and testing docs; self-review against Review Focus; every test; pull request.
+- [x] README, `CLAUDE.md`, architecture and testing docs; self-review against Review Focus; every test; pull request.
