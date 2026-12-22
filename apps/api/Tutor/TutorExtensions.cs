@@ -22,7 +22,15 @@ internal static class TutorExtensions
                 "Tutor:TurnsPerDay must be greater than zero.")
             .ValidateOnStart();
         services.AddScoped<TutorService>();
-        services.AddSingleton<ITutorModel, SampleTutorModel>();
+
+        if (section.GetValue(nameof(TutorOptions.Provider), TutorProvider.Anthropic) == TutorProvider.Sample)
+        {
+            services.AddTransient<ITutorModel, SampleTutorModel>();
+        }
+        else
+        {
+            services.AddHttpClient<ITutorModel, AnthropicTutorModel>();
+        }
 
         return services;
     }
