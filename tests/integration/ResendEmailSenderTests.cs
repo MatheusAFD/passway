@@ -82,6 +82,7 @@ public sealed class ResendEmailSenderTests(TestContext testContext)
             builder.UseSetting("Auth:WebBaseUrl", ApiFactory.WebOrigin);
             builder.UseSetting("Email:From", "Passway <passway@example.com>");
             builder.UseSetting("Email:ResendApiKey", "test-key");
+            builder.UseSetting("Tutor:Provider", "Sample");
             builder.ConfigureTestServices(services => services.ConfigureHttpClientDefaults(
                 client => client.ConfigurePrimaryHttpMessageHandler(() => handler)));
         });

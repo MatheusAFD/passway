@@ -21,9 +21,11 @@ npx playwright show-report
 
 - Nome `Metodo_Cenario_Resultado`, classes `sealed`, `TestContext.CancellationToken` em toda chamada assíncrona.
 - Cada teste de integração recebe um banco PostgreSQL próprio, copiado de um modelo já migrado. Precisa do Docker ligado.
-- `ApiFactory` sobe a API em memória com relógio (`Clock`) e e-mail (`Emails`) falsos. `CreateSignedInClientAsync` devolve um cliente já logado.
+- `ApiFactory` sobe a API em memória com relógio (`Clock`), e-mail (`Emails`) e IA (`Tutor`) falsos. `CreateSignedInClientAsync` devolve um cliente já logado.
 
 ## Testes no navegador
+
+Nenhum teste chama a IA de verdade: o Playwright liga a API com `Tutor__Provider=Sample`, que vale mais que a chave guardada na sua máquina.
 
 O Playwright cria o banco `passway_e2e`, carrega só os exemplos e sobe a API e a web. Seu banco local não é tocado. Pare o `pnpm dev` antes, porque a API usa a mesma porta. PostgreSQL e Mailpit precisam estar ligados (`docker compose up -d`).
 

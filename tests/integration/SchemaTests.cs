@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Passway.Data;
 using Passway.Data.Entities;
+using Passway.Domain.Exams;
 
 namespace Passway.Integration.Tests;
 
@@ -40,6 +42,31 @@ public sealed class SchemaTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task TutorTurn_PersonDeleted_GoesWithThem()
+    {
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
+        await AddTutorTurnAsync(db, cancellationToken);
+
+        await db.Users.ExecuteDeleteAsync(cancellationToken);
+
+        Assert.IsFalse(await db.TutorTurns.AnyAsync(cancellationToken));
+    }
+
+    [TestMethod]
+    public async Task Question_WithTutorTurns_CannotBeDeleted()
+    {
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
+        await AddTutorTurnAsync(db, cancellationToken);
+
+        var exception = await Assert.ThrowsExactlyAsync<PostgresException>(
+            () => db.Questions.ExecuteDeleteAsync(cancellationToken));
+
+        Assert.AreEqual(PostgresErrorCodes.ForeignKeyViolation, exception.SqlState);
+    }
+
+    [TestMethod]
     public async Task MockExam_SecondOneOpenForTheSamePerson_IsRejectedByDatabase()
     {
         var cancellationToken = testContext.CancellationToken;
@@ -66,6 +93,43 @@ public sealed class SchemaTests(TestContext testContext)
             SubmittedAt = submittedAt,
             WrongAnswerPenalty = 1m,
         };
+    }
+
+    private static async Task AddTutorTurnAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
+        var question = new Question
+        {
+            Number = 1,
+            Type = QuestionType.TrueFalse,
+            Statement = "Enunciado",
+            CorrectChoice = "C",
+            Topic = new Topic
+            {
+                Subject = new Subject { Slug = "portugues", Name = "Português" },
+                Slug = "crase",
+                Name = "Crase",
+            },
+        };
+        db.Exams.Add(new Exam
+        {
+            Slug = "exam",
+            Board = "Cebraspe",
+            Organization = "STM",
+            Position = "Técnico",
+            Year = 2026,
+            SourceUrl = "https://example.com/exam.pdf",
+            Questions = [question],
+        });
+        db.Users.Add(user);
+        db.TutorTurns.Add(new TutorTurn
+        {
+            UserId = user.Id,
+            QuestionId = question.Id,
+            Message = "Por que errei?",
+            AskedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static ExamNotice CreateExamNotice() => new()

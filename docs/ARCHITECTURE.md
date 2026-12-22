@@ -14,7 +14,7 @@ apps/web ──HTTP──> apps/api ──┐
 
 - `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
 - `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
-- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `MockExams`, `Practice`, `StudyGoals`, `StudyPlans`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
+- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `MockExams`, `Practice`, `StudyGoals`, `StudyPlans`, `Tutor`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
 - `apps/importer`: lê `data/private/` (ou os exemplos de `data/`) e grava no banco. Rodar de novo não duplica nada. Também lê provas da Cebraspe em PDF.
 
 ## Plano de estudo
@@ -38,6 +38,20 @@ O relógio é do servidor, que guarda quando o simulado acaba e recusa escolhas 
 
 As escolhas são salvas uma por vez, na ordem, e a entrega espera a última. Na entrega elas viram respostas comuns, então contam no progresso e no plano de estudo. Descartar apaga tudo.
 
+## Tira-dúvidas
+
+A pessoa pergunta sobre uma questão que já respondeu e a resposta da IA aparece aos poucos.
+
+1. `POST /api/practice/questions/{id}/tutor-turns` confere edital, questão, resposta anterior e limites. Uma trava por pessoa impede que duas abas passem do limite.
+2. `TutorService` grava a pergunta antes de chamar a IA, então a que falha também conta no limite. A resposta só é gravada inteira.
+3. `TutorPromptBuilder` monta a instrução, a questão com o gabarito e as 10 últimas trocas, sempre lidas do banco.
+4. `ITutorModel` devolve o texto em pedaços. `AnthropicTutorModel` usa o SDK oficial e `SampleTutorModel` devolve um texto fixo. Quem escolhe é `Tutor:Provider`.
+5. A API repassa cada pedaço por **SSE** (Server-Sent Events): uma resposta HTTP comum, `text/event-stream`, que fica aberta. Os eventos são `delta`, `done` e `failed`.
+
+Se a pessoa para ou sai da questão, o navegador fecha a conexão, o `CancellationToken` é acionado e a chamada paga é interrompida. Nada tenta de novo sozinho, nem o SDK nem o front, para uma queda de rede não gerar duas cobranças.
+
+Contra respostas inventadas, a instrução trata o gabarito oficial como fato, pede que a IA admita dúvida e proíbe citar lei de memória. A tela avisa que não há fonte conferida.
+
 ## Client da API
 
 O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em tipos, funções de chamada e opções do TanStack Query, e o Nx roda tudo na ordem certa antes de `dev`, `build`, `typecheck` e `test`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
@@ -54,6 +68,7 @@ O front não escreve chamada, tipo nem chave de cache à mão. [`api-client.ts`]
 - O progresso usa a última resposta de cada questão. Anuladas e inutilizáveis ficam de fora.
 - `ExamNoticePart` liga o edital às provas que podem ser refeitas, com os pontos e o mínimo de cada parte.
 - `MockExam` é um simulado, com as questões e as escolhas em `MockExamQuestion`. O banco garante um só aberto por pessoa. Na entrega, cada escolha vira uma `Answer`; a nota é calculada na leitura.
+- `TutorTurn` é uma pergunta à IA e a resposta, com o modelo e os tokens usados. Sem resposta, ela falhou ou foi interrompida e não aparece.
 
 ## Login
 

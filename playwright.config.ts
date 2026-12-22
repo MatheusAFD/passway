@@ -16,8 +16,7 @@ export default defineConfig({
       command:
         'pnpm db:migrate && dotnet run --project apps/importer -- seed data --examples && dotnet run --project apps/api',
       url: 'http://localhost:4000/health',
-      env: { ConnectionStrings__Default: exampleDatabase },
-      // A running `pnpm dev` uses the student's database, with real content and progress.
+      env: { ConnectionStrings__Default: exampleDatabase, Tutor__Provider: 'Sample' },
       reuseExistingServer: false,
       timeout: 120_000,
       name: 'Api',

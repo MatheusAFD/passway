@@ -63,6 +63,13 @@ Code, routes, database and commits are in English. Only text shown to people is 
 - Settings are options classes with `.Validate(...).ValidateOnStart()`, and each message starts with the setting's key. Each module registers its own in an `Add...` method, called by `Program.cs`.
 - Never log login tokens or e-mails.
 
+## AI
+
+- The model is behind `ITutorModel`. Tests use `FakeTutorModel` or `SampleTutorModel`; never call the paid API in a test or without asking.
+- Never log what the person asked, what the model replied or the provider's error message.
+- A call to the model is never repeated automatically, and it stops when the person leaves: pass the `CancellationToken` through.
+- The correct choice only goes to the model for a question the person has answered.
+
 ## Exam content
 
 - Never commit real questions, exam notices or PDFs. Tests and `data/` use made-up questions only.

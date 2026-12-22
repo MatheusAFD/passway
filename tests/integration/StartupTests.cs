@@ -15,6 +15,7 @@ public sealed class StartupTests(TestContext testContext)
         ["Auth:WebBaseUrl"] = "https://passway.example.com",
         ["Email:From"] = "Passway <passway@example.com>",
         ["Email:ResendApiKey"] = "test-key",
+        ["Tutor:AnthropicApiKey"] = "test-key",
     };
 
     [TestMethod]
@@ -36,6 +37,10 @@ public sealed class StartupTests(TestContext testContext)
     [DataRow("Auth:RequestsPerMinute", "0")]
     [DataRow("Email:From", "")]
     [DataRow("Email:ResendApiKey", "")]
+    [DataRow("Tutor:AnthropicApiKey", "")]
+    [DataRow("Tutor:Model", "")]
+    [DataRow("Tutor:TurnsPerMinute", "0")]
+    [DataRow("Tutor:TurnsPerDay", "0")]
     public async Task Start_WithAnInvalidSetting_FailsNamingIt(string setting, string value)
     {
         await using var factory = new WebApplicationFactory<Program>();

@@ -39,6 +39,15 @@ setStudyGoal.mutate({ body: { examNoticeSlug } })
 
 When one action picks between two endpoints, call the generated functions inside `mutationFn` with `throwOnError: true`, as in [`use-set-session-completed.ts`](../modules/study-plan/hooks/use-set-session-completed.ts).
 
+### Event stream
+
+An endpoint that answers `text/event-stream` returns `{ stream }` instead of `{ data, error }`. Read it with `for await`, as in [`stream-tutor-reply.ts`](../modules/tutor/utils/stream-tutor-reply.ts), and always pass:
+
+- `fetch: fetchEventStream`, so that a refused call becomes an `ApiError`;
+- `sseMaxRetryAttempts: 1`, because the client repeats a failed call forever by default;
+- `onSseError`, because the loop just ends when the connection fails;
+- `signal`, so that leaving the screen stops the server too.
+
 ### Outside React
 
 In `beforeLoad` and event handlers, call the function and read `error`. On the server, forward the person's cookie in that call only:
