@@ -1,6 +1,7 @@
+import { formatQuestionCount } from '@/common/utils/format'
 import { formatDuration } from '@/modules/study-plan/utils/format'
 import type { FullExamOptionResponse, ShortExamOptionResponse } from '@repo/api-types'
-import { formatPenalty, formatQuestionCount } from './format'
+import { formatPenalty } from './format'
 
 export function describeFullExam({
   questionCount,

@@ -1,13 +1,9 @@
+import { formatQuestionCount, formatScoreShare } from '@/common/utils/format'
 import type { PastMockExamResponse } from '@repo/api-types'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
 import { Link } from '@tanstack/react-router'
-import {
-  formatPoints,
-  formatQuestionCount,
-  formatScoreShare,
-  formatStartDate,
-} from '../utils/format'
+import { formatPoints, formatStartDate } from '../utils/format'
 
 interface PastMockExamsProps {
   mockExams: PastMockExamResponse[]

@@ -1,3 +1,4 @@
+import { formatQuestionCount } from '@/common/utils/format'
 import { formatExamDate, formatExamShare } from '@/modules/exam-notices/utils/format'
 import type {
   StudyForecastResponse,
@@ -82,7 +83,7 @@ export function formatSessionSteps({
 }: Pick<StudySessionResponse, 'readingMinutes' | 'questionCount'>): string {
   const reading = `${readingMinutes} min de leitura`
   if (questionCount === 0) return reading
-  return `${reading}, depois ${questionCount} ${questionCount === 1 ? 'questão' : 'questões'}`
+  return `${reading}, depois ${formatQuestionCount(questionCount)}`
 }
 
 function formatStudyTime(minutes: number): string {

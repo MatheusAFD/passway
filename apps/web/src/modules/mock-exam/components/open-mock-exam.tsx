@@ -1,9 +1,10 @@
+import { formatQuestionCount } from '@/common/utils/format'
 import { useSubmitMockExam } from '@/services/http/mock-exam/use-mock-exam-service'
 import type { OpenMockExamResponse } from '@repo/api-types'
 import { Button, buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { formatQuestionCount, formatTimeLeft } from '../utils/format'
+import { formatTimeLeft } from '../utils/format'
 
 interface OpenMockExamProps {
   mockExam: OpenMockExamResponse

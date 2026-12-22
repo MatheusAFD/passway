@@ -1,12 +1,7 @@
+import { formatScoreShare } from '@/common/utils/format'
 import type { MockExamResultResponse } from '@repo/api-types'
 import { Card, CardContent } from '@repo/ui/components/card'
-import {
-  formatMinimum,
-  formatNumber,
-  formatPenalty,
-  formatPoints,
-  formatScoreShare,
-} from '../utils/format'
+import { formatMinimum, formatNumber, formatPenalty, formatPoints } from '../utils/format'
 
 interface ResultSummaryProps {
   result: MockExamResultResponse
