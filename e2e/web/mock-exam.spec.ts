@@ -1,0 +1,135 @@
+import { type Page, expect, test } from '@playwright/test'
+import { signIn } from './support/auth'
+import { chooseExamNotice } from './support/exam-notice'
+
+const MINUTE = 60_000
+
+async function openMockExams(page: Page) {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/dashboard')
+  await page.getByRole('link', { name: 'Fazer simulado' }).click()
+  await expect(page.getByRole('heading', { name: 'Simulado', exact: true })).toBeVisible()
+}
+
+async function answer(page: Page, position: number, choice: 'Certo' | 'Errado') {
+  await page.getByRole('button', { name: new RegExp(`^Questão ${position},`) }).click()
+  const saved = page.waitForResponse((response) => response.url().endsWith('/choice'))
+  await page
+    .getByRole('article', { name: `Questão ${position} de` })
+    .getByRole('button', { name: choice })
+    .click()
+  await saved
+  await expect(page.getByRole('button', { name: `Questão ${position}, respondida` })).toBeVisible()
+}
+
+async function submit(page: Page) {
+  await page.getByRole('button', { name: 'Entregar' }).click()
+  await page.getByRole('button', { name: 'Entregar simulado' }).click()
+  await expect(page.getByRole('heading', { name: 'Resultado' })).toBeVisible()
+}
+
+test('takes a short exam, reloads in the middle and sees the score', async ({ page }) => {
+  await openMockExams(page)
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+  await expect(page.getByRole('timer')).toHaveText('faltam 14 min')
+  await expect(page.getByText('Questão 1 de 8')).toBeVisible()
+
+  for (const position of [1, 2, 3, 4]) await answer(page, position, 'Certo')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Questão 4, respondida' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Questão 5, em branco' })).toBeVisible()
+  await expect(page.getByText('✓ gabarito')).toHaveCount(0)
+
+  for (const position of [5, 6, 7, 8]) await answer(page, position, 'Certo')
+  await page.getByRole('button', { name: 'Limpar resposta' }).click()
+  await expect(page.getByRole('button', { name: 'Questão 8, em branco' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Entregar' }).click()
+  await expect(page.getByText('Você deixou 1 questão em branco.')).toBeVisible()
+  await page.getByRole('button', { name: 'Entregar simulado' }).click()
+
+  await expect(page.getByText('1 ponto de 8 (12%)')).toBeVisible()
+  await expect(page.getByText('Certas 4 · Erradas 3 · Em branco 1')).toBeVisible()
+  await expect(page.getByText('mínimo do edital')).toHaveCount(0)
+  await expect(page.getByRole('article')).toHaveCount(3)
+  await expect(page.getByRole('button', { name: 'Certo (sua resposta)' })).toHaveCount(3)
+  await page.getByRole('button', { name: 'Em branco (1)' }).click()
+  await expect(page.getByText('– Você deixou em branco')).toBeVisible()
+
+  await page.goBack()
+  await expect(page.getByRole('timer')).toHaveCount(0)
+  await page.goto('/practice')
+  await expect(page.getByText('No total: 4 de 7 certas')).toBeVisible()
+  await page.goto('/mock-exams')
+  await expect(page.getByText('Curto, 8 questões')).toBeVisible()
+  await expect(page.getByText('1 ponto (12%)')).toBeVisible()
+})
+
+test('takes a whole exam and compares it with the minimum of the notice', async ({ page }) => {
+  await openMockExams(page)
+  await page.getByRole('button', { name: 'Começar: Exemplo: Técnico Administrativo' }).click()
+  await expect(page.getByRole('timer')).toHaveText('faltam 2h20')
+  await expect(page.getByText('Questão 1 de 9')).toBeVisible()
+  await answer(page, 2, 'Certo')
+  await answer(page, 3, 'Certo')
+  await submit(page)
+
+  await expect(page.getByText('3 pontos de 9 (33%)')).toBeVisible()
+  await expect(page.getByText('Acima do mínimo do edital (3)')).toBeVisible()
+  await expect(page.getByText('Em branco 6 · Anuladas 1')).toBeVisible()
+  await expect(page.getByText('3 de 9 · mínimo 3 ✓ alcançado')).toBeVisible()
+  await expect(page.getByText('Anulada: todos ganham o ponto')).toBeVisible()
+  await expect(page.getByText(/aprovad/i)).toHaveCount(0)
+})
+
+test('submits by itself when the time runs out', async ({ page }) => {
+  await openMockExams(page)
+  await page.clock.install()
+  await page.reload()
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+  await expect(page.getByRole('timer')).toHaveText('faltam 14 min')
+
+  await page.clock.fastForward(5 * MINUTE)
+  await expect(page.getByRole('timer')).toHaveText(/faltam (8:\d\d|9:00)/)
+  await expect(page.getByText('Reta final: menos de 10 minutos.')).toBeVisible()
+  await answer(page, 2, 'Certo')
+  await expect(page.getByRole('timer')).toHaveText(/faltam 8:\d\d/)
+
+  await page.clock.fastForward(9 * MINUTE)
+  await expect(page.getByRole('heading', { name: 'Resultado' })).toBeVisible()
+  await expect(page.getByText('1 ponto de 8 (12%)')).toBeVisible()
+})
+
+test('shows an answer that was not saved and saves it again', async ({ page }) => {
+  await openMockExams(page)
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+  await page.route('**/choice', (route) => route.abort())
+  await page.getByRole('button', { name: 'Certo' }).click()
+  await expect(page.getByText('Esta resposta não foi salva.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Questão 1, não foi salva' })).toBeVisible()
+  await page.getByRole('button', { name: 'Entregar' }).click()
+  await expect(page.getByText('1 questão sem salvar: volte e salve de novo.')).toBeVisible()
+  await page.getByRole('button', { name: 'Voltar ao simulado' }).click()
+
+  await page.unroute('**/choice')
+  await page.getByRole('button', { name: 'Salvar de novo' }).click()
+  await expect(page.getByRole('button', { name: 'Questão 1, respondida' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Questão 1, respondida' })).toBeVisible()
+})
+
+test('leaves, comes back and discards the open exam', async ({ page }) => {
+  await openMockExams(page)
+  await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
+  await expect(page.getByRole('timer')).toBeVisible()
+  await page.getByRole('link', { name: 'Passway' }).click()
+  await page.getByRole('link', { name: /Simulado aberto: faltam/ }).click()
+  await expect(page.getByRole('button', { name: 'Começar: 8 questões' })).toBeDisabled()
+  await page.getByRole('link', { name: 'Continuar simulado' }).click()
+
+  await page.getByRole('button', { name: 'Descartar' }).click()
+  await page.getByRole('button', { name: 'Descartar simulado' }).click()
+  await expect(page.getByRole('button', { name: 'Começar: 8 questões' })).toBeEnabled()
+  await expect(page.getByRole('heading', { name: 'Anteriores' })).toHaveCount(0)
+})

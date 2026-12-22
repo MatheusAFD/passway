@@ -1,31 +1,30 @@
-import type { AnswerResultResponse, PracticeQuestionResponse } from '@repo/api-types'
+import type { PracticeQuestionResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 import { formatChoice } from '../utils/format'
 
 interface QuestionChoicesProps {
-  question: PracticeQuestionResponse
-  selected: string | undefined
-  result: AnswerResultResponse | undefined
+  question: Pick<PracticeQuestionResponse, 'type' | 'options'>
+  selected: string | null | undefined
+  correctChoice: string | null | undefined
   disabled: boolean
-  onSelect: (choice: string) => void
+  onSelect?: (choice: string) => void
 }
 
 export function QuestionChoices({
   question,
   selected,
-  result,
+  correctChoice,
   disabled,
   onSelect,
 }: QuestionChoicesProps) {
   function describe(choice: string) {
-    if (!result) return null
-    if (choice === result.correctChoice) return '✓ gabarito'
+    if (choice === correctChoice) return '✓ gabarito'
     return choice === selected ? 'sua resposta' : null
   }
 
   function variantFor(choice: string) {
-    return result?.correctChoice === choice ? 'default' : 'outline'
+    return choice === (correctChoice ?? selected) ? 'default' : 'outline'
   }
 
   if (question.type === 'TrueFalse') {
@@ -37,7 +36,7 @@ export function QuestionChoices({
             size="lg"
             variant={variantFor(choice)}
             disabled={disabled}
-            onClick={() => onSelect(choice)}
+            onClick={() => onSelect?.(choice)}
             className={cn(describe(choice) && 'disabled:opacity-100')}
           >
             {formatChoice(question.type, choice)}
@@ -55,7 +54,7 @@ export function QuestionChoices({
           key={letter}
           variant={variantFor(letter)}
           disabled={disabled}
-          onClick={() => onSelect(letter)}
+          onClick={() => onSelect?.(letter)}
           className={cn(
             'h-auto justify-start whitespace-normal py-3 text-left',
             describe(letter) && 'disabled:opacity-100',

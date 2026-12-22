@@ -4,6 +4,7 @@ import { Button } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
 import { useEffect, useRef } from 'react'
 import { formatChoice } from '../utils/format'
+import { QuestionBody } from './question-body'
 import { QuestionChoices } from './question-choices'
 
 interface QuestionCardProps {
@@ -49,19 +50,16 @@ export function QuestionCard({ question, focusOnMount, onNext }: QuestionCardPro
           </p>
         </CardHeader>
         <CardContent className="space-y-5 leading-relaxed">
-          {question.passage && (
-            <details open className="rounded-md bg-muted p-4 text-sm">
-              <summary className="cursor-pointer font-medium">Texto de apoio</summary>
-              <p className="mt-3 whitespace-pre-line">{question.passage}</p>
-            </details>
-          )}
-          {question.command && <p className="text-muted-foreground">{question.command}</p>}
-          <p className="whitespace-pre-line text-lg">{question.statement}</p>
+          <QuestionBody
+            passage={question.passage}
+            command={question.command}
+            statement={question.statement}
+          />
 
           <QuestionChoices
             question={question}
-            selected={submitAnswer.variables?.choice}
-            result={result}
+            selected={result && submitAnswer.variables?.choice}
+            correctChoice={result?.correctChoice}
             disabled={submitAnswer.isPending || !!result}
             onSelect={(choice) => submitAnswer.mutate({ questionId: question.id, choice })}
           />
