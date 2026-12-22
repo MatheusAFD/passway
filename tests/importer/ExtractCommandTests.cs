@@ -60,6 +60,17 @@ public sealed class ExtractCommandTests
         Assert.AreEqual("ainda não sei ler provas desta banca", exception.Message);
     }
 
+    [TestMethod]
+    public void Run_MissingPdf_ThrowsNamingIt()
+    {
+        var missing = Path.Combine(_directory, "nao-existe.pdf");
+
+        var exception = Assert.ThrowsExactly<InvalidDataException>(
+            () => ExtractCommand.Run(missing, missing, _directory));
+
+        Assert.AreEqual($"não achei o arquivo {missing}", exception.Message);
+    }
+
     private string Extract(string header = "CEBRASPE - EDITAL 2027")
     {
         var examPdf = WritePdf(

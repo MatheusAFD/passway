@@ -14,6 +14,11 @@ internal static class PdfTextReader
 
     public static IReadOnlyList<TextLine> Read(string path)
     {
+        if (!File.Exists(path))
+        {
+            throw new InvalidDataException($"não achei o arquivo {path}");
+        }
+
         using var document = PdfDocument.Open(path);
         return [.. document.GetPages().SelectMany(ReadPage)];
     }
