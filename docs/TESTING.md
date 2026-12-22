@@ -23,9 +23,19 @@ npx playwright show-report
 - Cada teste de integração recebe um banco PostgreSQL próprio, copiado de um modelo já migrado. Precisa do Docker ligado.
 - `ApiFactory` sobe a API em memória com relógio (`Clock`), e-mail (`Emails`) e IA (`Tutor`) falsos. `CreateSignedInClientAsync` devolve um cliente já logado.
 
+### Medição do assistente
+
+`AssistantEvals` faz 15 perguntas à IA de verdade e confere por código se ela consultou o dado certo, usou os números certos e recusou o que devia. **Cada execução é cobrada**, então ela fica pulada até você pedir. Usa a chave guardada em `user-secrets`:
+
+```bash
+PASSWAY_RUN_PAID_EVALS=1 dotnet test --project tests/integration/Passway.Integration.Tests.csproj --filter "FullyQualifiedName~AssistantEvals" --output Detailed
+```
+
+Rode depois de mudar a instrução, as consultas ou o modelo. As respostas da IA variam, então leia a que falhou antes de concluir que piorou. Para conferir só a montagem, sem custo, acrescente `Tutor__Provider=Sample`: as respostas são de exemplo e a maioria falha.
+
 ## Testes no navegador
 
-Nenhum teste chama a IA de verdade: o Playwright liga a API com `Tutor__Provider=Sample`, que vale mais que a chave guardada na sua máquina.
+Nenhum teste do navegador chama a IA de verdade: o Playwright liga a API com `Tutor__Provider=Sample`, que vale mais que a chave guardada na sua máquina.
 
 O Playwright cria o banco `passway_e2e`, carrega só os exemplos e sobe a API e a web. Seu banco local não é tocado. Pare o `pnpm dev` antes, porque a API usa a mesma porta. PostgreSQL e Mailpit precisam estar ligados (`docker compose up -d`).
 

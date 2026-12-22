@@ -169,58 +169,7 @@ internal static class PracticeEndpoints
             return ExamNoticeRequired();
         }
 
-        var totals = await PracticeQueries.GetTopicTotalsAsync(db, examNotice.Id, userId, cancellationToken);
-
-        var topics = await db.ExamNotices
-            .Where(notice => notice.Id == examNotice.Id)
-            .SelectMany(notice => notice.Subjects)
-            .SelectMany(
-                subject => subject.Items,
-                (subject, item) => new { SubjectPosition = subject.Position, Item = item })
-            .SelectMany(subjectItem => subjectItem.Item.Topics, (subjectItem, topic) => new
-            {
-                subjectItem.SubjectPosition,
-                ItemPosition = subjectItem.Item.Position,
-                topic.Id,
-                topic.Slug,
-                topic.Name,
-                SubjectSlug = topic.Subject.Slug,
-                SubjectName = topic.Subject.Name,
-            })
-            .OrderBy(topic => topic.SubjectPosition)
-            .ThenBy(topic => topic.ItemPosition)
-            .ThenBy(topic => topic.Name)
-            .ToListAsync(cancellationToken);
-
-        List<SubjectProgressResponse> subjects =
-        [
-            .. topics
-                .DistinctBy(topic => topic.Id)
-                .GroupBy(topic => new { topic.SubjectSlug, topic.SubjectName })
-                .Select(group =>
-                {
-                    List<TopicProgressResponse> topicProgress =
-                    [
-                        .. group.Select(topic =>
-                        {
-                            var total = totals.GetValueOrDefault(topic.Id);
-                            return new TopicProgressResponse(
-                                topic.Slug,
-                                topic.Name,
-                                total?.Available ?? 0,
-                                total?.Answered ?? 0,
-                                total?.Correct ?? 0);
-                        }),
-                    ];
-                    return new SubjectProgressResponse(
-                        group.Key.SubjectSlug,
-                        group.Key.SubjectName,
-                        topicProgress.Sum(topic => topic.Available),
-                        topicProgress.Sum(topic => topic.Answered),
-                        topicProgress.Sum(topic => topic.Correct),
-                        topicProgress);
-                }),
-        ];
+        var subjects = await PracticeQueries.GetProgressAsync(db, examNotice.Id, userId, cancellationToken);
 
         return TypedResults.Ok(new PracticeProgressResponse(
             examNotice.Name,

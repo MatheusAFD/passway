@@ -14,7 +14,7 @@ apps/web ──HTTP──> apps/api ──┐
 
 - `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
 - `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
-- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `MockExams`, `Practice`, `StudyGoals`, `StudyPlans`, `Tutor`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
+- `apps/api`: uma pasta por módulo (`Assistant`, `Auth`, `ExamNotices`, `MockExams`, `Practice`, `StudyGoals`, `StudyPlans`, `Tutor`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
 - `apps/importer`: lê `data/private/` (ou os exemplos de `data/`) e grava no banco. Rodar de novo não duplica nada. Também lê provas da Cebraspe em PDF.
 
 ## Plano de estudo
@@ -43,14 +43,29 @@ As escolhas são salvas uma por vez, na ordem, e a entrega espera a última. Na 
 A pessoa pergunta sobre uma questão que já respondeu e a resposta da IA aparece aos poucos.
 
 1. `POST /api/practice/questions/{id}/tutor-turns` confere edital, questão, resposta anterior e limites. Uma trava por pessoa impede que duas abas passem do limite.
-2. `TutorService` grava a pergunta antes de chamar a IA, então a que falha também conta no limite. A resposta só é gravada inteira.
+2. `TutorService` grava a pergunta antes de chamar a IA pelo `TutorTurnRunner`, então a que falha também conta no limite. A resposta só é gravada inteira.
 3. `TutorPromptBuilder` monta a instrução, a questão com o gabarito e as 10 últimas trocas, sempre lidas do banco.
 4. `ITutorModel` devolve o texto em pedaços. `AnthropicTutorModel` usa o SDK oficial e `SampleTutorModel` devolve um texto fixo. Quem escolhe é `Tutor:Provider`.
-5. A API repassa cada pedaço por **SSE** (Server-Sent Events): uma resposta HTTP comum, `text/event-stream`, que fica aberta. Os eventos são `delta`, `done` e `failed`.
+5. A API repassa cada pedaço por **SSE** (Server-Sent Events): uma resposta HTTP comum, `text/event-stream`, que fica aberta. Os eventos são `source`, `delta`, `done` e `failed`.
 
 Se a pessoa para ou sai da questão, o navegador fecha a conexão, o `CancellationToken` é acionado e a chamada paga é interrompida. Nada tenta de novo sozinho, nem o SDK nem o front, para uma queda de rede não gerar duas cobranças.
 
 Contra respostas inventadas, a instrução trata o gabarito oficial como fato, pede que a IA admita dúvida e proíbe citar lei de memória. A tela avisa que não há fonte conferida.
+
+## Assistente
+
+A pessoa pergunta sobre o próprio estudo em qualquer página. Os dados não vão todos no começo: a IA pede o que precisa por **ferramentas** (tool use) e o código responde.
+
+1. `POST /api/assistant/turns` confere edital, simulado aberto e limites. O limite é o mesmo do tira-dúvidas.
+2. `AssistantTools` descreve cinco consultas: edital, progresso, semana de estudo, questões respondidas e simulados. Elas só leem. A pessoa vem do login e a IA nunca informa de quem são os dados.
+3. A IA pede uma consulta, `AnthropicTutorModel` a executa e devolve o resultado em JSON, com as porcentagens já calculadas. Isso se repete em até 4 chamadas por pergunta, e a última não pode mais consultar.
+4. Cada consulta gera um evento `source`. A tela mostra o que foi consultado, com link para a página de onde o dado vem.
+
+Uma questão ainda não respondida nunca aparece nas consultas, e o assistente não responde durante um simulado. Uma consulta que não existe ou um assunto fora do edital voltam como aviso para a IA, sem derrubar a resposta.
+
+As instruções e as ferramentas são iguais em toda pergunta, então ficam no cache da Anthropic e custam menos nas chamadas seguintes. Por isso a data de hoje vem das consultas, não da instrução.
+
+"Nova conversa" arquiva as perguntas em vez de apagar, para elas continuarem contando no limite.
 
 ## Client da API
 
@@ -68,7 +83,7 @@ O front não escreve chamada, tipo nem chave de cache à mão. [`api-client.ts`]
 - O progresso usa a última resposta de cada questão. Anuladas e inutilizáveis ficam de fora.
 - `ExamNoticePart` liga o edital às provas que podem ser refeitas, com os pontos e o mínimo de cada parte.
 - `MockExam` é um simulado, com as questões e as escolhas em `MockExamQuestion`. O banco garante um só aberto por pessoa. Na entrega, cada escolha vira uma `Answer`; a nota é calculada na leitura.
-- `TutorTurn` é uma pergunta à IA e a resposta, com o modelo e os tokens usados. Sem resposta, ela falhou ou foi interrompida e não aparece.
+- `TutorTurn` é uma pergunta à IA e a resposta, com o modelo, os tokens usados e as consultas feitas. Sem questão, é do assistente. Sem resposta, ela falhou ou foi interrompida e não aparece.
 
 ## Login
 

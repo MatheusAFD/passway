@@ -1,6 +1,6 @@
 # Passway
 
-App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões, acompanha o % de acertos por assunto, recebe um plano de estudo semanal que cabe na sua rotina, faz simulados com tempo e nota e tira dúvidas com IA das questões que já respondeu.
+App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões, acompanha o % de acertos por assunto, recebe um plano de estudo semanal que cabe na sua rotina, faz simulados com tempo e nota, tira dúvidas com IA das questões que já respondeu e conversa com um assistente que conhece o próprio estudo.
 
 ## Stack
 
@@ -82,9 +82,11 @@ Para carregar uma prova da Cebraspe:
 
 `data/private/` só existe na sua máquina: guarde uma cópia.
 
-## Tira-dúvidas com IA
+## IA
 
-Em desenvolvimento o tira-dúvidas devolve um texto de exemplo, sem conta e sem custo. Para usar a IA de verdade, crie uma chave no [Console da Anthropic](https://platform.claude.com/) e guarde-a fora do repositório:
+Há duas conversas: o **tira-dúvidas**, em cada questão respondida, e o **assistente**, no topo de qualquer página, que consulta edital, progresso, plano, questões respondidas e simulados da pessoa.
+
+Em desenvolvimento as duas devolvem um texto de exemplo, sem conta e sem custo. Para usar a IA de verdade, crie uma chave no [Console da Anthropic](https://platform.claude.com/) e guarde-a fora do repositório:
 
 ```bash
 dotnet user-secrets set Tutor:AnthropicApiKey "sua-chave" --project apps/api
@@ -97,13 +99,13 @@ Para voltar ao exemplo:
 dotnet user-secrets remove Tutor:Provider --project apps/api
 ```
 
-Cada pergunta é cobrada na sua conta da Anthropic e envia para ela o texto da questão e a conversa, sem nome nem e-mail. A Anthropic guarda esses dados pelo prazo da política dela. Se trocar o modelo para `claude-opus-5-6`, ele exige 30 dias de retenção.
+Cada pergunta é cobrada na sua conta da Anthropic e envia para ela a conversa e o que a resposta precisa: o texto da questão ou os dados de estudo consultados, sem nome nem e-mail. No assistente, uma pergunta pode fazer até 4 chamadas. A Anthropic guarda esses dados pelo prazo da política dela. Se trocar o modelo para `claude-opus-5-6`, ele exige 30 dias de retenção.
 
 | Configuração | Padrão |
 |---|---|
 | `Tutor:Model` | `claude-sonnet-5-6` |
-| `Tutor:TurnsPerMinute` | 10 por pessoa |
-| `Tutor:TurnsPerDay` | 50 por pessoa |
+| `Tutor:TurnsPerMinute` | 10 por pessoa, somando as duas conversas |
+| `Tutor:TurnsPerDay` | 50 por pessoa, somando as duas conversas |
 
 ## Produção
 
@@ -116,13 +118,13 @@ Configuração da API por variáveis de ambiente:
 | `AllowedOrigins__0` | origem do site, para o CORS |
 | `Email__From` | remetente, em um domínio verificado no Resend |
 | `Email__ResendApiKey` | chave do Resend |
-| `Tutor__AnthropicApiKey` | chave da Anthropic, usada pelo tira-dúvidas |
+| `Tutor__AnthropicApiKey` | chave da Anthropic, usada pelo tira-dúvidas e pelo assistente |
 
 Todas são obrigatórias. Se faltar alguma, a API não liga e o erro diz qual.
 
 Antes de publicar:
 
 - Web e API precisam responder no mesmo host (por exemplo, `/api` no mesmo domínio). O cookie `__Host-passway` não vale entre subdomínios.
-- Um proxy não pode juntar as respostas `text/event-stream` antes de repassar. Se juntar, o tira-dúvidas só aparece no fim.
+- Um proxy não pode juntar as respostas `text/event-stream` antes de repassar. Se juntar, a resposta da IA só aparece no fim.
 - Atrás de um proxy, a API precisa receber o IP real da pessoa. Sem isso, o limite de pedidos de login vale para todo mundo junto.
 - As chaves do ASP.NET Data Protection precisam ficar guardadas entre publicações. Sem isso, cada publicação desloga todo mundo.

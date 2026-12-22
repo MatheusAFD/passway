@@ -5,6 +5,7 @@ internal enum TutorError
     ExamNoticeRequired,
     QuestionNotFound,
     AnswerRequired,
+    MockExamRunning,
     MinuteLimit,
     DayLimit,
 }
