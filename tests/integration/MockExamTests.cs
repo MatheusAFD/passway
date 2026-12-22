@@ -396,6 +396,35 @@ public sealed class MockExamTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Start_ShortWithAnExpiredOne_DrawsWhatItDidNotAnswer()
+    {
+        await SampleData.LoadAsync(
+            _api,
+            [SampleData.Court, Agency],
+            [
+                Basics,
+                Specifics,
+                Exam("language", "Cebraspe", [.. Enumerable.Range(1, 58).Select(number => Question(number, "crase"))]),
+            ],
+            Token);
+        var expired = await StartShortAsync(30);
+        for (var position = 1; position <= 30; position++)
+        {
+            await ChooseAsync(expired, position, "C");
+        }
+
+        _api.Clock.Now = Start.AddDays(2);
+        var next = await StartShortAsync(30);
+
+        await using var db = _api.CreateContext();
+        var drawnAgain = await db.MockExams
+            .Where(mockExam => mockExam.Id == next)
+            .SelectMany(mockExam => mockExam.Questions)
+            .CountAsync(question => question.Question.Answers.Count > 0, Token);
+        Assert.AreEqual(0, drawnAgain);
+    }
+
+    [TestMethod]
     public async Task Discard_OpenOne_LeavesNoTrace()
     {
         var id = await StartFullAsync();

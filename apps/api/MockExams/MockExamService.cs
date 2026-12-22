@@ -71,6 +71,8 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         string? examNoticeSlug,
         CancellationToken cancellationToken)
     {
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
+
         var rules = await db.ExamNotices
             .Where(notice => notice.Slug == examNoticeSlug && notice.Parts.Count > 0)
             .Select(notice => new Rules(notice.Id, notice.ExamDurationMinutes, notice.WrongAnswerPenalty))
@@ -78,6 +80,11 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         if (rules is null)
         {
             return (default, MockExamError.NotFound);
+        }
+
+        if (!await TryCloseOpenAsync(userId, cancellationToken))
+        {
+            return (default, MockExamError.AlreadyOpen);
         }
 
         var questions = await db.ExamNotices
@@ -90,7 +97,9 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             .Select(partQuestion => new DrawnQuestion(partQuestion.Question.Id, partQuestion.Part.PointsPerQuestion))
             .ToListAsync(cancellationToken);
 
-        return await StartAsync(userId, MockExamKind.FullExam, rules, questions, cancellationToken);
+        var id = await AddAsync(userId, MockExamKind.FullExam, rules, questions, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return (id, null);
     }
 
     public async Task<(Guid Id, MockExamError? Error)> StartShortExamAsync(
@@ -98,10 +107,17 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         int? size,
         CancellationToken cancellationToken)
     {
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
+
         var notice = await GetChosenNoticeAsync(userId, cancellationToken);
         if (notice is null)
         {
             return (default, MockExamError.ExamNoticeRequired);
+        }
+
+        if (!await TryCloseOpenAsync(userId, cancellationToken))
+        {
+            return (default, MockExamError.AlreadyOpen);
         }
 
         var subjects = await GetSubjectsAsync(notice, userId, cancellationToken);
@@ -122,12 +138,14 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
                 .Select(question => new DrawnQuestion(question.Id, subject.Weight))),
         ];
 
-        return await StartAsync(
+        var id = await AddAsync(
             userId,
             MockExamKind.ShortExam,
             new Rules(notice.Id, option.DurationMinutes, notice.WrongAnswerPenalty),
             questions,
             cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return (id, null);
     }
 
     public async Task<(MockExamResponse? MockExam, MockExamError? Error)> GetAsync(
@@ -297,28 +315,32 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             null);
     }
 
-    private async Task<(Guid Id, MockExamError? Error)> StartAsync(
+    private async Task<bool> TryCloseOpenAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var openMockExam = await db.MockExams.SingleOrDefaultAsync(
+            mockExam => mockExam.UserId == userId && mockExam.SubmittedAt == null,
+            cancellationToken);
+        if (openMockExam is null)
+        {
+            return true;
+        }
+
+        if (IsRunning(openMockExam))
+        {
+            return false;
+        }
+
+        await SubmitAsync(openMockExam, cancellationToken);
+        return true;
+    }
+
+    private async Task<Guid> AddAsync(
         Guid userId,
         MockExamKind kind,
         Rules rules,
         List<DrawnQuestion> questions,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
-
-        var openMockExam = await db.MockExams.SingleOrDefaultAsync(
-            mockExam => mockExam.UserId == userId && mockExam.SubmittedAt == null,
-            cancellationToken);
-        if (openMockExam is not null && IsRunning(openMockExam))
-        {
-            return (default, MockExamError.AlreadyOpen);
-        }
-
-        if (openMockExam is not null)
-        {
-            await SubmitAsync(openMockExam, cancellationToken);
-        }
-
         var now = clock.GetUtcNow();
         var mockExam = new MockExam
         {
@@ -340,8 +362,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         };
         db.MockExams.Add(mockExam);
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return (mockExam.Id, null);
+        return mockExam.Id;
     }
 
     // Choices become ordinary answers, so practice and the study plan need no special case.
