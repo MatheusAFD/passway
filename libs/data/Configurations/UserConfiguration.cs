@@ -9,7 +9,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.Property(user => user.Id).ValueGeneratedNever();
-        builder.Property(user => user.Email).HasMaxLength(254);
+        builder.Property(user => user.Email).HasMaxLength(User.EmailMaxLength);
         builder.HasIndex(user => user.Email).IsUnique();
     }
 }

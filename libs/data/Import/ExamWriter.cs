@@ -11,9 +11,9 @@ internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topi
     {
         var exam = await db.Exams
             .AsSplitQuery()
-            .Include(e => e.Passages)
-            .Include(e => e.Questions).ThenInclude(question => question.Options)
-            .SingleOrDefaultAsync(e => e.Slug == file.Slug, cancellationToken);
+            .Include(exam => exam.Passages)
+            .Include(exam => exam.Questions).ThenInclude(question => question.Options)
+            .SingleOrDefaultAsync(exam => exam.Slug == file.Slug, cancellationToken);
         if (exam is null)
         {
             exam = new Exam
@@ -47,25 +47,25 @@ internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topi
 
     private async Task RemoveMissingQuestionsAsync(Exam exam, ExamFile file, CancellationToken cancellationToken)
     {
-        var numbers = file.Questions.Select(question => question.Number).ToHashSet();
-        var missing = exam.Questions.Where(question => !numbers.Contains(question.Number)).ToList();
+        var fileNumbers = file.Questions.Select(question => question.Number).ToHashSet();
+        var missing = exam.Questions.Where(question => !fileNumbers.Contains(question.Number)).ToList();
         var missingIds = missing.Select(question => question.Id).ToList();
-        var answered = await db.Questions
+        var answeredNumbers = await db.Questions
             .Where(question => missingIds.Contains(question.Id) && question.Answers.Count > 0)
             .OrderBy(question => question.Number)
             .Select(question => question.Number)
             .ToListAsync(cancellationToken);
-        var inMockExams = await db.Questions
+        var mockExamNumbers = await db.Questions
             .Where(question => missingIds.Contains(question.Id)
-                && db.MockExams.Any(mockExam => mockExam.Questions.Any(q => q.QuestionId == question.Id)))
+                && db.Set<MockExamQuestion>().Any(drawnQuestion => drawnQuestion.QuestionId == question.Id))
             .OrderBy(question => question.Number)
             .Select(question => question.Number)
             .ToListAsync(cancellationToken);
         string[] errors =
         [
-            .. answered.Select(number =>
+            .. answeredNumbers.Select(number =>
                 $"{file.Slug}: questão {number} já foi respondida e não pode sair do arquivo"),
-            .. inMockExams.Except(answered).Select(number =>
+            .. mockExamNumbers.Except(answeredNumbers).Select(number =>
                 $"{file.Slug}: questão {number} está em um simulado e não pode sair do arquivo"),
         ];
         if (errors.Length > 0)
@@ -101,7 +101,7 @@ internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topi
 
     private void SaveQuestion(Exam exam, QuestionFile file, Dictionary<string, Passage> passages)
     {
-        var question = exam.Questions.SingleOrDefault(q => q.Number == file.Number);
+        var question = exam.Questions.SingleOrDefault(question => question.Number == file.Number);
         if (question is null)
         {
             question = new Question

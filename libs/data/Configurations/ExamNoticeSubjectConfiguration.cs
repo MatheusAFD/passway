@@ -9,7 +9,7 @@ internal sealed class ExamNoticeSubjectConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<ExamNoticeSubject> builder)
     {
         builder.Property(subject => subject.Id).ValueGeneratedNever();
-        builder.Property(subject => subject.Weight).HasPrecision(6, 2);
+        builder.Property(subject => subject.Weight).HasPointsPrecision();
         builder.HasOne(subject => subject.Subject)
             .WithMany()
             .HasForeignKey(subject => subject.SubjectId)

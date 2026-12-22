@@ -9,7 +9,7 @@ internal sealed class LoginLinkConfiguration : IEntityTypeConfiguration<LoginLin
     public void Configure(EntityTypeBuilder<LoginLink> builder)
     {
         builder.Property(link => link.Id).ValueGeneratedNever();
-        builder.Property(link => link.Email).HasMaxLength(254);
+        builder.Property(link => link.Email).HasMaxLength(User.EmailMaxLength);
         builder.HasIndex(link => link.TokenHash).IsUnique();
         builder.HasIndex(link => link.Email);
     }

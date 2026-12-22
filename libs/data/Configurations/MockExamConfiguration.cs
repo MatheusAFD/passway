@@ -10,7 +10,7 @@ internal sealed class MockExamConfiguration : IEntityTypeConfiguration<MockExam>
     {
         builder.Property(mockExam => mockExam.Id).ValueGeneratedNever();
         builder.Property(mockExam => mockExam.Kind).HasConversion<string>();
-        builder.Property(mockExam => mockExam.WrongAnswerPenalty).HasPrecision(6, 2);
+        builder.Property(mockExam => mockExam.WrongAnswerPenalty).HasPointsPrecision();
         builder.HasIndex(mockExam => mockExam.UserId).IsUnique().HasFilter("\"SubmittedAt\" IS NULL");
         builder.HasIndex(mockExam => new { mockExam.UserId, mockExam.StartedAt });
         builder.HasOne<User>()

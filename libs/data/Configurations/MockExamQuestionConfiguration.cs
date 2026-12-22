@@ -9,7 +9,7 @@ internal sealed class MockExamQuestionConfiguration : IEntityTypeConfiguration<M
     public void Configure(EntityTypeBuilder<MockExamQuestion> builder)
     {
         builder.HasKey(question => new { question.MockExamId, question.Position });
-        builder.Property(question => question.Points).HasPrecision(6, 2);
+        builder.Property(question => question.Points).HasPointsPrecision();
         builder.HasIndex(question => new { question.MockExamId, question.QuestionId }).IsUnique();
         builder.HasOne(question => question.Question)
             .WithMany()
