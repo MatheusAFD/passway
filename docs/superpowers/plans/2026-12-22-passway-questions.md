@@ -51,7 +51,7 @@ A question number and a command sit on the margin (indent 0), the rest of a ques
 
 - [ ] Parser tests with invented lines: question over several lines; loose number inside a question; command shared by questions; passage kept for a later command that mentions the text; titled passage found by its title; passage not attached to an unrelated command; headings, headers and instructions ignored; voided question; missing number reported.
 - [ ] `PdfTextReader` groups words by baseline, splits columns at the gutter and keeps full-width lines whole.
-- [ ] `pnpm exam:extract <exam.pdf> <key.pdf>` writes `data/private/exams/<pdf name>.json` and refuses to overwrite. An unknown board is an error.
+- [ ] `pnpm exam:extract <exam.pdf> <key.pdf>` writes `data/private/drafts/<pdf name>.json` and refuses to overwrite. An unknown board is an error.
 - [ ] Commit `feat(importer): extract cebraspe exams from pdf`.
 
 ### Task 3: Practice API

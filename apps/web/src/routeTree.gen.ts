@@ -15,7 +15,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
+import { Route as AuthedPracticeIndexRouteImport } from './routes/_authed/practice/index'
 import { Route as AuthedExamNoticesIndexRouteImport } from './routes/_authed/exam-notices/index'
+import { Route as AuthedPracticeQuestionsRouteImport } from './routes/_authed/practice/questions'
 import { Route as AuthedExamNoticesSlugRouteImport } from './routes/_authed/exam-notices/$slug'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -47,9 +49,19 @@ const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedPracticeIndexRoute = AuthedPracticeIndexRouteImport.update({
+  id: '/practice/',
+  path: '/practice/',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedExamNoticesIndexRoute = AuthedExamNoticesIndexRouteImport.update({
   id: '/exam-notices/',
   path: '/exam-notices/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPracticeQuestionsRoute = AuthedPracticeQuestionsRouteImport.update({
+  id: '/practice/questions',
+  path: '/practice/questions',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedExamNoticesSlugRoute = AuthedExamNoticesSlugRouteImport.update({
@@ -65,7 +77,9 @@ export interface FileRoutesByFullPath {
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
+  '/practice/questions': typeof AuthedPracticeQuestionsRoute
   '/exam-notices/': typeof AuthedExamNoticesIndexRoute
+  '/practice/': typeof AuthedPracticeIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -74,7 +88,9 @@ export interface FileRoutesByTo {
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
+  '/practice/questions': typeof AuthedPracticeQuestionsRoute
   '/exam-notices': typeof AuthedExamNoticesIndexRoute
+  '/practice': typeof AuthedPracticeIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,7 +101,9 @@ export interface FileRoutesById {
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/_authed/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
+  '/_authed/practice/questions': typeof AuthedPracticeQuestionsRoute
   '/_authed/exam-notices/': typeof AuthedExamNoticesIndexRoute
+  '/_authed/practice/': typeof AuthedPracticeIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,7 +114,9 @@ export interface FileRouteTypes {
     | '/auth/sign-in'
     | '/auth/verify'
     | '/exam-notices/$slug'
+    | '/practice/questions'
     | '/exam-notices/'
+    | '/practice/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -105,7 +125,9 @@ export interface FileRouteTypes {
     | '/auth/sign-in'
     | '/auth/verify'
     | '/exam-notices/$slug'
+    | '/practice/questions'
     | '/exam-notices'
+    | '/practice'
   id:
     | '__root__'
     | '/'
@@ -115,7 +137,9 @@ export interface FileRouteTypes {
     | '/auth/sign-in'
     | '/auth/verify'
     | '/_authed/exam-notices/$slug'
+    | '/_authed/practice/questions'
     | '/_authed/exam-notices/'
+    | '/_authed/practice/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -168,11 +192,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDashboardRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/practice/': {
+      id: '/_authed/practice/'
+      path: '/practice'
+      fullPath: '/practice/'
+      preLoaderRoute: typeof AuthedPracticeIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/exam-notices/': {
       id: '/_authed/exam-notices/'
       path: '/exam-notices'
       fullPath: '/exam-notices/'
       preLoaderRoute: typeof AuthedExamNoticesIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/practice/questions': {
+      id: '/_authed/practice/questions'
+      path: '/practice/questions'
+      fullPath: '/practice/questions'
+      preLoaderRoute: typeof AuthedPracticeQuestionsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/exam-notices/$slug': {
@@ -202,13 +240,17 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 interface AuthedRouteChildren {
   AuthedDashboardRoute: typeof AuthedDashboardRoute
   AuthedExamNoticesSlugRoute: typeof AuthedExamNoticesSlugRoute
+  AuthedPracticeQuestionsRoute: typeof AuthedPracticeQuestionsRoute
   AuthedExamNoticesIndexRoute: typeof AuthedExamNoticesIndexRoute
+  AuthedPracticeIndexRoute: typeof AuthedPracticeIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedDashboardRoute: AuthedDashboardRoute,
   AuthedExamNoticesSlugRoute: AuthedExamNoticesSlugRoute,
+  AuthedPracticeQuestionsRoute: AuthedPracticeQuestionsRoute,
   AuthedExamNoticesIndexRoute: AuthedExamNoticesIndexRoute,
+  AuthedPracticeIndexRoute: AuthedPracticeIndexRoute,
 }
 
 const AuthedRouteWithChildren =

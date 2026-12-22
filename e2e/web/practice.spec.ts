@@ -1,0 +1,91 @@
+import { type Page, expect, test } from '@playwright/test'
+import { signIn } from './support/auth'
+
+async function chooseExamNotice(page: Page, name: RegExp) {
+  await page.goto('/exam-notices')
+  await page.getByRole('link', { name }).click()
+  await page.getByRole('button', { name: 'Estudar este edital' }).click()
+  await expect(page.getByText('Você está estudando este edital')).toBeVisible()
+}
+
+test('misses a question, sees the accuracy and gets it right later', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.getByRole('link', { name: 'Passway' }).click()
+  await page.getByRole('link', { name: 'Praticar', exact: true }).click()
+
+  const portuguese = page.getByRole('region', { name: 'Língua Portuguesa' })
+  await expect(portuguese.getByText('ainda sem respostas').first()).toBeVisible()
+  await expect(portuguese.getByRole('link', { name: 'Praticar Língua Portuguesa' })).toBeVisible()
+  await portuguese.getByRole('link', { name: 'Compreensão e interpretação de textos' }).click()
+
+  await expect(page.getByText('Língua Portuguesa › Compreensão')).toBeVisible()
+  await expect(page.getByText('Cebraspe · Órgão de exemplo')).toBeVisible()
+  await expect(page.getByText('A biblioteca do bairro reabriu em março.')).toBeVisible()
+  await page.getByRole('button', { name: 'Certo' }).click()
+  await expect(page.getByText('Não foi dessa vez. O gabarito é Errado.')).toBeVisible()
+
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByText('Não foi dessa vez. O gabarito é Errado.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Próxima' }).click()
+  await expect(page.getByText('a estante coletiva deixou de ser usada')).toBeHidden()
+  await page.getByRole('link', { name: 'Ver meu progresso' }).click()
+
+  await expect(portuguese.getByText('0 de 1 certa · 0%').first()).toBeVisible()
+  await page.getByRole('link', { name: 'Refazer o que errei (1)' }).click()
+  await expect(page.getByText('a estante coletiva deixou de ser usada')).toBeVisible()
+  await page.getByRole('button', { name: 'Errado' }).click()
+  await expect(page.getByText('Isso! O gabarito é Errado.')).toBeVisible()
+  await page.getByRole('button', { name: 'Próxima' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Você passou por todas as questões daqui.' }),
+  ).toBeVisible()
+
+  await page.getByRole('link', { name: 'Ver meu progresso' }).click()
+  await expect(portuguese.getByText('1 de 1 certa · 100%').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /Refazer/ })).toBeHidden()
+
+  await page.getByRole('link', { name: 'Passway' }).click()
+  await expect(page.getByText('1 de 1 certa · 100%')).toBeVisible()
+})
+
+test('answers multiple choice using only the keyboard', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Analista Judiciário/)
+  await page.goto('/practice/questions?topic=probabilidade')
+
+  await expect(page.getByText('Um dado comum é lançado uma vez.')).toBeVisible()
+  const option = page.getByRole('button', { name: 'B 1/3.' })
+  await expect(async () => {
+    await page.keyboard.press('Tab')
+    await expect(option).toBeFocused({ timeout: 100 })
+  }).toPass()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Isso! O gabarito é letra B.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Próxima' })).toBeFocused()
+})
+
+test('skipping does not count as a mistake', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/practice/questions?topic=pontuacao')
+
+  await expect(page.getByText('A vírgula empregada após “reforma”')).toBeVisible()
+  await page.getByRole('button', { name: 'Pular' }).click()
+  await expect(page.getByText('A vírgula empregada após “reforma”')).toBeHidden()
+  await page.goto('/practice')
+
+  await expect(page.getByRole('heading', { name: 'Praticar' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Refazer/ })).toBeHidden()
+})
+
+test('asks for an exam notice before practising', async ({ page }) => {
+  await signIn(page)
+
+  await page.goto('/practice')
+  await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
+
+  await page.goto('/practice/questions')
+  await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
+})

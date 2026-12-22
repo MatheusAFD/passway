@@ -9,7 +9,7 @@ try
             await SeedCommand.RunAsync(directory, CancellationToken.None);
             return 0;
         case ["extract", var examPdf, var answerKeyPdf]:
-            Console.WriteLine(ExtractCommand.Run(examPdf, answerKeyPdf, Path.Combine("data", "private", "exams")));
+            Console.WriteLine(ExtractCommand.Run(examPdf, answerKeyPdf, Path.Combine("data", "private", "drafts")));
             return 0;
         default:
             await Console.Error.WriteLineAsync("Uso: seed <pasta> | extract <prova.pdf> <gabarito.pdf>");
