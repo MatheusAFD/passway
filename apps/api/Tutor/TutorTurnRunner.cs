@@ -38,7 +38,9 @@ internal sealed partial class TutorTurnRunner(
     {
         var reply = new StringBuilder();
         Exception? failure = null;
-        await using var events = model.ReplyAsync(prompt, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        await using var events = model
+            .ReplyAsync(prompt with { UserId = turn.UserId }, cancellationToken)
+            .GetAsyncEnumerator(cancellationToken);
         while (true)
         {
             try

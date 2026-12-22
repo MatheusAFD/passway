@@ -6,6 +6,8 @@ public sealed record TutorPrompt(
     IReadOnlyList<TutorExchange> History,
     string Message)
 {
+    public Guid UserId { get; init; }
+
     public IReadOnlyList<TutorTool> Tools { get; init; } = [];
 }
 

@@ -11,6 +11,10 @@ internal static class TutorExtensions
                 options => options.Provider != TutorProvider.Anthropic
                     || !string.IsNullOrWhiteSpace(options.AnthropicApiKey),
                 "Tutor:AnthropicApiKey must have the Anthropic key.")
+            .Validate<IHostEnvironment>(
+                (options, environment) => options.Provider != TutorProvider.Subscription
+                    || environment.IsDevelopment(),
+                "Tutor:Provider can only be Subscription on your own computer, in development.")
             .Validate(
                 options => !string.IsNullOrWhiteSpace(options.Model),
                 "Tutor:Model must have the name of the model.")
@@ -24,13 +28,14 @@ internal static class TutorExtensions
         services.AddScoped<TutorTurnRunner>();
         services.AddScoped<TutorService>();
 
-        if (section.GetValue(nameof(TutorOptions.Provider), TutorProvider.Anthropic) == TutorProvider.Sample)
+        switch (section.GetValue(nameof(TutorOptions.Provider), TutorProvider.Anthropic))
         {
-            services.AddTransient<ITutorModel, SampleTutorModel>();
-        }
-        else
-        {
-            services.AddHttpClient<ITutorModel, AnthropicTutorModel>();
+            case TutorProvider.Sample:
+                services.AddTransient<ITutorModel, SampleTutorModel>();
+                break;
+            case TutorProvider.Anthropic:
+                services.AddHttpClient<ITutorModel, AnthropicTutorModel>();
+                break;
         }
 
         return services;
