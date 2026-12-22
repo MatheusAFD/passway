@@ -25,6 +25,19 @@ apps/web ──HTTP──> apps/api ──┐
 
 As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Quem consulta o relógio e o banco é o `StudyPlanService`, na API. Ele grava a semana e só a remonta quando um dia é perdido ou quando a rotina, o edital ou a data da prova mudam. Uma trava por pessoa impede que duas abas montem a mesma semana.
 
+## Simulado
+
+Há dois tipos. A **prova inteira** (`FullExam`) repete uma prova que já aconteceu, na ordem original. O **simulado curto** (`ShortExam`) sorteia 30 ou 60 questões da banca do edital, na proporção das matérias, com o tempo no mesmo ritmo da prova. As regras ficam em `libs/domain/MockExams`:
+
+1. `SubjectQuota` divide as questões entre as matérias. Quando uma não tem questões suficientes, as outras completam.
+2. `MockExamDraw` escolhe as questões: primeiro as nunca respondidas, depois as respondidas há mais tempo.
+3. `MockExamPace` calcula o tempo do simulado curto.
+4. `MockExamScore` calcula a nota: errada desconta o que o edital manda, em branco não desconta e anulada dá o ponto a todos.
+
+O relógio é do servidor, que guarda quando o simulado acaba e recusa escolhas depois disso. A tela conta a partir do tempo que ele informou e entrega sozinha no fim. Se o app estiver fechado, o simulado vencido é entregue quando a pessoa volta ou começa outro.
+
+As escolhas são salvas uma por vez, na ordem, e a entrega espera a última. Na entrega elas viram respostas comuns, então contam no progresso e no plano de estudo. Descartar apaga tudo.
+
 ## Client da API
 
 O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em tipos, funções de chamada e opções do TanStack Query, e o Nx roda tudo na ordem certa antes de `dev`, `build`, `typecheck` e `test`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.

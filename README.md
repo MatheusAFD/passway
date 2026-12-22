@@ -1,6 +1,6 @@
 # Passway
 
-App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões, acompanha o % de acertos por assunto e recebe um plano de estudo semanal que cabe na sua rotina.
+App para estudar para qualquer prova com edital: a pessoa entra com um link no e-mail, escolhe o edital, vê quanto cada matéria pesa na prova, responde questões, acompanha o % de acertos por assunto, recebe um plano de estudo semanal que cabe na sua rotina e faz simulados com tempo e nota.
 
 ## Stack
 
@@ -66,6 +66,8 @@ cd libs/data && dotnet ef migrations add NomeDaMudanca
 ## Editais
 
 Ficam em `data/exam-notices/*.json` e apontam para os assuntos de `data/catalog.json`. O mesmo assunto pode aparecer em vários editais. Rodar `pnpm db:seed` de novo atualiza o que mudou sem apagar a escolha nem as respostas de ninguém.
+
+As regras da prova ficam no campo `exam` de cada edital: duração, desconto por erro, mínimos e quais provas podem ser refeitas inteiras. Edital sem partes só oferece o simulado curto.
 
 ## Questões
 
