@@ -126,6 +126,22 @@ public sealed class StudyPlanTests(TestContext testContext)
     }
 
     [TestMethod]
+    [DataRow(99)]
+    [DataRow("Segunda")]
+    public async Task Routine_UnknownWeekDay_Returns400(object dayOfWeek)
+    {
+        var routine = new
+        {
+            availability = new[] { new { dayOfWeek, startsAt = "19:00:00", endsAt = "20:00:00" } },
+            restrictions = Array.Empty<Restriction>(),
+        };
+
+        var response = await _client.PutAsJsonAsync(RoutineUrl, routine, Token);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [TestMethod]
     public async Task Week_WithoutExamNotice_Returns409()
     {
         await SetRoutineAsync(MondayAndWednesday);
