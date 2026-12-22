@@ -1,5 +1,4 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
-import { ApiError } from '@/services/error'
 import { ensureStudyWeekOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
@@ -11,7 +10,7 @@ import { StudyDay } from './study-day'
 export function NextSessions() {
   const { data: week, error } = useQuery(ensureStudyWeekOptions())
 
-  if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {
+  if (error?.status === HttpStatusCodes.CONFLICT) {
     return (
       <Card>
         <CardHeader>

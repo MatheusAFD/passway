@@ -1,5 +1,5 @@
-import { type MockExamResponse, clearMockExamChoice, setMockExamChoice } from '@repo/api-types'
-import { getMockExamQueryKey } from '@repo/api-types/react-query'
+import { clearMockExamChoice, setMockExamChoice } from '@repo/api-types'
+import { getMockExamOptions } from '@repo/api-types/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getSaveQueue } from '../utils/save-queue'
 
@@ -10,7 +10,7 @@ type SetMockExamChoiceParams = {
 
 export function useSetMockExamChoice(id: string) {
   const queryClient = useQueryClient()
-  const queryKey = getMockExamQueryKey({ path: { id } })
+  const { queryKey } = getMockExamOptions({ path: { id } })
 
   return useMutation({
     ...getSaveQueue(id),
@@ -22,7 +22,7 @@ export function useSetMockExamChoice(id: string) {
     },
     onSuccess: async (_, { position, choice }) => {
       await queryClient.cancelQueries({ queryKey })
-      queryClient.setQueryData<MockExamResponse>(
+      queryClient.setQueryData(
         queryKey,
         (mockExam) =>
           mockExam && {

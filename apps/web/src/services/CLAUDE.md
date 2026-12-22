@@ -28,7 +28,7 @@ Write a hook in `modules/{module}/hooks` when saving has to refresh other querie
 export function useSetStudyGoal() {
   const queryClient = useQueryClient()
 
-  return useMutation<StudyGoalResponse, ApiError, Options<SetStudyGoalData>>({
+  return useMutation({
     ...setStudyGoalMutation(),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: getStudyGoalQueryKey() }),
   })
@@ -50,7 +50,8 @@ const { data, error } = await getMe({ headers: getSessionHeaders() })
 ### Rules
 
 - [`api-client.ts`](api-client.ts) sets up the client once, and `router.tsx` imports it. The server shares that client between everyone's requests: never put a cookie or token in it.
-- Every failure is thrown as an `ApiError`, including network failures. The generated types say `ProblemDetails` instead, so check `error instanceof ApiError` before reading `status`, or name `ApiError` in `useMutation` as above.
+- Every failure is thrown as an `ApiError`, including network failures. It implements the generated `ProblemDetails`, so the generated error type is true: read `error?.status` and `error.detail` directly, without a cast, a generic or `instanceof`. Use `error instanceof ApiError` only where the type is `unknown` or `Error`, as in a `catch`.
+- A cancelled request keeps its own error, which has no `status`. That is why `status` is optional in the type.
 - A `204` arrives as `null`, and the generated type says so.
 - `PUT /api/study-plan/week` is read like a GET. `openapi-ts.config.ts` marks it as a query, so it has `ensureStudyWeekOptions()`.
-- Invalidate with the generated `...QueryKey()`, never with a key written by hand.
+- Invalidate with the generated `...QueryKey()`, never with a key written by hand. To write to the cache, use `...Options().queryKey`: it carries the response type, so `setQueryData` is checked.

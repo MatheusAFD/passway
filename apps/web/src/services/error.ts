@@ -1,3 +1,5 @@
+import type { ProblemDetails } from '@repo/api-types'
+
 export type ApiErrorData = {
   status: number
   statusText?: string
@@ -9,8 +11,9 @@ export type ApiErrorData = {
   errors?: Record<string, string[]>
 }
 
-export class ApiError extends Error implements ApiErrorData {
+export class ApiError extends Error implements ApiErrorData, ProblemDetails {
   status: number
+  detail: string
   statusText?: string
   url?: string
   method?: string
@@ -27,6 +30,7 @@ export class ApiError extends Error implements ApiErrorData {
     this.url = data.url
     this.method = data.method
     this.message = errorMessage
+    this.detail = errorMessage
     this.code = data.code
     this.error = data.error
     this.errors = data.errors

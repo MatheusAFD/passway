@@ -4,7 +4,6 @@ import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ExamNoticeRequired } from '@/modules/exam-notices/components/exam-notice-required'
 import { SubjectProgress } from '@/modules/practice/components/subject-progress'
 import { formatAccuracy } from '@/modules/practice/utils/format'
-import { ApiError } from '@/services/error'
 import { getPracticeProgressOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
@@ -16,7 +15,7 @@ function PracticePage() {
   const { data: progress, isPending, error } = useQuery(getPracticeProgressOptions())
 
   if (isPending) return <PageLoading />
-  if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {
+  if (error?.status === HttpStatusCodes.CONFLICT) {
     return <ExamNoticeRequired />
   }
   if (error) return <PageError />

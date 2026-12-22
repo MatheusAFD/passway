@@ -164,7 +164,7 @@ export function RoutineEditor({ studyGoal, routine, today }: RoutineEditorProps)
         <FieldError id="availability-error" message={errors.availability?.message} />
         {saveError && !isSubmitting && (
           <p role="alert" className="text-sm text-destructive">
-            Não deu para salvar sua rotina. {saveError.message}
+            Não deu para salvar sua rotina. {saveError.detail}
           </p>
         )}
 

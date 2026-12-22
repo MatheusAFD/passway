@@ -1,8 +1,6 @@
-import type { ApiError } from '@/services/error'
-import type { Options, SetStudyRoutineData, StudyRoutineResponse } from '@repo/api-types'
 import {
   ensureStudyWeekQueryKey,
-  getStudyRoutineQueryKey,
+  getStudyRoutineOptions,
   setStudyRoutineMutation,
 } from '@repo/api-types/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -10,10 +8,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 export function useSetStudyRoutine() {
   const queryClient = useQueryClient()
 
-  return useMutation<StudyRoutineResponse, ApiError, Options<SetStudyRoutineData>>({
+  return useMutation({
     ...setStudyRoutineMutation(),
     onSuccess: (routine) => {
-      queryClient.setQueryData(getStudyRoutineQueryKey(), routine)
+      queryClient.setQueryData(getStudyRoutineOptions().queryKey, routine)
       return queryClient.invalidateQueries({ queryKey: ensureStudyWeekQueryKey() })
     },
   })

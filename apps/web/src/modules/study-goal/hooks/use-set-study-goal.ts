@@ -1,5 +1,3 @@
-import type { ApiError } from '@/services/error'
-import type { Options, SetStudyGoalData, StudyGoalResponse } from '@repo/api-types'
 import {
   ensureStudyWeekQueryKey,
   getPracticeProgressQueryKey,
@@ -11,7 +9,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 export function useSetStudyGoal() {
   const queryClient = useQueryClient()
 
-  return useMutation<StudyGoalResponse, ApiError, Options<SetStudyGoalData>>({
+  return useMutation({
     ...setStudyGoalMutation(),
     onSuccess: () =>
       Promise.all([

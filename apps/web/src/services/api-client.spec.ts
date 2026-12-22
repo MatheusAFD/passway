@@ -41,9 +41,7 @@ describe('API client', () => {
   })
 
   it('keeps no header of its own that could carry a session between requests', () => {
-    const headers = new Headers(client.getConfig().headers as HeadersInit)
-
-    expect([...headers.keys()]).toEqual(['content-type'])
+    expect(client.getConfig().headers).toEqual(new Headers({ 'Content-Type': 'application/json' }))
   })
 
   it('returns null for a 204', async () => {
@@ -84,6 +82,7 @@ describe('API client', () => {
       method: 'PUT',
       error: true,
       message: 'A data da prova já passou.',
+      detail: 'A data da prova já passou.',
       code: 400,
       errors,
     })
@@ -117,6 +116,7 @@ describe('API client', () => {
       status: 500,
       statusText: 'Internal Server Error',
       message: 'Failed to fetch',
+      detail: 'Failed to fetch',
       url,
       method: 'GET',
     })

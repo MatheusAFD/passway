@@ -2,7 +2,6 @@ import { PageError } from '@/common/components/page-error'
 import { PageLoading } from '@/common/components/page-loading'
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ExamNoticeRequired } from '@/modules/exam-notices/components/exam-notice-required'
-import { ApiError } from '@/services/error'
 import { getNextQuestionOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
@@ -28,7 +27,7 @@ export function PracticeSession({ search }: PracticeSessionProps) {
   })
 
   if (isPending) return <PageLoading />
-  if (error instanceof ApiError && error.status === HttpStatusCodes.CONFLICT) {
+  if (error?.status === HttpStatusCodes.CONFLICT) {
     return <ExamNoticeRequired />
   }
   if (error) return <PageError />
