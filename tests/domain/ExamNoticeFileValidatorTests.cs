@@ -3,14 +3,14 @@ using Rumo.Domain.Import;
 namespace Rumo.Domain.Tests;
 
 [TestClass]
-public sealed class EditalFileValidatorTests
+public sealed class ExamNoticeFileValidatorTests
 {
     private static readonly IReadOnlyList<CatalogSubject> Catalog =
         [new("portugues", "Língua Portuguesa", [new("crase", "Crase")])];
 
-    private static readonly EditalItemFile ValidItem = new("Emprego da crase", ["crase"]);
+    private static readonly ExamNoticeItemFile ValidItem = new("Emprego da crase", ["crase"]);
 
-    private static readonly EditalSubjectFile ValidSubject =
+    private static readonly ExamNoticeSubjectFile ValidSubject =
         new("portugues", "Português", 1m, 10, [ValidItem]);
 
     [TestMethod]
@@ -77,8 +77,8 @@ public sealed class EditalFileValidatorTests
         Assert.HasCount(3, errors);
     }
 
-    private static IReadOnlyList<string> Validate(EditalSubjectFile subject) =>
-        EditalFileValidator.Validate(
-            new EditalFile("tj-2027", "TJ 2027", "TJ", "FGV", 2027, null, [subject]),
+    private static IReadOnlyList<string> Validate(ExamNoticeSubjectFile subject) =>
+        ExamNoticeFileValidator.Validate(
+            new ExamNoticeFile("tj-2027", "TJ 2027", "TJ", "FGV", 2027, null, [subject]),
             Catalog);
 }

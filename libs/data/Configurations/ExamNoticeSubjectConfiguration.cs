@@ -4,9 +4,9 @@ using Rumo.Data.Entities;
 
 namespace Rumo.Data.Configurations;
 
-internal sealed class EditalSubjectConfiguration : IEntityTypeConfiguration<EditalSubject>
+internal sealed class ExamNoticeSubjectConfiguration : IEntityTypeConfiguration<ExamNoticeSubject>
 {
-    public void Configure(EntityTypeBuilder<EditalSubject> builder)
+    public void Configure(EntityTypeBuilder<ExamNoticeSubject> builder)
     {
         builder.Property(subject => subject.Id).ValueGeneratedNever();
         builder.Property(subject => subject.Weight).HasPrecision(6, 2);
@@ -16,7 +16,7 @@ internal sealed class EditalSubjectConfiguration : IEntityTypeConfiguration<Edit
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(subject => subject.Items)
             .WithOne()
-            .HasForeignKey(item => item.EditalSubjectId)
+            .HasForeignKey(item => item.ExamNoticeSubjectId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

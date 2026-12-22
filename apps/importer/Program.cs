@@ -14,16 +14,16 @@ var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 try
 {
     var catalog = Read<List<CatalogSubject>>(Path.Combine(directory, "catalog.json"));
-    var editais = Directory.EnumerateFiles(Path.Combine(directory, "editais"), "*.json")
+    var examNotices = Directory.EnumerateFiles(Path.Combine(directory, "exam-notices"), "*.json")
         .Order(StringComparer.Ordinal)
-        .Select(Read<EditalFile>)
+        .Select(Read<ExamNoticeFile>)
         .ToList();
 
     await using var db = new AppDbContext(
         new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(LocalDatabase.ConnectionString).Options);
-    var summary = await new EditalImporter(db).ImportAsync(catalog, editais, CancellationToken.None);
+    var summary = await new ExamNoticeImporter(db).ImportAsync(catalog, examNotices, CancellationToken.None);
 
-    Console.WriteLine($"{summary.Editais} editais e {summary.Topics} assuntos carregados");
+    Console.WriteLine($"{summary.ExamNotices} editais e {summary.Topics} assuntos carregados");
     return 0;
 }
 catch (ImportValidationException exception)

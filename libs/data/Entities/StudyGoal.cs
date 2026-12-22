@@ -6,9 +6,9 @@ public sealed class StudyGoal
 
     public required User User { get; init; }
 
-    public Guid EditalId { get; set; }
+    public Guid ExamNoticeId { get; set; }
 
-    public required Edital Edital { get; set; }
+    public required ExamNotice ExamNotice { get; set; }
 
     public DateOnly? ExamDate { get; set; }
 

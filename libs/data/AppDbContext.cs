@@ -13,7 +13,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<Topic> Topics => Set<Topic>();
 
-    public DbSet<Edital> Editais => Set<Edital>();
+    public DbSet<ExamNotice> ExamNotices => Set<ExamNotice>();
 
     public DbSet<StudyGoal> StudyGoals => Set<StudyGoal>();
 

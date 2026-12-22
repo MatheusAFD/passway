@@ -12,7 +12,7 @@ namespace Rumo.Data.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Editais",
+                name: "ExamNotices",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -25,7 +25,7 @@ namespace Rumo.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Editais", x => x.Id);
+                    table.PrimaryKey("PK_ExamNotices", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -71,11 +71,11 @@ namespace Rumo.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "EditalSubject",
+                name: "ExamNoticeSubject",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    EditalId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ExamNoticeId = table.Column<Guid>(type: "uuid", nullable: false),
                     SubjectId = table.Column<Guid>(type: "uuid", nullable: false),
                     Name = table.Column<string>(type: "text", nullable: false),
                     Position = table.Column<int>(type: "integer", nullable: false),
@@ -84,15 +84,15 @@ namespace Rumo.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_EditalSubject", x => x.Id);
+                    table.PrimaryKey("PK_ExamNoticeSubject", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_EditalSubject_Editais_EditalId",
-                        column: x => x.EditalId,
-                        principalTable: "Editais",
+                        name: "FK_ExamNoticeSubject_ExamNotices_ExamNoticeId",
+                        column: x => x.ExamNoticeId,
+                        principalTable: "ExamNotices",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_EditalSubject_Subjects_SubjectId",
+                        name: "FK_ExamNoticeSubject_Subjects_SubjectId",
                         column: x => x.SubjectId,
                         principalTable: "Subjects",
                         principalColumn: "Id",
@@ -124,7 +124,7 @@ namespace Rumo.Data.Migrations
                 columns: table => new
                 {
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    EditalId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ExamNoticeId = table.Column<Guid>(type: "uuid", nullable: false),
                     ExamDate = table.Column<DateOnly>(type: "date", nullable: true),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
@@ -132,9 +132,9 @@ namespace Rumo.Data.Migrations
                 {
                     table.PrimaryKey("PK_StudyGoals", x => x.UserId);
                     table.ForeignKey(
-                        name: "FK_StudyGoals_Editais_EditalId",
-                        column: x => x.EditalId,
-                        principalTable: "Editais",
+                        name: "FK_StudyGoals_ExamNotices_ExamNoticeId",
+                        column: x => x.ExamNoticeId,
+                        principalTable: "ExamNotices",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
@@ -146,43 +146,43 @@ namespace Rumo.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "EditalItem",
+                name: "ExamNoticeItem",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    EditalSubjectId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ExamNoticeSubjectId = table.Column<Guid>(type: "uuid", nullable: false),
                     Position = table.Column<int>(type: "integer", nullable: false),
                     Text = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_EditalItem", x => x.Id);
+                    table.PrimaryKey("PK_ExamNoticeItem", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_EditalItem_EditalSubject_EditalSubjectId",
-                        column: x => x.EditalSubjectId,
-                        principalTable: "EditalSubject",
+                        name: "FK_ExamNoticeItem_ExamNoticeSubject_ExamNoticeSubjectId",
+                        column: x => x.ExamNoticeSubjectId,
+                        principalTable: "ExamNoticeSubject",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "EditalItemTopic",
+                name: "ExamNoticeItemTopic",
                 columns: table => new
                 {
-                    EditalItemId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ExamNoticeItemId = table.Column<Guid>(type: "uuid", nullable: false),
                     TopicsId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_EditalItemTopic", x => new { x.EditalItemId, x.TopicsId });
+                    table.PrimaryKey("PK_ExamNoticeItemTopic", x => new { x.ExamNoticeItemId, x.TopicsId });
                     table.ForeignKey(
-                        name: "FK_EditalItemTopic_EditalItem_EditalItemId",
-                        column: x => x.EditalItemId,
-                        principalTable: "EditalItem",
+                        name: "FK_ExamNoticeItemTopic_ExamNoticeItem_ExamNoticeItemId",
+                        column: x => x.ExamNoticeItemId,
+                        principalTable: "ExamNoticeItem",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_EditalItemTopic_Topics_TopicsId",
+                        name: "FK_ExamNoticeItemTopic_Topics_TopicsId",
                         column: x => x.TopicsId,
                         principalTable: "Topics",
                         principalColumn: "Id",
@@ -190,29 +190,29 @@ namespace Rumo.Data.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Editais_Slug",
-                table: "Editais",
+                name: "IX_ExamNoticeItem_ExamNoticeSubjectId",
+                table: "ExamNoticeItem",
+                column: "ExamNoticeSubjectId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ExamNoticeItemTopic_TopicsId",
+                table: "ExamNoticeItemTopic",
+                column: "TopicsId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ExamNotices_Slug",
+                table: "ExamNotices",
                 column: "Slug",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_EditalItem_EditalSubjectId",
-                table: "EditalItem",
-                column: "EditalSubjectId");
+                name: "IX_ExamNoticeSubject_ExamNoticeId",
+                table: "ExamNoticeSubject",
+                column: "ExamNoticeId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_EditalItemTopic_TopicsId",
-                table: "EditalItemTopic",
-                column: "TopicsId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_EditalSubject_EditalId",
-                table: "EditalSubject",
-                column: "EditalId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_EditalSubject_SubjectId",
-                table: "EditalSubject",
+                name: "IX_ExamNoticeSubject_SubjectId",
+                table: "ExamNoticeSubject",
                 column: "SubjectId");
 
             migrationBuilder.CreateIndex(
@@ -227,9 +227,9 @@ namespace Rumo.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_StudyGoals_EditalId",
+                name: "IX_StudyGoals_ExamNoticeId",
                 table: "StudyGoals",
-                column: "EditalId");
+                column: "ExamNoticeId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Subjects_Slug",
@@ -259,7 +259,7 @@ namespace Rumo.Data.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "EditalItemTopic");
+                name: "ExamNoticeItemTopic");
 
             migrationBuilder.DropTable(
                 name: "LoginLinks");
@@ -268,7 +268,7 @@ namespace Rumo.Data.Migrations
                 name: "StudyGoals");
 
             migrationBuilder.DropTable(
-                name: "EditalItem");
+                name: "ExamNoticeItem");
 
             migrationBuilder.DropTable(
                 name: "Topics");
@@ -277,10 +277,10 @@ namespace Rumo.Data.Migrations
                 name: "Users");
 
             migrationBuilder.DropTable(
-                name: "EditalSubject");
+                name: "ExamNoticeSubject");
 
             migrationBuilder.DropTable(
-                name: "Editais");
+                name: "ExamNotices");
 
             migrationBuilder.DropTable(
                 name: "Subjects");

@@ -27,7 +27,7 @@ Cada parte tem design e plano próprios.
 
 ## Fora da parte 1
 
-Questões, plano, calendário, simulado, backoffice, papéis de usuário, provedor real de e-mail, senha, 2FA, login social, deploy, leitura de PDF e IA.
+Questões, plano, calendário, simulado, backoffice, papéis de usuário, senha, 2FA, login social, deploy, leitura de PDF e IA.
 
 **Seria fracasso mesmo funcionando:** estrutura tão pesada que o estudo vire configuração, ou modelo preso a concurso público.
 
@@ -43,7 +43,7 @@ Questões, plano, calendário, simulado, backoffice, papéis de usuário, proved
 
 ```
 apps/web          TanStack Start (o portal do starter)      :3000
-apps/api          Rumo.Api: Auth/ Editais/ StudyGoals/      :4000
+apps/api          Rumo.Api: Auth/ ExamNotices/ StudyGoals/      :4000
 apps/importer     Rumo.Importer: console que carrega dados
 libs/domain       Rumo.Domain: regras puras, sem banco nem HTTP
 libs/data         Rumo.Data: EF Core, migrations, importação
@@ -59,7 +59,7 @@ Dependências: `Api` e `Importer` usam `Data`, que usa `Domain`. `Domain` não d
 ## Modelo
 
 - **Subject** (matéria) e **Topic** (assunto) formam um catálogo próprio, independente de edital. As respostas da parte 2 vão se ligar a `Topic`.
-- **Edital** tem **EditalSubject** (nome usado no edital, peso, número de questões) e cada uma tem **EditalItem** (texto do edital), ligado a um ou mais `Topic`.
+- **ExamNotice** (edital) tem **ExamNoticeSubject** (nome usado no edital, peso, número de questões) e cada uma tem **ExamNoticeItem** (texto do edital), ligado a um ou mais `Topic`.
 - **StudyGoal** é o edital que a pessoa está estudando: um por usuário, com data da prova opcional.
 
 **Peso na prova:** `peso × nº de questões` da matéria, dividido pela soma de todas. Se a soma for zero, as matérias dividem igualmente.
@@ -88,7 +88,7 @@ Magic link com sessão em cookie, sem senha. Substitui o Better Auth do starter,
 
 **Limite conhecido:** sair apaga o cookie do navegador, mas não há lista de sessões no servidor para derrubar outras.
 
-Em desenvolvimento, os e-mails caem no Mailpit (`localhost:8025`).
+**Envio:** Resend (`Email:Provider`, `Email:ResendApiKey`). Em desenvolvimento e nos testes, os e-mails caem no Mailpit (`localhost:8025`).
 
 ## Decisões minhas, para você conferir
 
@@ -97,7 +97,7 @@ Em desenvolvimento, os e-mails caem no Mailpit (`localhost:8025`).
 - MSTest em vez do xUnit que citei antes, porque você já tem uma skill de boas práticas dele.
 - Testes de integração em Postgres real, via Testcontainers.
 - Minimal APIs com `TypedResults`: o OpenAPI sai com os tipos certos sem anotação extra.
-- Código em inglês, como no starter, mantendo a palavra `Edital`; telas em português.
+- Código, rotas e banco em inglês; `ExamNotice` é o edital. Só o texto das telas fica em português.
 - O front mantém a camada `services/` do starter e só troca os tipos pelos gerados.
 - O repo nasce local. Publicar no GitHub fica para quando você quiser.
 

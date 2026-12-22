@@ -13,9 +13,9 @@ internal sealed class StudyGoalConfiguration : IEntityTypeConfiguration<StudyGoa
             .WithOne()
             .HasForeignKey<StudyGoal>(goal => goal.UserId)
             .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(goal => goal.Edital)
+        builder.HasOne(goal => goal.ExamNotice)
             .WithMany()
-            .HasForeignKey(goal => goal.EditalId)
+            .HasForeignKey(goal => goal.ExamNoticeId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

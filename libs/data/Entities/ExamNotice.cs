@@ -1,6 +1,6 @@
 namespace Rumo.Data.Entities;
 
-public sealed class Edital
+public sealed class ExamNotice
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
@@ -16,5 +16,5 @@ public sealed class Edital
 
     public DateOnly? ExamDate { get; set; }
 
-    public ICollection<EditalSubject> Subjects { get; init; } = [];
+    public ICollection<ExamNoticeSubject> Subjects { get; init; } = [];
 }

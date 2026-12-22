@@ -21,14 +21,14 @@ public sealed class SchemaTests(TestContext testContext)
     }
 
     [TestMethod]
-    public async Task Edital_InUseByStudyGoal_CannotBeDeleted()
+    public async Task ExamNotice_InUseByStudyGoal_CannotBeDeleted()
     {
         var ct = testContext.CancellationToken;
         await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(ct));
         db.StudyGoals.Add(new StudyGoal
         {
             User = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow },
-            Edital = new Edital
+            ExamNotice = new ExamNotice
             {
                 Slug = "exemplo",
                 Name = "Exemplo",
@@ -41,7 +41,7 @@ public sealed class SchemaTests(TestContext testContext)
         await db.SaveChangesAsync(ct);
 
         var exception = await Assert.ThrowsExactlyAsync<PostgresException>(
-            () => db.Editais.ExecuteDeleteAsync(ct));
+            () => db.ExamNotices.ExecuteDeleteAsync(ct));
 
         Assert.AreEqual(PostgresErrorCodes.ForeignKeyViolation, exception.SqlState);
     }

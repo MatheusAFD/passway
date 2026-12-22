@@ -4,14 +4,14 @@ using Rumo.Domain.Import;
 
 namespace Rumo.Data.Import;
 
-public sealed class EditalImporter(AppDbContext db)
+public sealed class ExamNoticeImporter(AppDbContext db)
 {
     public async Task<ImportSummary> ImportAsync(
         IReadOnlyList<CatalogSubject> catalog,
-        IReadOnlyList<EditalFile> editais,
+        IReadOnlyList<ExamNoticeFile> examNotices,
         CancellationToken cancellationToken)
     {
-        string[] errors = [.. editais.SelectMany(edital => EditalFileValidator.Validate(edital, catalog))];
+        string[] errors = [.. examNotices.SelectMany(examNotice => ExamNoticeFileValidator.Validate(examNotice, catalog))];
         if (errors.Length > 0)
         {
             throw new ImportValidationException(errors);
@@ -21,13 +21,13 @@ public sealed class EditalImporter(AppDbContext db)
 
         var subjects = await SaveSubjectsAsync(catalog, cancellationToken);
         var topics = await SaveTopicsAsync(catalog, subjects, cancellationToken);
-        foreach (var edital in editais)
+        foreach (var examNotice in examNotices)
         {
-            await SaveEditalAsync(edital, subjects, topics, cancellationToken);
+            await SaveExamNoticeAsync(examNotice, subjects, topics, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new ImportSummary(editais.Count, catalog.Sum(subject => subject.Topics.Count));
+        return new ImportSummary(examNotices.Count, catalog.Sum(subject => subject.Topics.Count));
     }
 
     private async Task<Dictionary<string, Subject>> SaveSubjectsAsync(
@@ -76,17 +76,17 @@ public sealed class EditalImporter(AppDbContext db)
         return topics;
     }
 
-    // Replaces the children but keeps the edital row, because study goals point to its id.
-    private async Task SaveEditalAsync(
-        EditalFile file,
+    // Replaces the children but keeps the exam notice row, because study goals point to its id.
+    private async Task SaveExamNoticeAsync(
+        ExamNoticeFile file,
         Dictionary<string, Subject> subjects,
         Dictionary<string, Topic> topics,
         CancellationToken cancellationToken)
     {
-        var edital = await db.Editais.SingleOrDefaultAsync(e => e.Slug == file.Slug, cancellationToken);
-        if (edital is null)
+        var examNotice = await db.ExamNotices.SingleOrDefaultAsync(e => e.Slug == file.Slug, cancellationToken);
+        if (examNotice is null)
         {
-            edital = new Edital
+            examNotice = new ExamNotice
             {
                 Slug = file.Slug,
                 Name = file.Name,
@@ -94,29 +94,29 @@ public sealed class EditalImporter(AppDbContext db)
                 Board = file.Board,
                 Year = file.Year,
             };
-            db.Editais.Add(edital);
+            db.ExamNotices.Add(examNotice);
         }
         else
         {
-            await db.Set<EditalSubject>()
-                .Where(subject => subject.EditalId == edital.Id)
+            await db.Set<ExamNoticeSubject>()
+                .Where(subject => subject.ExamNoticeId == examNotice.Id)
                 .ExecuteDeleteAsync(cancellationToken);
         }
 
-        edital.Name = file.Name;
-        edital.Organization = file.Organization;
-        edital.Board = file.Board;
-        edital.Year = file.Year;
-        edital.ExamDate = file.ExamDate;
-        db.AddRange(file.Subjects.Select((subject, index) => new EditalSubject
+        examNotice.Name = file.Name;
+        examNotice.Organization = file.Organization;
+        examNotice.Board = file.Board;
+        examNotice.Year = file.Year;
+        examNotice.ExamDate = file.ExamDate;
+        db.AddRange(file.Subjects.Select((subject, index) => new ExamNoticeSubject
         {
-            EditalId = edital.Id,
+            ExamNoticeId = examNotice.Id,
             Subject = subjects[subject.Subject],
             Name = subject.Name,
             Position = index + 1,
             Weight = subject.Weight,
             QuestionCount = subject.QuestionCount,
-            Items = [.. subject.Items.Select((item, itemIndex) => new EditalItem
+            Items = [.. subject.Items.Select((item, itemIndex) => new ExamNoticeItem
             {
                 Position = itemIndex + 1,
                 Text = item.Text,

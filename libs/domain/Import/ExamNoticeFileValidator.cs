@@ -1,8 +1,8 @@
 namespace Rumo.Domain.Import;
 
-public static class EditalFileValidator
+public static class ExamNoticeFileValidator
 {
-    public static IReadOnlyList<string> Validate(EditalFile file, IReadOnlyList<CatalogSubject> catalog)
+    public static IReadOnlyList<string> Validate(ExamNoticeFile file, IReadOnlyList<CatalogSubject> catalog)
     {
         var subjects = catalog.Select(subject => subject.Slug).ToHashSet();
         var topics = catalog.SelectMany(subject => subject.Topics).Select(topic => topic.Slug).ToHashSet();
@@ -13,7 +13,7 @@ public static class EditalFileValidator
     }
 
     private static IEnumerable<string> ValidateSubject(
-        EditalSubjectFile subject,
+        ExamNoticeSubjectFile subject,
         HashSet<string> knownSubjects,
         HashSet<string> knownTopics)
     {

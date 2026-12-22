@@ -4,9 +4,9 @@ using Rumo.Data.Entities;
 
 namespace Rumo.Data.Configurations;
 
-internal sealed class EditalItemConfiguration : IEntityTypeConfiguration<EditalItem>
+internal sealed class ExamNoticeItemConfiguration : IEntityTypeConfiguration<ExamNoticeItem>
 {
-    public void Configure(EntityTypeBuilder<EditalItem> builder)
+    public void Configure(EntityTypeBuilder<ExamNoticeItem> builder)
     {
         builder.Property(item => item.Id).ValueGeneratedNever();
         builder.HasMany(item => item.Topics).WithMany();

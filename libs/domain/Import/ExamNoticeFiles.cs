@@ -4,20 +4,20 @@ public sealed record CatalogTopic(string Slug, string Name);
 
 public sealed record CatalogSubject(string Slug, string Name, IReadOnlyList<CatalogTopic> Topics);
 
-public sealed record EditalItemFile(string Text, IReadOnlyList<string> Topics);
+public sealed record ExamNoticeItemFile(string Text, IReadOnlyList<string> Topics);
 
-public sealed record EditalSubjectFile(
+public sealed record ExamNoticeSubjectFile(
     string Subject,
     string Name,
     decimal Weight,
     int QuestionCount,
-    IReadOnlyList<EditalItemFile> Items);
+    IReadOnlyList<ExamNoticeItemFile> Items);
 
-public sealed record EditalFile(
+public sealed record ExamNoticeFile(
     string Slug,
     string Name,
     string Organization,
     string Board,
     int Year,
     DateOnly? ExamDate,
-    IReadOnlyList<EditalSubjectFile> Subjects);
+    IReadOnlyList<ExamNoticeSubjectFile> Subjects);

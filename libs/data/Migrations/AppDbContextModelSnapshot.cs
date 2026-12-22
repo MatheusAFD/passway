@@ -22,22 +22,22 @@ namespace Rumo.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("EditalItemTopic", b =>
+            modelBuilder.Entity("ExamNoticeItemTopic", b =>
                 {
-                    b.Property<Guid>("EditalItemId")
+                    b.Property<Guid>("ExamNoticeItemId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("TopicsId")
                         .HasColumnType("uuid");
 
-                    b.HasKey("EditalItemId", "TopicsId");
+                    b.HasKey("ExamNoticeItemId", "TopicsId");
 
                     b.HasIndex("TopicsId");
 
-                    b.ToTable("EditalItemTopic");
+                    b.ToTable("ExamNoticeItemTopic");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Edital", b =>
+            modelBuilder.Entity("Rumo.Data.Entities.ExamNotice", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -69,15 +69,15 @@ namespace Rumo.Data.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Editais");
+                    b.ToTable("ExamNotices");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.EditalItem", b =>
+            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("EditalSubjectId")
+                    b.Property<Guid>("ExamNoticeSubjectId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("Position")
@@ -89,17 +89,17 @@ namespace Rumo.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EditalSubjectId");
+                    b.HasIndex("ExamNoticeSubjectId");
 
-                    b.ToTable("EditalItem");
+                    b.ToTable("ExamNoticeItem");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.EditalSubject", b =>
+            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeSubject", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("EditalId")
+                    b.Property<Guid>("ExamNoticeId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")
@@ -121,11 +121,11 @@ namespace Rumo.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EditalId");
+                    b.HasIndex("ExamNoticeId");
 
                     b.HasIndex("SubjectId");
 
-                    b.ToTable("EditalSubject");
+                    b.ToTable("ExamNoticeSubject");
                 });
 
             modelBuilder.Entity("Rumo.Data.Entities.LoginLink", b =>
@@ -166,18 +166,18 @@ namespace Rumo.Data.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("EditalId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateOnly?>("ExamDate")
                         .HasColumnType("date");
+
+                    b.Property<Guid>("ExamNoticeId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("UserId");
 
-                    b.HasIndex("EditalId");
+                    b.HasIndex("ExamNoticeId");
 
                     b.ToTable("StudyGoals");
                 });
@@ -250,11 +250,11 @@ namespace Rumo.Data.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("EditalItemTopic", b =>
+            modelBuilder.Entity("ExamNoticeItemTopic", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.EditalItem", null)
+                    b.HasOne("Rumo.Data.Entities.ExamNoticeItem", null)
                         .WithMany()
-                        .HasForeignKey("EditalItemId")
+                        .HasForeignKey("ExamNoticeItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -265,20 +265,20 @@ namespace Rumo.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.EditalItem", b =>
+            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeItem", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.EditalSubject", null)
+                    b.HasOne("Rumo.Data.Entities.ExamNoticeSubject", null)
                         .WithMany("Items")
-                        .HasForeignKey("EditalSubjectId")
+                        .HasForeignKey("ExamNoticeSubjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.EditalSubject", b =>
+            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeSubject", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.Edital", null)
+                    b.HasOne("Rumo.Data.Entities.ExamNotice", null)
                         .WithMany("Subjects")
-                        .HasForeignKey("EditalId")
+                        .HasForeignKey("ExamNoticeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -293,9 +293,9 @@ namespace Rumo.Data.Migrations
 
             modelBuilder.Entity("Rumo.Data.Entities.StudyGoal", b =>
                 {
-                    b.HasOne("Rumo.Data.Entities.Edital", "Edital")
+                    b.HasOne("Rumo.Data.Entities.ExamNotice", "ExamNotice")
                         .WithMany()
-                        .HasForeignKey("EditalId")
+                        .HasForeignKey("ExamNoticeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -305,7 +305,7 @@ namespace Rumo.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Edital");
+                    b.Navigation("ExamNotice");
 
                     b.Navigation("User");
                 });
@@ -321,12 +321,12 @@ namespace Rumo.Data.Migrations
                     b.Navigation("Subject");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.Edital", b =>
+            modelBuilder.Entity("Rumo.Data.Entities.ExamNotice", b =>
                 {
                     b.Navigation("Subjects");
                 });
 
-            modelBuilder.Entity("Rumo.Data.Entities.EditalSubject", b =>
+            modelBuilder.Entity("Rumo.Data.Entities.ExamNoticeSubject", b =>
                 {
                     b.Navigation("Items");
                 });
