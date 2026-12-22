@@ -6,7 +6,7 @@ public sealed class TutorTurn
 
     public required Guid UserId { get; init; }
 
-    public required Guid QuestionId { get; init; }
+    public Guid? QuestionId { get; init; }
 
     public required string Message { get; init; }
 
@@ -18,5 +18,11 @@ public sealed class TutorTurn
 
     public long? InputTokens { get; set; }
 
+    public long? CachedInputTokens { get; set; }
+
     public long? OutputTokens { get; set; }
+
+    public List<TutorSource> Sources { get; init; } = [];
+
+    public bool IsArchived { get; set; }
 }
