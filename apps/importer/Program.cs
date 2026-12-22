@@ -6,13 +6,16 @@ try
     switch (args)
     {
         case ["seed", var directory]:
-            await SeedCommand.RunAsync(directory, CancellationToken.None);
+            await SeedCommand.RunAsync(directory, examplesOnly: false, CancellationToken.None);
+            return 0;
+        case ["seed", var directory, "--examples"]:
+            await SeedCommand.RunAsync(directory, examplesOnly: true, CancellationToken.None);
             return 0;
         case ["extract", var examPdf, var answerKeyPdf]:
             Console.WriteLine(ExtractCommand.Run(examPdf, answerKeyPdf, Path.Combine("data", "private", "drafts")));
             return 0;
         default:
-            await Console.Error.WriteLineAsync("Uso: seed <pasta> | extract <prova.pdf> <gabarito.pdf>");
+            await Console.Error.WriteLineAsync("Uso: seed <pasta> [--examples] | extract <prova.pdf> <gabarito.pdf>");
             return 1;
     }
 }

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const exampleDatabase =
+  'Host=localhost;Port=5433;Database=passway_e2e;Username=postgres;Password=postgres'
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -11,9 +14,12 @@ export default defineConfig({
   webServer: [
     {
       // Not `nx dev`: its `dotnet watch` ignores SIGTERM and would outlive the test run.
-      command: 'pnpm db:migrate && pnpm db:seed && dotnet run --project apps/api',
+      command:
+        'pnpm db:migrate && dotnet run --project apps/importer -- seed data --examples && dotnet run --project apps/api',
       url: 'http://localhost:4000/health',
-      reuseExistingServer: !process.env.CI,
+      // A running `pnpm dev` uses the student's database, with real content and progress.
+      env: { ConnectionStrings__Default: exampleDatabase },
+      reuseExistingServer: false,
       timeout: 120_000,
       name: 'Api',
     },
