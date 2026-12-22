@@ -11,7 +11,7 @@ App para estudar para qualquer prova com edital: a pessoa entra com um link no e
 | **Importador** (`apps/importer`) | .NET 10, carrega editais e questões e lê provas em PDF |
 | **Domínio** (`libs/domain`) | C# puro, regras de negócio |
 | **Dados** (`libs/data`) | EF Core 10, PostgreSQL |
-| **Tipos da API** (`packages/api-types`) | TypeScript gerado do OpenAPI da API |
+| **Tipos da API** (`packages/api-types`) | Tipos, chamadas e opções do TanStack Query gerados do OpenAPI da API |
 | **UI** (`packages/ui`) | shadcn/ui, Radix UI, Tailwind CSS v4 |
 
 **Ferramentas:** Nx, pnpm, Biome, Husky, Playwright, MSTest, Testcontainers.

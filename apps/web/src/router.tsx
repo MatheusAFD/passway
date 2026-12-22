@@ -3,6 +3,7 @@ import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { PageError } from './common/components/page-error'
 import { routeTree } from './routeTree.gen'
+import './services/api-client'
 import { ApiError } from './services/error'
 
 export function getRouter() {

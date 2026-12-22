@@ -7,17 +7,25 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./react-query": {
+      "types": "./src/react-query.ts",
+      "import": "./src/react-query.ts"
     }
   },
   "scripts": {
-    "codegen": "openapi-ts -i ../../apps/api/obj/Passway.Api.json -o src/generated -p @hey-api/typescript",
+    "codegen": "openapi-ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write ."
   },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.90.21"
+  },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
     "@repo/typescript-config": "workspace:*",
+    "@tanstack/react-query": "^5.90.21",
     "typescript": "^5.7.3"
   },
   "nx": {
@@ -28,6 +36,7 @@
         "dependsOn": ["^build"],
         "inputs": [
           "{projectRoot}/package.json",
+          "{projectRoot}/openapi-ts.config.ts",
           { "dependentTasksOutputFiles": "**/obj/Passway.Api.json" }
         ],
         "outputs": ["{projectRoot}/src/generated"]

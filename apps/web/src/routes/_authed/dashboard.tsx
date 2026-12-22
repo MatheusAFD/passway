@@ -7,16 +7,17 @@ import { formatAccuracy } from '@/modules/practice/utils/format'
 import { NextSessions } from '@/modules/study-plan/components/next-sessions'
 import { useMockExamOptions } from '@/services/http/mock-exam/use-mock-exam-service'
 import { usePracticeProgress } from '@/services/http/practice/use-practice-service'
-import { useStudyGoal } from '@/services/http/study-goal/use-study-goal-service'
 import type { OpenMockExamResponse } from '@repo/api-types'
+import { getStudyGoalOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
+import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authed/dashboard')({ component: DashboardPage })
 
 function DashboardPage() {
-  const { data: studyGoal, isPending, isError } = useStudyGoal()
+  const { data: studyGoal, isPending, isError } = useQuery(getStudyGoalOptions())
   const { data: progress } = usePracticeProgress({ enabled: !!studyGoal })
   const { data: mockExams } = useMockExamOptions({ enabled: !!studyGoal })
 

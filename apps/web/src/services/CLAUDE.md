@@ -1,6 +1,56 @@
 # Services Layer — Guide for Claude
 
-## Structure
+The front calls the API with a client generated from its OpenAPI document. Use it for everything new. The hand-written services in `http/` still work and are waiting to be migrated: don't add new ones.
+
+## Generated client
+
+Change the API, run `pnpm nx codegen @repo/api-types` (`dev`, `build`, `typecheck` and `test` already do it) and `@repo/api-types` has the new types, call functions and TanStack Query options. The function names come from `.WithName(...)` on each endpoint. Never edit `packages/api-types/src/generated`.
+
+| Import | From |
+|---|---|
+| Types and plain call functions | `@repo/api-types` |
+| `...Options`, `...QueryKey`, `...Mutation` | `@repo/api-types/react-query` |
+
+### Query
+
+Call it in the component. There is no hook to write:
+
+```tsx
+const { data: studyGoal } = useQuery(getStudyGoalOptions())
+const { data: examNotice } = useQuery(getExamNoticeOptions({ path: { slug } }))
+```
+
+### Mutation
+
+Write a hook in `modules/{module}/hooks` when saving has to refresh other queries, as in [`use-set-study-goal.ts`](../modules/study-goal/hooks/use-set-study-goal.ts):
+
+```tsx
+export function useSetStudyGoal() {
+  const queryClient = useQueryClient()
+
+  return useMutation<StudyGoalResponse, ApiError, Options<SetStudyGoalData>>({
+    ...setStudyGoalMutation(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: getStudyGoalQueryKey() }),
+  })
+}
+
+setStudyGoal.mutate({ body: { examNoticeSlug } })
+```
+
+### Rules
+
+- [`api-client.ts`](api-client.ts) sets up the client once, and `router.tsx` imports it. The server shares that client between everyone's requests: never put a cookie or token in it.
+- Every failure is thrown as an `ApiError`, including network failures. The generated types say `ProblemDetails` instead, so check `error instanceof ApiError` before reading `status`, or name `ApiError` in `useMutation` as above.
+- A `204` arrives as `null`, and the generated type says so.
+- Invalidate with the generated `...QueryKey()`, never with a key written by hand. Modules that were not migrated still use the keys exported by their `use-{entity}-service.ts`.
+
+### Migrating a service
+
+Replace the hooks where they are used, move what is left of the mutations to `modules/{module}/hooks`, change every `invalidateQueries` that used the old key, and delete the `http/{entity}` folder. When the last one goes, delete `adapters/`, `factories/` and the section below.
+
+## Hand-written services (waiting to be migrated)
+
+### Structure
 
 ```
 services/
@@ -16,13 +66,13 @@ services/
         └── index.ts                  # Singleton service instance
 ```
 
-## How to Create a New Service
+### How they work
 
-### 1. Types
+#### 1. Types
 
 API types are generated from the .NET API and exported by `@repo/api-types`. Import them from there; never write them by hand.
 
-### 2. Service class (`services/http/{entity}/{entity}-service.ts`)
+#### 2. Service class (`services/http/{entity}/{entity}-service.ts`)
 
 ```ts
 import type { CreateUserRequest, CreateUserResponse, User } from '@repo/api-types'
@@ -59,7 +109,7 @@ export class UsersService implements IUsersService {
 }
 ```
 
-### 3. Index (`services/http/{entity}/index.ts`)
+#### 3. Index (`services/http/{entity}/index.ts`)
 
 ```ts
 import { env } from '@/env'
@@ -71,7 +121,7 @@ const apiClient = httpHttpClientFactory(env.VITE_API_URL)
 export const usersService = new UsersService(apiClient)
 ```
 
-### 4. Query hooks (`services/http/{entity}/use-{entity}-service.ts`)
+#### 4. Query hooks (`services/http/{entity}/use-{entity}-service.ts`)
 
 ```ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -108,7 +158,7 @@ export function useCreateUser() {
 }
 ```
 
-## Rules
+### Rules of the hand-written services
 
 - **Always** use Go-style tuple `[Error | null, Data | null]` in service methods
 - **Always** use `throw` inside `queryFn`/`mutationFn` to propagate errors to TanStack Query

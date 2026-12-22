@@ -5,14 +5,15 @@ import { ExamNoticeRequired } from '@/modules/exam-notices/components/exam-notic
 import { RoutineRequired } from '@/modules/study-plan/components/routine-required'
 import { StudyWeek } from '@/modules/study-plan/components/study-week'
 import { ApiError } from '@/services/error'
-import { useStudyGoal } from '@/services/http/study-goal/use-study-goal-service'
 import { useStudyWeek } from '@/services/http/study-plan/use-study-plan-service'
+import { getStudyGoalOptions } from '@repo/api-types/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authed/study-plan/')({ component: StudyPlanPage })
 
 function StudyPlanPage() {
-  const studyGoal = useStudyGoal()
+  const studyGoal = useQuery(getStudyGoalOptions())
   const { data: week, isPending, error } = useStudyWeek({ enabled: !!studyGoal.data })
 
   if (studyGoal.isPending) return <PageLoading />

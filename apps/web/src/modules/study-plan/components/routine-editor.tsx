@@ -1,4 +1,4 @@
-import { useSetStudyGoal } from '@/services/http/study-goal/use-study-goal-service'
+import { useSetStudyGoal } from '@/modules/study-goal/hooks/use-set-study-goal'
 import { useSetStudyRoutine } from '@/services/http/study-plan/use-study-plan-service'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { StudyGoalResponse, StudyRoutineResponse } from '@repo/api-types'
@@ -51,7 +51,9 @@ export function RoutineEditor({ studyGoal, routine, today }: RoutineEditorProps)
   async function onSubmit({ examDate, ...data }: RoutineForm) {
     try {
       if (examDate !== studyGoal.examDate) {
-        await setStudyGoal.mutateAsync({ examNoticeSlug: studyGoal.examNoticeSlug, examDate })
+        await setStudyGoal.mutateAsync({
+          body: { examNoticeSlug: studyGoal.examNoticeSlug, examDate },
+        })
       }
       await setStudyRoutine.mutateAsync(data)
     } catch {

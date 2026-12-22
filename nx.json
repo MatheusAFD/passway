@@ -23,7 +23,7 @@
     },
     "test": {
       "cache": true,
-      "dependsOn": ["...", "^build"]
+      "dependsOn": ["...", "^build", "^codegen"]
     },
     "lint": {
       "cache": true

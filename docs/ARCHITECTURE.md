@@ -25,9 +25,11 @@ apps/web ──HTTP──> apps/api ──┐
 
 As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Quem consulta o relógio e o banco é o `StudyPlanService`, na API. Ele grava a semana e só a remonta quando um dia é perdido ou quando a rotina, o edital ou a data da prova mudam. Uma trava por pessoa impede que duas abas montem a mesma semana.
 
-## Tipos da API
+## Client da API
 
-O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em TypeScript, e o Nx roda tudo na ordem certa antes de `dev`, `build` e `typecheck`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
+O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em tipos, funções de chamada e opções do TanStack Query, e o Nx roda tudo na ordem certa antes de `dev`, `build`, `typecheck` e `test`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
+
+Só `study-goal` usa o client gerado por enquanto. Os outros módulos ainda passam pelos services escritos à mão, descritos mais abaixo. O guia dos dois está em [`apps/web/src/services/CLAUDE.md`](../apps/web/src/services/CLAUDE.md).
 
 ## Dados
 

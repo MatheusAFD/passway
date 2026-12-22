@@ -89,6 +89,19 @@ test('asks for a target date when the exam notice has none', async ({ page }) =>
   await expect(page.getByText(new RegExp(`^Até 31/12/${year} você tem`))).toBeVisible()
 })
 
+test('shows why the api refused the exam date', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/study-plan/routine')
+  await addWholeWeek(page)
+  await page.getByLabel('Data da prova').fill(`${new Date().getFullYear() + 10}-01-01`)
+  await page.getByRole('button', { name: 'Montar minha semana' }).click()
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Não deu para salvar sua rotina. Escolha uma data nos próximos 5 anos.',
+  )
+})
+
 test('adds a restriction on a single date and removes it', async ({ page }) => {
   await signIn(page)
   await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)

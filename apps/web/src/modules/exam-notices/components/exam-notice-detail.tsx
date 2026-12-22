@@ -1,6 +1,8 @@
-import { useSetStudyGoal, useStudyGoal } from '@/services/http/study-goal/use-study-goal-service'
+import { useSetStudyGoal } from '@/modules/study-goal/hooks/use-set-study-goal'
 import type { ExamNoticeDetailResponse } from '@repo/api-types'
+import { getStudyGoalOptions } from '@repo/api-types/react-query'
 import { Button } from '@repo/ui/components/button'
+import { useQuery } from '@tanstack/react-query'
 import { formatExamDate } from '../utils/format'
 import { SubjectSection } from './subject-section'
 
@@ -9,7 +11,7 @@ interface ExamNoticeDetailProps {
 }
 
 export function ExamNoticeDetail({ examNotice }: ExamNoticeDetailProps) {
-  const studyGoal = useStudyGoal()
+  const studyGoal = useQuery(getStudyGoalOptions())
   const setStudyGoal = useSetStudyGoal()
   const isChosen = studyGoal.data?.examNoticeSlug === examNotice.slug
 
@@ -28,7 +30,7 @@ export function ExamNoticeDetail({ examNotice }: ExamNoticeDetailProps) {
         ) : (
           <Button
             disabled={studyGoal.isPending || setStudyGoal.isPending}
-            onClick={() => setStudyGoal.mutate({ examNoticeSlug: examNotice.slug })}
+            onClick={() => setStudyGoal.mutate({ body: { examNoticeSlug: examNotice.slug } })}
           >
             Estudar este edital
           </Button>

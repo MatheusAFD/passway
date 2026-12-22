@@ -37,3 +37,18 @@ test('unknown exam notice is explained', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Não achamos este edital' })).toBeVisible()
 })
+
+test('api failure is not mistaken for having no exam notice', async ({ page }) => {
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
+  await page.route('**/api/study-goal', (route) => route.abort())
+  await page.reload()
+
+  // A failed request is retried twice before the error shows.
+  await expect(page.getByRole('heading', { name: 'Algo não funcionou por aqui' })).toBeVisible({
+    timeout: 15_000,
+  })
+  await page.unroute('**/api/study-goal')
+  await page.getByRole('button', { name: 'Tentar de novo' }).click()
+  await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
+})
