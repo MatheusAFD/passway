@@ -12,11 +12,13 @@ internal static class AuthEndpoints
         var group = app.MapGroup("/api/auth").WithTags("Auth");
 
         group.MapPost("/magic-link", RequestLinkAsync)
+            .AllowAnonymous()
             .RequireRateLimiting(AuthExtensions.RateLimitPolicy)
             .WithName("RequestMagicLink")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
         group.MapPost("/magic-link/verify", VerifyAsync)
+            .AllowAnonymous()
             .RequireRateLimiting(AuthExtensions.RateLimitPolicy)
             .WithName("VerifyMagicLink")
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -25,7 +27,7 @@ internal static class AuthEndpoints
             .RequireAuthorization()
             .WithName("GetMe")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
-        group.MapPost("/logout", (Delegate)LogoutAsync).WithName("Logout");
+        group.MapPost("/logout", (Delegate)LogoutAsync).AllowAnonymous().WithName("Logout");
     }
 
     private static async Task<Results<Accepted, ProblemHttpResult>> RequestLinkAsync(

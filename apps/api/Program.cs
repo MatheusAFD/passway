@@ -8,6 +8,7 @@ using Passway.Api.MockExams;
 using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
 using Passway.Api.StudyPlans;
+using Passway.Api.Validation;
 
 var isGeneratingOpenApi = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -18,8 +19,9 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 var services = builder.Services;
 var configuration = builder.Configuration;
 
-services.AddOpenApi();
-services.AddProblemDetails();
+services.AddOpenApi(options => options.AddSchemaTransformer<WeekDaySchemaTransformer>());
+services.AddJsonErrors();
+services.AddValidation();
 services.AddSingleton(TimeProvider.System);
 services.AddDatabase(configuration);
 services.AddWebCors(configuration);
@@ -31,21 +33,20 @@ services.AddScoped<MockExamService>();
 services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DayOfWeek>(allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new WeekDayJsonConverter());
     options.SerializerOptions.RespectNullableAnnotations = true;
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseJsonErrors();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => TypedResults.Ok()).ExcludeFromDescription();
+app.MapGet("/health", () => TypedResults.Ok()).AllowAnonymous().ExcludeFromDescription();
 app.MapAuth();
 app.MapExamNotices();
 app.MapStudyGoal();

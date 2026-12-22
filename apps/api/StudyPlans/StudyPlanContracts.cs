@@ -1,19 +1,20 @@
 using Passway.Api.Practice;
+using Passway.Api.Validation;
 using Passway.Data.Entities;
 
 namespace Passway.Api.StudyPlans;
 
-internal sealed record AvailableTimeRequest(DayOfWeek DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt);
+public sealed record AvailableTimeRequest(DayOfWeek DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt);
 
-internal sealed record TimeRestrictionRequest(
+public sealed record TimeRestrictionRequest(
     DayOfWeek? DayOfWeek,
     DateOnly? Date,
     TimeOnly? StartsAt,
     TimeOnly? EndsAt);
 
-internal sealed record SetStudyRoutineRequest(
-    IReadOnlyList<AvailableTimeRequest> Availability,
-    IReadOnlyList<TimeRestrictionRequest> Restrictions);
+public sealed record SetStudyRoutineRequest(
+    [NoNullItems] IReadOnlyList<AvailableTimeRequest> Availability,
+    [NoNullItems] IReadOnlyList<TimeRestrictionRequest> Restrictions);
 
 internal sealed record AvailableTimeResponse(DayOfWeek DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt);
 

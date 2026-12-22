@@ -55,7 +55,9 @@ Code, routes, database and commits are in English. Only text shown to people is 
 - One folder per module in `apps/api`, with `*Endpoints.cs` and `*Contracts.cs`. Payloads are records named `...Request` / `...Response`; never return an entity.
 - Endpoints return `TypedResults` and errors are `ProblemDetails`. The return type feeds OpenAPI, which feeds the generated client.
 - Every endpoint has `.WithName(...)`, which names the generated function, and `.ProducesProblem(...)` for each error it returns.
-- Every endpoint requires sign in unless it is part of signing in.
+- Every endpoint requires sign in unless it is part of signing in. The fallback policy closes a route that forgot to say so; an open one needs `.AllowAnonymous()` and a line in `RouteProtectionTests`.
+- Validate the shape of the input with attributes on the `...Request` record, checked by `AddValidation()`, and business rules in the domain. Requests are `public`: `AddValidation()` silently skips internal types.
+- Every error is `application/problem+json`, whatever the `Accept` header says.
 - `sealed` classes, `CancellationToken` in every I/O call, `AsNoTracking` for reads, `TimeProvider` instead of `DateTime.UtcNow`.
 - The API must not touch the database at startup: the build runs it to generate OpenAPI.
 - Settings are options classes with `.Validate(...).ValidateOnStart()`, and each message starts with the setting's key. Each module registers its own in an `Add...` method, called by `Program.cs`.

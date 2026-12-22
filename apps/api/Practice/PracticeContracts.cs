@@ -28,7 +28,7 @@ internal sealed record PracticeQuestionResponse(
     string Statement,
     IReadOnlyList<PracticeOptionResponse> Options);
 
-internal sealed record SubmitAnswerRequest(Guid QuestionId, string Choice);
+public sealed record SubmitAnswerRequest(Guid QuestionId, string Choice);
 
 internal sealed record AnswerResultResponse(bool IsCorrect, string CorrectChoice);
 

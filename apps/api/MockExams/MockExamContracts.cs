@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Passway.Api.Practice;
+using Passway.Api.Validation;
 using Passway.Data.Entities;
 using Passway.Domain.Exams;
 using Passway.Domain.MockExams;
@@ -45,10 +47,16 @@ internal sealed record MockExamOptionsResponse(
     OpenMockExamResponse? Open,
     IReadOnlyList<PastMockExamResponse> Past);
 
-internal sealed record StartMockExamRequest(
-    MockExamKind Kind,
-    string? ExamNoticeSlug = null,
-    int? QuestionCount = null);
+public sealed record StartMockExamRequest(
+    [EnumDataType(typeof(MockExamKind))] MockExamKind Kind,
+    [NoControlCharacters] string? ExamNoticeSlug = null,
+    int? QuestionCount = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        Kind == MockExamKind.FullExam && ExamNoticeSlug is null
+            ? [new ValidationResult("A full exam needs an exam notice.", [nameof(ExamNoticeSlug)])]
+            : [];
+}
 
 internal sealed record MockExamStartedResponse(Guid Id);
 
@@ -72,7 +80,7 @@ internal sealed record MockExamResponse(
     IReadOnlyList<MockExamPassageResponse> Passages,
     IReadOnlyList<MockExamQuestionResponse> Questions);
 
-internal sealed record SetMockExamChoiceRequest(string Choice);
+public sealed record SetMockExamChoiceRequest(string Choice);
 
 internal sealed record MockExamPartResultResponse(
     string Name,

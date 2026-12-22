@@ -1,7 +1,9 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.Auth;
+using Passway.Api.Validation;
 using Passway.Data;
 using Passway.Data.Entities;
 using Passway.Domain.Exams;
@@ -33,9 +35,9 @@ internal static class PracticeEndpoints
     }
 
     private static async Task<Results<Ok<PracticeQuestionResponse>, NoContent, NotFound, ProblemHttpResult>> GetNextAsync(
-        string? subject,
-        string? topic,
-        PracticeMode? mode,
+        [NoControlCharacters] string? subject,
+        [NoControlCharacters] string? topic,
+        [EnumDataType(typeof(PracticeMode))] PracticeMode? mode,
         Guid? after,
         ClaimsPrincipal user,
         AppDbContext db,
