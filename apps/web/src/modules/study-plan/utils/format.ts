@@ -5,7 +5,7 @@ import type {
   StudySessionResponse,
   TimeRestrictionResponse,
 } from '@repo/api-types'
-import { getWeekDay } from './week-days'
+import { weekDays } from './week-days'
 
 const MINUTES_PER_HOUR = 60
 const HOURS_WORTH_ROUNDING = 10
@@ -48,7 +48,7 @@ export function formatRestrictionDay({
   dayOfWeek,
   date,
 }: Pick<TimeRestrictionResponse, 'dayOfWeek' | 'date'>): string {
-  return dayOfWeek ? getWeekDay(dayOfWeek).every : formatExamDate(date)
+  return dayOfWeek ? weekDays[dayOfWeek].every : formatExamDate(date)
 }
 
 export function formatMissedDay(missedOn: string, today: string): string {

@@ -1,3 +1,4 @@
+import { PageError } from '@/common/components/page-error'
 import type { MockExamResponse } from '@repo/api-types'
 import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
@@ -24,6 +25,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
   const questionRef = useRef<HTMLElement>(null)
 
   const question = mockExam.questions[position - 1]
+  const current = choices[position - 1]
 
   function finish() {
     submit.mutate(
@@ -41,6 +43,8 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
     questionRef.current?.scrollIntoView()
   }
 
+  if (!question || !current) return <PageError />
+
   return (
     <MockExamTimer
       name={mockExam.name}
@@ -53,7 +57,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
         ref={questionRef}
         question={question}
         passage={mockExam.passages.find(({ id }) => id === question.passageId)?.text}
-        current={choices[position - 1]}
+        current={current}
         total={mockExam.questions.length}
         isClosed={submit.isPending || submit.isSuccess}
         onChoose={choose}

@@ -21,8 +21,7 @@ export function useMockExamChoices({ id, questions }: MockExamResponse) {
 
   const choices: QuestionChoice[] = questions.map(({ position, choice }) => ({
     position,
-    choice: position in unsaved ? unsaved[position].choice : choice,
-    hasFailed: unsaved[position]?.hasFailed ?? false,
+    ...(unsaved[position] ?? { choice, hasFailed: false }),
   }))
 
   async function choose(position: number, choice: string | null) {

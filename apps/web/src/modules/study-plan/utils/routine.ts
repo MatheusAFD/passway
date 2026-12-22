@@ -8,7 +8,7 @@ const MINUTES_PER_DAY = 24 * 60
 const ISO_DATE_LOCALE = 'sv-SE'
 
 export function toMinutes(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number)
+  const [hours = Number.NaN, minutes = Number.NaN] = time.split(':').map(Number)
   return hours * 60 + minutes
 }
 

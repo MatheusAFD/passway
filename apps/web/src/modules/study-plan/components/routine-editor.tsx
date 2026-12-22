@@ -11,7 +11,7 @@ import { useSetStudyRoutine } from '../hooks/use-set-study-routine'
 import { type RoutineForm, createRoutineSchema } from '../schemas/study-plan.schema'
 import { formatDuration, formatRestrictionDay, formatTimeRange } from '../utils/format'
 import { countWeeklyMinutes } from '../utils/routine'
-import { getWeekDay } from '../utils/week-days'
+import { weekDays } from '../utils/week-days'
 import { AvailabilityForm } from './availability-form'
 import { FieldError } from './field-error'
 import { RestrictionForm } from './restriction-form'
@@ -85,7 +85,7 @@ export function RoutineEditor({ studyGoal, routine, today }: RoutineEditorProps)
                 {availability.fields.map((time, index) => (
                   <RoutineEntry
                     key={time.id}
-                    day={getWeekDay(time.dayOfWeek).name}
+                    day={weekDays[time.dayOfWeek].name}
                     time={formatTimeRange(time.startsAt, time.endsAt)}
                     onRemove={() => availability.remove(index)}
                   />

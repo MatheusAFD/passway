@@ -1,18 +1,9 @@
-import type { AvailableTimeRequest, DayOfWeek, TimeRestrictionRequest } from '@repo/api-types'
+import type { AvailableTimeRequest, TimeRestrictionRequest } from '@repo/api-types'
 import { z } from 'zod'
 import { toMinutes } from '../utils/routine'
+import { daysOfWeek } from '../utils/week-days'
 
 const SHORTEST_SESSION = 25
-
-const daysOfWeek = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-] as const satisfies DayOfWeek[]
 
 const requiredTime = z.string().min(1, 'Informe o horário')
 const endBeforeStart = 'O fim precisa ser depois do início'

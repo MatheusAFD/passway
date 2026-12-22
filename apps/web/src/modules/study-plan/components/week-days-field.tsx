@@ -2,7 +2,7 @@ import type { DayOfWeek } from '@repo/api-types'
 import { Checkbox } from '@repo/ui/components/checkbox'
 import { Label } from '@repo/ui/components/label'
 import { useId } from 'react'
-import { weekDays } from '../utils/week-days'
+import { daysOfWeek, weekDays } from '../utils/week-days'
 import { FieldError } from './field-error'
 
 interface WeekDaysFieldProps {
@@ -18,18 +18,16 @@ export function WeekDaysField({ value, error, onChange }: WeekDaysFieldProps) {
     <fieldset className="space-y-2" aria-describedby={error && `${id}-error`}>
       <legend className="text-sm font-medium">Dias</legend>
       <div className="flex flex-wrap gap-x-4 gap-y-2">
-        {weekDays.map((day) => (
-          <div key={day.value} className="flex items-center gap-2">
+        {daysOfWeek.map((day) => (
+          <div key={day} className="flex items-center gap-2">
             <Checkbox
-              id={`${id}-${day.value}`}
-              checked={value.includes(day.value)}
+              id={`${id}-${day}`}
+              checked={value.includes(day)}
               onCheckedChange={(checked) =>
-                onChange(
-                  checked ? [...value, day.value] : value.filter((other) => other !== day.value),
-                )
+                onChange(checked ? [...value, day] : value.filter((other) => other !== day))
               }
             />
-            <Label htmlFor={`${id}-${day.value}`}>{day.name}</Label>
+            <Label htmlFor={`${id}-${day}`}>{weekDays[day].name}</Label>
           </div>
         ))}
       </div>

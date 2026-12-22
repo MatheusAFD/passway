@@ -1,15 +1,21 @@
 import type { DayOfWeek } from '@repo/api-types'
 
-export const weekDays: { value: DayOfWeek; name: string; every: string }[] = [
-  { value: 'Monday', name: 'Segunda', every: 'Toda segunda' },
-  { value: 'Tuesday', name: 'Terça', every: 'Toda terça' },
-  { value: 'Wednesday', name: 'Quarta', every: 'Toda quarta' },
-  { value: 'Thursday', name: 'Quinta', every: 'Toda quinta' },
-  { value: 'Friday', name: 'Sexta', every: 'Toda sexta' },
-  { value: 'Saturday', name: 'Sábado', every: 'Todo sábado' },
-  { value: 'Sunday', name: 'Domingo', every: 'Todo domingo' },
-]
+export const daysOfWeek = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const satisfies DayOfWeek[]
 
-export function getWeekDay(value: DayOfWeek) {
-  return weekDays.find((day) => day.value === value) ?? weekDays[0]
+export const weekDays: Record<DayOfWeek, { name: string; every: string }> = {
+  Monday: { name: 'Segunda', every: 'Toda segunda' },
+  Tuesday: { name: 'Terça', every: 'Toda terça' },
+  Wednesday: { name: 'Quarta', every: 'Toda quarta' },
+  Thursday: { name: 'Quinta', every: 'Toda quinta' },
+  Friday: { name: 'Sexta', every: 'Toda sexta' },
+  Saturday: { name: 'Sábado', every: 'Todo sábado' },
+  Sunday: { name: 'Domingo', every: 'Todo domingo' },
 }
