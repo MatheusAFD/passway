@@ -14,7 +14,7 @@
 
 ```tsx
 import { type ComponentProps } from 'react'
-import { cn } from '@/common/lib/utils'
+import { cn } from '@repo/ui/lib/utils'
 
 interface MyComponentProps extends ComponentProps<'div'> {
   variant?: 'default' | 'primary'
@@ -153,7 +153,7 @@ type UpdateUserDto = ...
 ### Using `cn()` Utility
 
 ```tsx
-import { cn } from '@/common/lib/utils'
+import { cn } from '@repo/ui/lib/utils'
 
 <Button
   className={cn(
@@ -239,11 +239,11 @@ Use `@/` for absolute imports:
 
 ```tsx
 // ✅ Absolute imports
-import { cn } from '@/common/lib/utils'
-import { useAuth } from '@/modules/auth/providers/auth-provider'
+import { PageError } from '@/common/components/page-error'
+import { ApiError } from '@/services/error'
 
 // ❌ Avoid relative imports beyond parent
-import { cn } from '../../../common/lib/utils'
+import { PageError } from '../../../common/components/page-error'
 ```
 
 ## Contributing Guidelines
@@ -252,6 +252,6 @@ import { cn } from '../../../common/lib/utils'
 2. Use Biome for code formatting (runs on commit via Husky)
 3. Write tests for new features
 4. Use TypeScript strictly (no `any` types)
-5. Document complex logic with comments
+5. Write a comment only when the code cannot show the reason
 6. Keep components small and focused (< 200 lines)
 7. Prefer composition over inheritance

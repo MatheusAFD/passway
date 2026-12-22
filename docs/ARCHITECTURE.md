@@ -14,7 +14,7 @@ apps/web ──HTTP──> apps/api ──┐
 
 - `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
 - `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
-- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `Practice`, `StudyGoals`, `StudyPlans`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
+- `apps/api`: uma pasta por módulo (`Auth`, `ExamNotices`, `MockExams`, `Practice`, `StudyGoals`, `StudyPlans`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
 - `apps/importer`: lê `data/private/` (ou os exemplos de `data/`) e grava no banco. Rodar de novo não duplica nada. Também lê provas da Cebraspe em PDF.
 
 ## Plano de estudo
@@ -39,6 +39,8 @@ O front não escreve chamada, tipo nem chave de cache à mão. [`api-client.ts`]
 - `Exam` é uma prova aplicada, com a fonte. Tem `Question`, que aponta para um `Topic` e pode ter `Passage` e `QuestionOption`.
 - `Answer` guarda cada resposta dada, só a opção escolhida. O acerto sai da comparação com o gabarito atual, então corrigir um gabarito corrige o passado.
 - O progresso usa a última resposta de cada questão. Anuladas e inutilizáveis ficam de fora.
+- `ExamNoticePart` liga o edital às provas que podem ser refeitas, com os pontos e o mínimo de cada parte.
+- `MockExam` é um simulado, com as questões e as escolhas em `MockExamQuestion`. O banco garante um só aberto por pessoa. Na entrega, cada escolha vira uma `Answer`; a nota é calculada na leitura.
 
 ## Login
 
