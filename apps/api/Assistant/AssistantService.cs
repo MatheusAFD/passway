@@ -11,6 +11,7 @@ internal sealed class AssistantService(
     AppDbContext db,
     TutorTurnRunner runner,
     AssistantTools tools,
+    AssistantProposalTools proposalTools,
     MockExamService mockExams,
     TimeProvider clock)
 {
@@ -47,9 +48,11 @@ internal sealed class AssistantService(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        var proposals = new TutorProposals();
         var prompt = new TutorPrompt(AssistantInstructions.Text, QuestionContext: null, history, message)
         {
-            Tools = tools.CreateFor(userId, notices),
+            Tools = [.. tools.CreateFor(userId, notices), .. proposalTools.CreateFor(notices, proposals)],
+            Proposals = proposals,
         };
         return (runner.ReplyAsync(turn, prompt, cancellationToken), null);
     }

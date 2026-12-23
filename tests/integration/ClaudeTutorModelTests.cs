@@ -337,6 +337,19 @@ public sealed class ClaudeTutorModelTests(TestContext testContext)
         Assert.IsTrue(Assert.ContainsSingle(commands.Started).IsDisposed);
     }
 
+    [TestMethod]
+    public async Task Reply_ToolWithoutASource_GivesNoSource()
+    {
+        var commands = new FakeCommandRunner(
+            InitWithTools, ToolUse("mcp__passway__propose_day_off"), Text("Pronto."), Success);
+
+        var events = await ReplyAsync(
+            commands, Prompt with { Tools = [CreateTool("propose_day_off", source: null)] });
+
+        Assert.IsEmpty(events.OfType<TutorModelSource>());
+        Assert.AreEqual("Pronto.", Assert.ContainsSingle(events.OfType<TutorModelText>()).Text);
+    }
+
     private static string Text(string text) =>
         $$$"""{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"{{{text}}}"} }}""";
 
@@ -346,7 +359,7 @@ public sealed class ClaudeTutorModelTests(TestContext testContext)
     private static string Result(string subtype = "success", string stopReason = "end_turn", bool isError = false) =>
         $$$"""{"type":"result","subtype":"{{{subtype}}}","is_error":{{{(isError ? "true" : "false")}}},"stop_reason":"{{{stopReason}}}","usage":{"input_tokens":100,"cache_creation_input_tokens":50,"cache_read_input_tokens":2000,"output_tokens":30}}""";
 
-    private static TutorTool CreateTool(string name, TutorSource source) =>
+    private static TutorTool CreateTool(string name, TutorSource? source) =>
         new(name, "Acertos", source, [], (_, _) => Task.FromResult("resultado"));
 
     private async Task AssertFailsAsync(

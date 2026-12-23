@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.MockExams;
@@ -13,6 +9,7 @@ using Passway.Data;
 using Passway.Data.Entities;
 using Passway.Domain;
 using Passway.Domain.Exams;
+using static Passway.Api.Assistant.ToolAnswer;
 
 namespace Passway.Api.Assistant;
 
@@ -40,13 +37,6 @@ internal sealed class AssistantTools(
         ExamNoticeParameter,
         "string",
         "Nome do edital, como a pessoa disse. Sem isso, a consulta vale para todos os editais dela.");
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter() },
-    };
 
     public IReadOnlyList<TutorTool> CreateFor(Guid userId, IReadOnlyList<StudiedNotice> notices) =>
     [
@@ -124,7 +114,7 @@ internal sealed class AssistantTools(
     {
         var wanted = input.GetString(ExamNoticeParameter);
         IReadOnlyList<StudiedNotice> asked =
-            wanted is null ? notices : [.. notices.Where(notice => IsAbout(notice.Name, wanted))];
+            wanted is null ? notices : [.. notices.Where(notice => notice.Name.IsAbout(wanted))];
         return asked.Count == 0 ? Task.FromResult(ExplainUnknownNotice(notices)) : answerAsync(asked);
     }
 
@@ -139,29 +129,11 @@ internal sealed class AssistantTools(
 
     private static string JoinNames(IEnumerable<StudiedNotice> notices) => string.Join(", ", GetNames(notices));
 
-    private static string Serialize(object value) => JsonSerializer.Serialize(value, JsonOptions);
-
-    private static string Explain(string message) => Serialize(new { message });
-
-    private static bool IsAbout(string name, string wanted)
-    {
-        var normalizedName = Normalize(name);
-        var normalizedWanted = Normalize(wanted);
-        return normalizedName.Contains(normalizedWanted, StringComparison.Ordinal)
-            || normalizedWanted.Contains(normalizedName, StringComparison.Ordinal);
-    }
-
-    private static string Normalize(string text) => string.Concat(text
-        .Trim()
-        .ToLowerInvariant()
-        .Normalize(NormalizationForm.FormD)
-        .Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark));
-
     private static List<TopicProgress> FindTopics(IReadOnlyList<NoticeProgress> progress, string? wanted) =>
     [
         .. TopicProgress.Merge(progress).Where(topic => wanted is null
-            || IsAbout(topic.SubjectName, wanted)
-            || IsAbout(topic.Name, wanted)),
+            || topic.SubjectName.IsAbout(wanted)
+            || topic.Name.IsAbout(wanted)),
     ];
 
     private static string ExplainUnknownTopic(IReadOnlyList<NoticeProgress> progress) => Serialize(new

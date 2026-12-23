@@ -41,7 +41,7 @@ internal sealed class CodexReply(IReadOnlyList<TutorTool> tools, string model)
                 return null;
             case { Type: "mcpToolCall", Server: TutorToolSession.ServerName }:
                 var tool = tools.SingleOrDefault(tool => tool.Name == item.Tool);
-                return tool is null ? null : new TutorModelSource(tool.Source);
+                return tool?.Source is { } source ? new TutorModelSource(source) : null;
             default:
                 throw new TutorModelException(TutorFailure.Interrupted);
         }

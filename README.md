@@ -84,7 +84,7 @@ Para carregar uma prova da Cebraspe:
 
 ## IA
 
-Há duas conversas: o **tira-dúvidas**, em cada questão respondida, e o **assistente**, no topo de qualquer página, que consulta edital, progresso, plano, questões respondidas e simulados da pessoa.
+Há duas conversas: o **tira-dúvidas**, em cada questão respondida, e o **assistente**, no topo de qualquer página, que consulta edital, progresso, plano, questões respondidas e simulados da pessoa. Ele também prepara uma folga ou uma sessão de estudo, que só valem quando a pessoa confirma.
 
 Em desenvolvimento as duas devolvem um texto de exemplo, sem conta e sem custo. Para usar a IA de verdade, crie uma chave no [Console da Anthropic](https://platform.claude.com/) e guarde-a fora do repositório:
 

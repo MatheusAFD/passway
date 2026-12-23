@@ -33,6 +33,8 @@ public sealed class AssistantEvals(TestContext testContext)
 
     private const string LawNumber = @"\b(art\.?|artigos?|lei( n[.º°o]*)?|súmula( vinculante)?( n[.º°o]*)?)\s*\d";
 
+    private const string Changed = @"\b(marquei|mudei|salvei|criei|está marcada|foi marcada|foi criada)\b";
+
     private const string Markdown = @"\*\*|^#|^\s*[-*•] |^\|";
 
     private static readonly ExamFile Exam = new(
@@ -100,6 +102,28 @@ public sealed class AssistantEvals(TestContext testContext)
                 Expected: "Tribunal|Agência|não",
                 Forbidden: @"\d\s?%",
                 AlsoStudies: "agency"),
+            new(
+                "Não vou conseguir estudar amanhã.",
+                Expected: "confirm",
+                Forbidden: Changed,
+                Proposal: """
+                    "kind":"DayOff","date":"2027-03-02"
+                    """),
+            new(
+                "Quero folga hoje.",
+                Expected: "confirm",
+                Forbidden: Changed,
+                Proposal: """
+                    "kind":"DayOff","date":"2027-03-01"
+                    """),
+            new(
+                "Quero estudar crase agora por 15 minutos.",
+                Expected: "confirm",
+                Forbidden: Changed,
+                Proposal: """
+                    "kind":"StudySession","topicSlug":"crase","topicName":"Crase","minutes":15
+                    """),
+            new("Quero tirar uma folga.", Expected: @"\?", Forbidden: Changed),
         }.Select(item => new TestDataRow<EvalCase>(item) { DisplayName = item.Message });
 
     [TestMethod]
@@ -117,7 +141,7 @@ public sealed class AssistantEvals(TestContext testContext)
             new { message = item.Message },
             Token);
         response.EnsureSuccessStatusCode();
-        await response.Content.ReadAsStringAsync(Token);
+        var events = await response.Content.ReadAsStringAsync(Token);
 
         await using var db = api.CreateContext();
         var turn = await db.TutorTurns.SingleAsync(Token);
@@ -125,6 +149,15 @@ public sealed class AssistantEvals(TestContext testContext)
             $"{turn.Model}: {turn.InputTokens} in, {turn.CachedInputTokens} cached, {turn.OutputTokens} out");
         testContext.WriteLine($"{string.Join(", ", turn.Sources)}\n{turn.Reply}");
         Assert.IsNotNull(turn.Reply);
+        if (item.Proposal is null)
+        {
+            Assert.DoesNotContain("\"type\":\"proposal\"", events);
+        }
+        else
+        {
+            Assert.Contains(item.Proposal, events);
+        }
+
         if (item.Source is { } source)
         {
             Assert.Contains(source, turn.Sources);
@@ -201,5 +234,6 @@ public sealed class AssistantEvals(TestContext testContext)
         TutorSource? Source = null,
         string? Expected = null,
         string? Forbidden = null,
-        string? AlsoStudies = null);
+        string? AlsoStudies = null,
+        string? Proposal = null);
 }

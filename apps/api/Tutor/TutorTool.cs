@@ -6,7 +6,7 @@ namespace Passway.Api.Tutor;
 public sealed record TutorTool(
     string Name,
     string Description,
-    TutorSource Source,
+    TutorSource? Source,
     IReadOnlyList<TutorToolParameter> Parameters,
     Func<TutorToolInput, CancellationToken, Task<string>> RunAsync);
 
