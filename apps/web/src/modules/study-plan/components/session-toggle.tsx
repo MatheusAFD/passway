@@ -1,3 +1,4 @@
+import { Button } from '@repo/ui/components/button'
 import { Check } from '@repo/ui/components/icons'
 import { cn } from '@repo/ui/lib/utils'
 import { useSetSessionCompleted } from '../hooks/use-set-session-completed'
@@ -12,13 +13,14 @@ export function SessionToggle({ id, title, isCompleted }: SessionToggleProps) {
   const setCompleted = useSetSessionCompleted()
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="bare"
       aria-label={`${isCompleted ? 'Desfazer' : 'Concluí'}: ${title}`}
       title={isCompleted ? 'Desfazer' : 'Marcar como concluída'}
       disabled={setCompleted.isPending}
       onClick={() => setCompleted.mutate({ id, isCompleted: !isCompleted })}
-      className="group relative -m-2.5 flex size-11 shrink-0 items-center justify-center rounded-xl disabled:opacity-60"
+      className="group relative -m-2.5 size-11 shrink-0 justify-center disabled:opacity-60"
     >
       <span
         className={cn(
@@ -40,6 +42,6 @@ export function SessionToggle({ id, title, isCompleted }: SessionToggleProps) {
           Não deu para salvar. Tente de novo em instantes.
         </span>
       )}
-    </button>
+    </Button>
   )
 }

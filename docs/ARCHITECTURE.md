@@ -84,7 +84,7 @@ O front não escreve chamada, tipo nem chave de cache à mão. [`api-client.ts`]
 
 - `Subject` e `Topic` são o catálogo comum. `ExamNotice` tem matérias (`ExamNoticeSubject`), que têm itens (`ExamNoticeItem`), que apontam para vários `Topic`.
 - Por isso um assunto estudado para um edital vale para os outros.
-- `StudyGoal` guarda o edital que cada pessoa escolheu, um por pessoa.
+- `StudyGoal` guarda os editais que cada pessoa estuda, até três ao mesmo tempo.
 - `Exam` é uma prova aplicada, com a fonte. Tem `Question`, que aponta para um `Topic` e pode ter `Passage` e `QuestionOption`.
 - `Answer` guarda cada resposta dada, só a opção escolhida. O acerto sai da comparação com o gabarito atual, então corrigir um gabarito corrige o passado.
 - O progresso usa a última resposta de cada questão. Anuladas e inutilizáveis ficam de fora.
@@ -116,7 +116,7 @@ A estrutura de pastas está em [`apps/web/CLAUDE.md`](../apps/web/CLAUDE.md).
 ### TanStack Query (Server State)
 
 ```tsx
-const { data: studyGoal, isPending } = useQuery(getStudyGoalOptions())
+const { data: studyGoals, isPending } = useQuery(listStudyGoalsOptions())
 ```
 
 **Rules:**

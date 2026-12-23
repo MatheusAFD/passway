@@ -10,8 +10,6 @@ namespace Passway.Api.StudyPlans;
 
 internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
 {
-    private const int ShareDecimals = 4;
-
     public Task<StudyRoutine> GetRoutineAsync(Guid userId, CancellationToken cancellationToken) =>
         db.GetRoutineAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
 
@@ -184,6 +182,6 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             (int)freeMinutes,
             covered.Count,
             topics.Count,
-            Math.Round(covered.Sum(topic => topic.Share), ShareDecimals));
+            Math.Round(covered.Sum(topic => topic.Share), StudiedShare.ShareDecimals));
     }
 }

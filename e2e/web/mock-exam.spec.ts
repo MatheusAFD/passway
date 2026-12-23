@@ -81,9 +81,11 @@ test('takes a short exam of the other exam notice', async ({ page }) => {
     .last()
     .click()
 
-  expect((await started).postDataJSON()).toMatchObject({ kind: 'ShortExam' })
+  expect((await started).postDataJSON()).toMatchObject({
+    kind: 'ShortExam',
+    examNoticeSlug: 'exemplo-analista-judiciario',
+  })
   await expect(page.getByText(/^Questão 1 de /)).toBeVisible()
-  await expect(page.getByText('Analista Judiciário', { exact: false }).first()).toBeVisible()
 })
 
 test('takes a whole exam and compares it with the minimum of the notice', async ({ page }) => {

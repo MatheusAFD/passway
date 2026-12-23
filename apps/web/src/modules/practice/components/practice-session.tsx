@@ -1,3 +1,4 @@
+import { BackLink } from '@/common/components/back-link'
 import { PageError } from '@/common/components/page-error'
 import { PageLoading } from '@/common/components/page-loading'
 import { PageMessage } from '@/common/components/page-message'
@@ -48,12 +49,7 @@ export function PracticeSession({ search }: PracticeSessionProps) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link
-        to="/practice"
-        className="inline-block text-sm text-muted-foreground underline-offset-4 hover:underline"
-      >
-        Ver meu progresso
-      </Link>
+      <BackLink to="/practice">Ver meu progresso</BackLink>
       <PracticeQuestion
         key={question.id}
         question={question}

@@ -2,7 +2,7 @@ namespace Passway.Domain.StudyPlans;
 
 public static class StudiedShare
 {
-    private const int ShareDecimals = 4;
+    public const int ShareDecimals = 4;
 
     public static decimal Calculate(IReadOnlyList<SubjectTopics> subjects, IReadOnlySet<Guid> studiedTopicIds) =>
         Math.Round(subjects.Sum(subject => GetStudiedPart(subject, studiedTopicIds)), ShareDecimals);

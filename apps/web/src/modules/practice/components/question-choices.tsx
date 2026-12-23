@@ -1,4 +1,5 @@
 import type { PracticeQuestionResponse } from '@repo/api-types'
+import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 import { formatChoice } from '../utils/format'
 
@@ -35,22 +36,23 @@ export function QuestionChoices({
         const label = describe(letter)
         const isWrong = !!correctChoice && letter === selected && letter !== correctChoice
         return (
-          <button
+          <Button
             key={letter}
-            type="button"
+            variant="bare"
+            size="bare"
             disabled={disabled}
             onClick={() => onSelect?.(letter)}
             className={cn(
-              'flex min-h-12 touch-manipulation items-center gap-3 rounded-lg border border-input px-4 py-3 text-left transition-colors enabled:hover:bg-muted',
+              'min-h-12 gap-3 border border-input px-4 py-3 enabled:hover:bg-muted disabled:opacity-100',
               label && 'border-primary bg-primary-soft text-primary-soft-foreground',
               isWrong && 'border-destructive bg-destructive-soft text-foreground',
-              disabled && !label && 'opacity-60',
+              !label && 'disabled:opacity-60',
             )}
           >
             {!isTrueFalse && <span className="w-4 shrink-0 font-semibold">{letter}</span>}{' '}
             <span className={cn('min-w-0 flex-1', isTrueFalse && 'font-medium')}>{text}</span>{' '}
             {label && <span className="shrink-0 text-sm font-medium">{label}</span>}
-          </button>
+          </Button>
         )
       })}
     </div>

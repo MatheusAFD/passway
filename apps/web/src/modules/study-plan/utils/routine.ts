@@ -4,7 +4,7 @@ import type {
   TimeRestrictionResponse,
 } from '@repo/api-types'
 
-const MINUTES_PER_DAY = 24 * 60
+export const MINUTES_PER_DAY = 24 * 60
 const ISO_DATE_LOCALE = 'sv-SE'
 
 export function toMinutes(time: string): number {

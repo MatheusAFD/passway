@@ -3,7 +3,7 @@ import { getStudyRoutineQueryKey } from '@repo/api-types/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { refreshStudyPlan } from '../utils/refresh-study-plan'
 
-type SetDayOffParams = {
+interface SetDayOffParams {
   date: string
   isDayOff: boolean
 }

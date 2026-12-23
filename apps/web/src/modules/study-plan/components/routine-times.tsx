@@ -1,3 +1,4 @@
+import { Button } from '@repo/ui/components/button'
 import { X } from '@repo/ui/components/icons'
 import type { groupRoutineTimes } from '../utils/routine-groups'
 
@@ -16,14 +17,15 @@ export function RoutineTimes({ groups, onRemove }: RoutineTimesProps) {
             {times.map(({ index, label }) => (
               <li key={index} className="flex items-center rounded-lg bg-muted pl-3 tabular-nums">
                 {label}
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   aria-label={`Remover ${day}, ${label}`}
                   onClick={() => onRemove(index)}
-                  className="flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground pointer-coarse:size-11"
+                  className="size-9 text-muted-foreground"
                 >
                   <X aria-hidden="true" className="size-3.5" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

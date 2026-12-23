@@ -16,25 +16,25 @@ Change the API, run `pnpm nx codegen @repo/api-types` (`dev`, `build`, `typechec
 Call it in the component. There is no hook to write:
 
 ```tsx
-const { data: studyGoal } = useQuery(getStudyGoalOptions())
+const { data: studyGoals } = useQuery(listStudyGoalsOptions())
 const { data: examNotice } = useQuery(getExamNoticeOptions({ path: { slug } }))
 ```
 
 ### Mutation
 
-Write a hook in `modules/{module}/hooks` when saving has to refresh other queries, as in [`use-set-study-goal.ts`](../modules/study-goal/hooks/use-set-study-goal.ts):
+Write a hook in `modules/{module}/hooks` when saving has to refresh other queries, as in [`use-save-study-goal.ts`](../modules/study-goal/hooks/use-save-study-goal.ts):
 
 ```tsx
-export function useSetStudyGoal() {
+export function useSaveStudyGoal() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    ...setStudyGoalMutation(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: getStudyGoalQueryKey() }),
+    ...saveStudyGoalMutation(),
+    onSuccess: () => refreshStudyPlan(queryClient),
   })
 }
 
-setStudyGoal.mutate({ body: { examNoticeSlug } })
+saveStudyGoal.mutate({ path: { slug }, body: { examDate, priority } })
 ```
 
 When one action picks between two endpoints, call the generated functions inside `mutationFn` with `throwOnError: true`, as in [`use-set-session-completed.ts`](../modules/study-plan/hooks/use-set-session-completed.ts).

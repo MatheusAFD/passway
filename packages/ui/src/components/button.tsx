@@ -13,12 +13,14 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-accent',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
+        bare: 'justify-start gap-0 whitespace-normal text-left text-base font-normal active:scale-[0.99]',
       },
       size: {
         default: 'h-10 px-4 pointer-coarse:h-11',
         sm: 'h-9 px-3 pointer-coarse:h-11',
         lg: 'h-12 px-6 text-base',
         icon: 'size-10 pointer-coarse:size-11',
+        bare: '',
       },
     },
     defaultVariants: {

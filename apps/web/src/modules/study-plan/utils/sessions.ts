@@ -1,7 +1,5 @@
 import type { StudySessionResponse } from '@repo/api-types'
-import { toMinutes } from './routine'
-
-const minutesPerDay = 24 * 60
+import { MINUTES_PER_DAY, toMinutes } from './routine'
 
 interface StudyDay {
   date: string
@@ -52,5 +50,5 @@ export function countSessionMinutes({
   endsAt,
 }: Pick<StudySessionResponse, 'startsAt' | 'endsAt'>): number {
   const minutes = toMinutes(endsAt) - toMinutes(startsAt)
-  return minutes < 0 ? minutes + minutesPerDay : minutes
+  return minutes < 0 ? minutes + MINUTES_PER_DAY : minutes
 }

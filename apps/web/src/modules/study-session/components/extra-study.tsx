@@ -1,7 +1,6 @@
-import { useStudyNow } from '@/modules/study-plan/hooks/use-study-now'
 import { formatDuration } from '@/modules/study-plan/utils/format'
 import type { CreateStudySessionRequest } from '@repo/api-types'
-import { ensureStudyWeekOptions } from '@repo/api-types/react-query'
+import { ensureStudyWeekOptions, getStudyNowOptions } from '@repo/api-types/react-query'
 import { Button } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
 import { useQuery } from '@tanstack/react-query'
@@ -10,8 +9,8 @@ import { useStudyExtra } from '../hooks/use-study-extra'
 const durations: CreateStudySessionRequest['minutes'][] = [15, 40, 60]
 
 export function ExtraStudy() {
-  const { data: studyNow } = useStudyNow()
-  const { data: week } = useQuery(ensureStudyWeekOptions())
+  const { data: week, isFetching: isPlanningWeek } = useQuery(ensureStudyWeekOptions())
+  const { data: studyNow } = useQuery({ ...getStudyNowOptions(), enabled: !isPlanningWeek })
   const { studyExtra, isPending, isError } = useStudyExtra()
   const topic = studyNow?.topic
   const isDone = studyNow?.case === 'DoneForToday'
