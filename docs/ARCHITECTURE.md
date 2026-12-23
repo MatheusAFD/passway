@@ -25,6 +25,10 @@ apps/web ──HTTP──> apps/api ──┐
 
 As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Quem consulta o relógio e o banco é o `StudyPlanService`, na API. Ele grava a semana e só a remonta quando um dia é perdido ou quando a rotina, o edital ou a data da prova mudam. Uma trava por pessoa impede que duas abas montem a mesma semana.
 
+**O que estudar agora.** `StudyNowService` responde o próximo passo e nunca grava nada: quem monta a semana continua sendo o `PUT /week`, então a tela o chama antes. `StudyNowRules` escolhe a sessão e `TopicSuggestion`, o assunto quando não há sessão.
+
+**A sessão.** Começar grava as questões escolhidas por `SessionQuestions`: primeiro as do assunto, depois os erros da pessoa, depois outras da mesma matéria. A resposta à última questão conclui a sessão na mesma transação, seja na prática ou na entrega de um simulado. `ReopenedAt` marca a que a pessoa desfez, que só é concluída à mão. Sessão extra ou já começada não sai da semana quando ela é remontada.
+
 ## Simulado
 
 Há dois tipos. A **prova inteira** (`FullExam`) repete uma prova que já aconteceu, na ordem original. O **simulado curto** (`ShortExam`) sorteia 30 ou 60 questões da banca do edital, na proporção das matérias, com o tempo no mesmo ritmo da prova. As regras ficam em `libs/domain/MockExams`:
