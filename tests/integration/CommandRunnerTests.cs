@@ -72,6 +72,16 @@ public sealed class CommandRunnerTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Start_WithTheProgramSetElsewhere_RunsThatOne()
+    {
+        await using var factory = _factory.WithWebHostBuilder(
+            builder => builder.UseSetting("Tutor:Programs:codex", Shell));
+        await using var running = GetRunner(factory).Start(new Command("codex", ["-c", "echo found"]));
+
+        Assert.AreEqual("found", Assert.ContainsSingle(await ReadAsync(running)));
+    }
+
+    [TestMethod]
     public async Task Start_WorksInAnEmptyFolderThatIsRemovedInTheEnd()
     {
         var running = StartScript("pwd -P; ls -A; echo left > file; mkdir folder");

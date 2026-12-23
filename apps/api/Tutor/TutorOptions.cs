@@ -19,6 +19,8 @@ public sealed class TutorOptions
 
     public string ToolsUrl { get; init; } = "http://localhost:4000/mcp/tutor";
 
+    public Dictionary<string, string> Programs { get; init; } = [];
+
     public int TurnsPerMinute { get; init; } = 10;
 
     public int TurnsPerDay { get; init; } = 50;

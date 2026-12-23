@@ -2,11 +2,12 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Microsoft.Extensions.Options;
 using Passway.Api.Tutor;
 
 namespace Passway.Api.AiAccounts;
 
-internal sealed class CommandRunner(TimeProvider clock) : ICommandRunner
+internal sealed class CommandRunner(TimeProvider clock, IOptions<TutorOptions> options) : ICommandRunner
 {
     private const string FolderPrefix = "passway-";
 
@@ -36,9 +37,11 @@ internal sealed class CommandRunner(TimeProvider clock) : ICommandRunner
         }
     }
 
-    private static ProcessStartInfo Describe(Command command, DirectoryInfo folder)
+    private string FindProgram(string program) => options.Value.Programs.GetValueOrDefault(program, program);
+
+    private ProcessStartInfo Describe(Command command, DirectoryInfo folder)
     {
-        var start = new ProcessStartInfo(command.Program, command.Arguments)
+        var start = new ProcessStartInfo(FindProgram(command.Program), command.Arguments)
         {
             WorkingDirectory = folder.FullName,
             UseShellExecute = false,

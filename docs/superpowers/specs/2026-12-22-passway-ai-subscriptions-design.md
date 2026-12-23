@@ -46,7 +46,7 @@ AssistantService / TutorService
 7. Stopping the reply kills the whole process tree.
 8. A program that stays silent for one minute is stopped.
 9. The existing limits (10 per minute, 50 in 24 hours) still apply.
-10. `Tutor:ClaudePath` and `Tutor:CodexPath` say where the programs are. They default to `claude` and `codex`, found through `PATH`. The ChatGPT app for macOS already brings `codex` inside it.
+10. `claude` and `codex` are found through `PATH`. When one lives elsewhere, `Tutor:Programs:claude` or `Tutor:Programs:codex` holds its full path. The ChatGPT app for macOS already brings `codex` inside it.
 
 **Known exception to rule 5:** `codex` always reads the person's global `~/.codex/AGENTS.md`, and version 0.179.0 has no setting that turns it off. It is the person's own text, sent to their own account, so it is accepted. It can change the tone of the replies.
 
