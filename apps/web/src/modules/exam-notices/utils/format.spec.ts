@@ -11,7 +11,7 @@ describe('formatExamDate', () => {
   })
 
   it('explains a missing date', () => {
-    expect(formatExamDate(null)).toBe('Data a definir')
+    expect(formatExamDate(null)).toBe('data a definir')
   })
 })
 

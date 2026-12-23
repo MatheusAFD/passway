@@ -16,3 +16,13 @@ export function summarizeAnswers({ questions }: SessionQuestions) {
     correct: questions.filter(({ result }) => result?.isCorrect).length,
   }
 }
+
+export function describeResult({
+  total,
+  answered,
+  correct,
+}: ReturnType<typeof summarizeAnswers>): string {
+  if (total === 0) return 'Bom trabalho. A leitura também conta.'
+  if (answered === 0) return 'Nenhuma questão respondida desta vez.'
+  return `Você acertou ${correct} de ${answered}.`
+}

@@ -1,23 +1,13 @@
-import { type Page, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
 import { chooseExamNotice } from './support/exam-notice'
-
-const weekDays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+import { addWholeWeek, weekDays } from './support/routine'
 
 function weekDayFromToday(days: number) {
   const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
   const name = date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Sao_Paulo' })
   const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
   return weekDays[names.indexOf(name)]
-}
-
-async function addWholeWeek(page: Page) {
-  const availability = page.getByRole('region', { name: 'Quando você consegue estudar?' })
-  for (const day of weekDays) await availability.getByRole('checkbox', { name: day }).check()
-  await availability.getByLabel('Das').fill('00:00')
-  await availability.getByLabel('Às').fill('23:59')
-  await availability.getByRole('button', { name: 'Adicionar horário' }).click()
-  await expect(availability.getByText('00:00 às 23:59')).toHaveCount(7)
 }
 
 test('tells the routine, gets a week and completes a session', async ({ page }) => {
@@ -47,10 +37,10 @@ test('tells the routine, gets a week and completes a session', async ({ page }) 
   const today = page.getByRole('region', { name: /^Hoje, / })
   const completed = today.getByRole('button', { name: /^Desfazer: / })
   await today
-    .getByRole('link', { name: /^Praticar: / })
+    .getByRole('button', { name: /^Estudar: / })
     .first()
     .click()
-  await expect(page.getByRole('article', { name: /^Questão / })).toBeVisible()
+  await expect(page).toHaveURL(/\/study-plan\/sessions\//)
   await page.goBack()
 
   await today
@@ -159,7 +149,9 @@ test('adds one free time after another without leftover errors', async ({ page }
     await availability.getByLabel('Das', { exact: true }).fill('19:00')
     await availability.getByLabel('Às', { exact: true }).fill('20:30')
     await availability.getByRole('button', { name: 'Adicionar horário' }).click()
-    await expect(availability.getByText(`${day} · 19:00 às 20:30`)).toBeVisible()
+    await expect(
+      availability.getByRole('button', { name: `Remover ${day}, 19:00 às 20:30` }),
+    ).toBeVisible()
     await expect(availability.getByRole('checkbox', { name: day })).not.toBeChecked()
     await expect(availability.getByRole('alert')).toHaveCount(0)
   }
@@ -184,7 +176,11 @@ test('adds one restriction after another without leftover errors', async ({ page
     await restrictions.getByLabel('Das', { exact: true }).fill('14:00')
     await restrictions.getByLabel('Às', { exact: true }).fill('16:00')
     await restrictions.getByRole('button', { name: 'Adicionar restrição' }).click()
-    await expect(restrictions.getByText(`${day} · 14:00 às 16:00`)).toBeVisible()
+    await expect(
+      restrictions.getByRole('button', {
+        name: `Remover Toda ${day.toLowerCase()}, 14:00 às 16:00`,
+      }),
+    ).toBeVisible()
     await expect(restrictions.getByRole('checkbox', { name: day })).not.toBeChecked()
     await expect(restrictions.getByRole('alert')).toHaveCount(0)
   }

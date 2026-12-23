@@ -3,7 +3,7 @@ import type { AskTutorRequest, TutorTurnResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
 import { Label } from '@repo/ui/components/label'
-import { type RefObject, useEffect, useRef } from 'react'
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import type { TutorConversation } from '../hooks/use-ask-tutor'
 import { useFollowEnd } from '../hooks/use-follow-end'
@@ -15,6 +15,7 @@ interface TutorChatProps {
   conversation: TutorConversation
   suggestions: string[]
   panelRef: RefObject<HTMLElement | null>
+  afterTurns?: ReactNode
   onFollowSource?: () => void
 }
 
@@ -23,6 +24,7 @@ export function TutorChat({
   conversation,
   suggestions,
   panelRef,
+  afterTurns,
   onFollowSource,
 }: TutorChatProps) {
   const { askTutor, partialReply, partialSources, stop } = conversation
@@ -85,6 +87,7 @@ export function TutorChat({
             isPending
           />
         )}
+        {!isPending && afterTurns}
       </div>
 
       {outcome?.status === 'failed' && (

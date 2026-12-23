@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { PracticeSearch } from '../schemas/practice.schema'
-import { QuestionCard } from './question-card'
+import { PracticeQuestion } from './practice-question'
 
 interface PracticeSessionProps {
   search: PracticeSearch
@@ -54,7 +54,7 @@ export function PracticeSession({ search }: PracticeSessionProps) {
       >
         Ver meu progresso
       </Link>
-      <QuestionCard
+      <PracticeQuestion
         key={question.id}
         question={question}
         focusOnMount={after !== undefined}

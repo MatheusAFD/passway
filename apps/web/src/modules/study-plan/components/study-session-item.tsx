@@ -1,7 +1,6 @@
+import { StudySessionAction } from '@/modules/study-session/components/study-session-action'
 import type { StudySessionResponse } from '@repo/api-types'
-import { buttonVariants } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from '@tanstack/react-router'
 import { formatDuration, formatSessionSteps, formatTimeRange } from '../utils/format'
 import { countSessionMinutes, describeSessionTitle } from '../utils/sessions'
 import { SessionToggle } from './session-toggle'
@@ -13,7 +12,7 @@ interface StudySessionItemProps {
 }
 
 export function StudySessionItem({ session, isUpcoming, isNext }: StudySessionItemProps) {
-  const { id, kind, topicSlug, subjectName, practiceMode, isCompleted } = session
+  const { id, kind, subjectName, practiceMode, isCompleted } = session
   const title = describeSessionTitle(session)
   const hasNothingLeft =
     kind === 'Study' && !practiceMode && session.outsideTopicCount < session.questionCount
@@ -41,16 +40,13 @@ export function StudySessionItem({ session, isUpcoming, isNext }: StudySessionIt
               {formatDuration(countSessionMinutes(session))}
             </span>
           </p>
-          <div className={cn('flex justify-end', !isUpcoming && 'sm:w-20')}>
-            {!isUpcoming && !isCompleted && practiceMode && (
-              <Link
-                to="/practice/questions"
-                search={{ topic: topicSlug ?? undefined, mode: practiceMode }}
-                aria-label={`Praticar: ${title}`}
-                className={buttonVariants({ variant: isNext ? 'default' : 'outline', size: 'sm' })}
-              >
-                Praticar
-              </Link>
+          <div className={cn('flex justify-end', !isUpcoming && 'sm:w-24')}>
+            {!isUpcoming && !isCompleted && (
+              <StudySessionAction
+                session={session}
+                title={title}
+                variant={isNext ? 'default' : 'outline'}
+              />
             )}
           </div>
         </div>

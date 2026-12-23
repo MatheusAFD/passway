@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  formatMinimum,
-  formatPenalty,
-  formatPoints,
-  formatStartDate,
-  formatTimeLeft,
-} from './format'
+import { formatMinimum, formatPenalty, formatPoints, formatTimeLeft } from './format'
 
 describe('formatTimeLeft', () => {
   it.each([
@@ -57,11 +51,5 @@ describe('formatMinimum', () => {
     [{ points: 62, minimumPoints: null, reachedMinimum: true }, 'Acima do mínimo do edital.'],
   ])('explains %o as %s', (result, expected) => {
     expect(formatMinimum(result)).toBe(expected)
-  })
-})
-
-describe('formatStartDate', () => {
-  it('uses the day in São Paulo', () => {
-    expect(formatStartDate('2026-12-23T01:30:00+00:00')).toBe('22/12/2026')
   })
 })

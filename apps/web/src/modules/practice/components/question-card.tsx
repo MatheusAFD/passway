@@ -3,19 +3,31 @@ import type { PracticeQuestionResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
 import { useEffect, useRef, useState } from 'react'
-import { useSubmitAnswer } from '../hooks/use-submit-answer'
+import type { useSubmitAnswer } from '../hooks/use-submit-answer'
 import { formatChoice } from '../utils/format'
 import { QuestionBody } from './question-body'
 import { QuestionChoices } from './question-choices'
 
 interface QuestionCardProps {
   question: PracticeQuestionResponse
+  submitAnswer: Pick<
+    ReturnType<typeof useSubmitAnswer>,
+    'data' | 'variables' | 'isPending' | 'isError' | 'mutate'
+  >
   focusOnMount: boolean
+  canSkip?: boolean
+  nextLabel?: string
   onNext: () => void
 }
 
-export function QuestionCard({ question, focusOnMount, onNext }: QuestionCardProps) {
-  const submitAnswer = useSubmitAnswer()
+export function QuestionCard({
+  question,
+  submitAnswer,
+  focusOnMount,
+  canSkip = true,
+  nextLabel = 'Próxima',
+  onNext,
+}: QuestionCardProps) {
   const cardRef = useRef<HTMLElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const [isTutorOpen, setIsTutorOpen] = useState(false)
@@ -87,13 +99,15 @@ export function QuestionCard({ question, focusOnMount, onNext }: QuestionCardPro
                   </Button>
                 )}
                 <Button ref={nextRef} onClick={onNext}>
-                  Próxima
+                  {nextLabel}
                 </Button>
               </div>
             ) : (
-              <Button variant="ghost" disabled={submitAnswer.isPending} onClick={onNext}>
-                Pular
-              </Button>
+              canSkip && (
+                <Button variant="ghost" disabled={submitAnswer.isPending} onClick={onNext}>
+                  Pular
+                </Button>
+              )
             )}
           </div>
 

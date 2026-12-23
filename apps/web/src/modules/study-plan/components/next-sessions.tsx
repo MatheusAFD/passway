@@ -1,6 +1,6 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ensureStudyWeekOptions } from '@repo/api-types/react-query'
-import { buttonVariants } from '@repo/ui/components/button'
+import { Button, buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
 import { ProgressBar } from '@repo/ui/components/progress-bar'
 import { Skeleton } from '@repo/ui/components/skeleton'
@@ -9,6 +9,8 @@ import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import { formatDayHeading, formatMissedDay } from '../utils/format'
 import { groupByDay } from '../utils/sessions'
+import { CancelDayOff } from './cancel-day-off'
+import { DayOffDialog } from './day-off-dialog'
 import { StudySessionItem } from './study-session-item'
 
 function describeDay(date: string | undefined, today: string): string {
@@ -47,10 +49,12 @@ export function NextSessions() {
   }
 
   const { today, missedOn, examNotices, daysOff } = week
-  const nextDay = groupByDay(week.sessions).find((day) => day.date >= today)
+  const isDayOff = daysOff.includes(today)
+  const days = groupByDay(week.sessions).filter(({ date }) => date >= today)
+  const nextDay = days.find(({ date }) => !isDayOff || date === today)
+  const dayAfter = days.find(({ date }) => date > today)
   const isToday = nextDay?.date === today
   const isExamDay = examNotices.some(({ examDate }) => examDate === today)
-  const isDayOff = daysOff.includes(today)
   const completed = nextDay?.sessions.filter(({ isCompleted }) => isCompleted).length ?? 0
   const nextSessionId = nextDay?.sessions.find(({ isCompleted }) => !isCompleted)?.id
 
@@ -60,49 +64,79 @@ export function NextSessions() {
         <CardHeader className="border-b">
           <div className="flex items-baseline justify-between gap-4">
             <h2 id={headingId} className="font-semibold">
-              {describeDay(nextDay?.date, today)}
+              {isDayOff ? 'Hoje é folga' : describeDay(nextDay?.date, today)}
             </h2>
-            {isToday && (
+            {isToday && !isDayOff && (
               <p className="text-sm text-muted-foreground tabular-nums">
                 {`${completed} de ${nextDay.sessions.length} feitas`}
               </p>
             )}
           </div>
-          {isToday && <ProgressBar share={completed / nextDay.sessions.length} className="mt-2" />}
+          {isToday && !isDayOff && (
+            <ProgressBar share={completed / nextDay.sessions.length} className="mt-2" />
+          )}
           {isExamDay && <CardDescription>Hoje é o dia da prova. Boa prova!</CardDescription>}
-          {!isExamDay && !isToday && (
+          {isDayOff && !isExamDay && (
             <CardDescription>
-              {isDayOff ? 'Hoje é folga.' : 'Hoje não tem sessão marcada.'}
+              {dayAfter
+                ? `Descanse. O plano continua: ${formatDayHeading(dayAfter.date, today)}.`
+                : 'Descanse. O plano continua na semana que vem.'}
             </CardDescription>
           )}
-          {isToday && missedOn && (
+          {!isExamDay && !isToday && !isDayOff && (
+            <CardDescription>Hoje não tem sessão marcada.</CardDescription>
+          )}
+          {isToday && !isDayOff && missedOn && (
             <CardDescription>{formatMissedDay(missedOn, today)}</CardDescription>
           )}
         </CardHeader>
-        <CardContent className="pb-1">
-          {nextDay ? (
-            <ul className="divide-y">
-              {nextDay.sessions.map((session) => (
-                <StudySessionItem
-                  key={session.id}
-                  session={session}
-                  isUpcoming={!isToday}
-                  isNext={session.id === nextSessionId}
-                />
-              ))}
-            </ul>
-          ) : (
-            <p className="py-5 text-sm text-muted-foreground">
-              Nada marcado até domingo. Aproveite para descansar.
-            </p>
+        {(nextDay || !isDayOff) && (
+          <CardContent className="pb-1">
+            {nextDay ? (
+              <ul className="divide-y">
+                {nextDay.sessions.map((session) => (
+                  <StudySessionItem
+                    key={session.id}
+                    session={session}
+                    isUpcoming={!isToday}
+                    isNext={session.id === nextSessionId}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="py-5 text-sm text-muted-foreground">
+                Nada marcado até domingo. Aproveite para descansar.
+              </p>
+            )}
+          </CardContent>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-2 py-1.5">
+          <Link
+            to="/study-plan"
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              className: 'text-muted-foreground',
+            })}
+          >
+            Ver minha semana
+          </Link>
+          {isToday && !isDayOff && nextSessionId && (
+            <DayOffDialog date={today} today={today}>
+              <Button variant="ghost" size="sm" className="text-muted-foreground">
+                Hoje não dá
+              </Button>
+            </DayOffDialog>
           )}
-        </CardContent>
-        <Link
-          to="/study-plan"
-          className="flex min-h-11 items-center justify-center rounded-b-xl border-t text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          Ver minha semana
-        </Link>
+          {isDayOff && (
+            <CancelDayOff
+              date={today}
+              today={today}
+              variant="ghost"
+              className="text-muted-foreground"
+            />
+          )}
+        </div>
       </Card>
     </section>
   )

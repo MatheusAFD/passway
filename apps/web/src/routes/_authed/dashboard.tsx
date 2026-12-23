@@ -8,6 +8,7 @@ import { StudyGoalsCard } from '@/modules/study-goal/components/study-goals-card
 import { NextSessions } from '@/modules/study-plan/components/next-sessions'
 import { formatFullDate } from '@/modules/study-plan/utils/format'
 import { getTodayInSaoPaulo } from '@/modules/study-plan/utils/routine'
+import { ExtraStudy } from '@/modules/study-session/components/extra-study'
 import {
   getMockExamOverviewOptions,
   getPracticeProgressOptions,
@@ -36,6 +37,7 @@ function DashboardPage() {
         <div className="space-y-5">
           {mockExams?.open && <OpenMockExam mockExam={mockExams.open} />}
           <NextSessions />
+          <ExtraStudy />
         </div>
         <div className="space-y-5">
           <StudyGoalsCard studyGoals={studyGoals} today={today} />

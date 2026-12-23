@@ -24,6 +24,7 @@ import { Route as AuthedStudyPlanRoutineRouteImport } from './routes/_authed/stu
 import { Route as AuthedPracticeQuestionsRouteImport } from './routes/_authed/practice/questions'
 import { Route as AuthedExamNoticesSlugRouteImport } from './routes/_authed/exam-notices/$slug'
 import { Route as AuthedMockExamsIdIndexRouteImport } from './routes/_authed/mock-exams/$id/index'
+import { Route as AuthedStudyPlanSessionsIdRouteImport } from './routes/_authed/study-plan/sessions/$id'
 import { Route as AuthedMockExamsIdResultRouteImport } from './routes/_authed/mock-exams/$id/result'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -100,6 +101,12 @@ const AuthedMockExamsIdIndexRoute = AuthedMockExamsIdIndexRouteImport.update({
   path: '/mock-exams/$id/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedStudyPlanSessionsIdRoute =
+  AuthedStudyPlanSessionsIdRouteImport.update({
+    id: '/study-plan/sessions/$id',
+    path: '/study-plan/sessions/$id',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedMockExamsIdResultRoute = AuthedMockExamsIdResultRouteImport.update({
   id: '/mock-exams/$id/result',
   path: '/mock-exams/$id/result',
@@ -121,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/practice/': typeof AuthedPracticeIndexRoute
   '/study-plan/': typeof AuthedStudyPlanIndexRoute
   '/mock-exams/$id/result': typeof AuthedMockExamsIdResultRoute
+  '/study-plan/sessions/$id': typeof AuthedStudyPlanSessionsIdRoute
   '/mock-exams/$id/': typeof AuthedMockExamsIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -138,6 +146,7 @@ export interface FileRoutesByTo {
   '/practice': typeof AuthedPracticeIndexRoute
   '/study-plan': typeof AuthedStudyPlanIndexRoute
   '/mock-exams/$id/result': typeof AuthedMockExamsIdResultRoute
+  '/study-plan/sessions/$id': typeof AuthedStudyPlanSessionsIdRoute
   '/mock-exams/$id': typeof AuthedMockExamsIdIndexRoute
 }
 export interface FileRoutesById {
@@ -157,6 +166,7 @@ export interface FileRoutesById {
   '/_authed/practice/': typeof AuthedPracticeIndexRoute
   '/_authed/study-plan/': typeof AuthedStudyPlanIndexRoute
   '/_authed/mock-exams/$id/result': typeof AuthedMockExamsIdResultRoute
+  '/_authed/study-plan/sessions/$id': typeof AuthedStudyPlanSessionsIdRoute
   '/_authed/mock-exams/$id/': typeof AuthedMockExamsIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/practice/'
     | '/study-plan/'
     | '/mock-exams/$id/result'
+    | '/study-plan/sessions/$id'
     | '/mock-exams/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/study-plan'
     | '/mock-exams/$id/result'
+    | '/study-plan/sessions/$id'
     | '/mock-exams/$id'
   id:
     | '__root__'
@@ -211,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authed/practice/'
     | '/_authed/study-plan/'
     | '/_authed/mock-exams/$id/result'
+    | '/_authed/study-plan/sessions/$id'
     | '/_authed/mock-exams/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -327,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedMockExamsIdIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/study-plan/sessions/$id': {
+      id: '/_authed/study-plan/sessions/$id'
+      path: '/study-plan/sessions/$id'
+      fullPath: '/study-plan/sessions/$id'
+      preLoaderRoute: typeof AuthedStudyPlanSessionsIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/mock-exams/$id/result': {
       id: '/_authed/mock-exams/$id/result'
       path: '/mock-exams/$id/result'
@@ -362,6 +382,7 @@ interface AuthedRouteChildren {
   AuthedPracticeIndexRoute: typeof AuthedPracticeIndexRoute
   AuthedStudyPlanIndexRoute: typeof AuthedStudyPlanIndexRoute
   AuthedMockExamsIdResultRoute: typeof AuthedMockExamsIdResultRoute
+  AuthedStudyPlanSessionsIdRoute: typeof AuthedStudyPlanSessionsIdRoute
   AuthedMockExamsIdIndexRoute: typeof AuthedMockExamsIdIndexRoute
 }
 
@@ -376,6 +397,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedPracticeIndexRoute: AuthedPracticeIndexRoute,
   AuthedStudyPlanIndexRoute: AuthedStudyPlanIndexRoute,
   AuthedMockExamsIdResultRoute: AuthedMockExamsIdResultRoute,
+  AuthedStudyPlanSessionsIdRoute: AuthedStudyPlanSessionsIdRoute,
   AuthedMockExamsIdIndexRoute: AuthedMockExamsIdIndexRoute,
 }
 

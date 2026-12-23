@@ -6,7 +6,7 @@ const percentFormatter = new Intl.NumberFormat('pt-BR', {
 })
 
 export function formatExamDate(date: string | null): string {
-  return date ? date.split('-').reverse().join('/') : 'Data a definir'
+  return date ? date.split('-').reverse().join('/') : 'data a definir'
 }
 
 function countDaysUntil(date: string, today: string): number {

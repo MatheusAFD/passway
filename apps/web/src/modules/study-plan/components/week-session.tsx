@@ -1,6 +1,6 @@
+import { StudySessionAction } from '@/modules/study-session/components/study-session-action'
 import type { StudySessionResponse } from '@repo/api-types'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from '@tanstack/react-router'
 import { formatDuration, formatTime } from '../utils/format'
 import { countSessionMinutes, describeSessionTitle } from '../utils/sessions'
 import { SessionToggle } from './session-toggle'
@@ -11,7 +11,7 @@ interface WeekSessionProps {
 }
 
 export function WeekSession({ session, isUpcoming }: WeekSessionProps) {
-  const { id, topicSlug, subjectName, practiceMode, isCompleted } = session
+  const { id, subjectName, isCompleted } = session
   const title = describeSessionTitle(session)
 
   return (
@@ -31,15 +31,8 @@ export function WeekSession({ session, isUpcoming }: WeekSessionProps) {
         {title}
       </p>
       {subjectName && <p className="text-xs text-muted-foreground">{subjectName}</p>}
-      {!isUpcoming && !isCompleted && practiceMode && (
-        <Link
-          to="/practice/questions"
-          search={{ topic: topicSlug ?? undefined, mode: practiceMode }}
-          aria-label={`Praticar: ${title}`}
-          className="inline-flex min-h-8 items-center text-sm font-medium text-primary underline-offset-4 hover:underline pointer-coarse:min-h-11"
-        >
-          Praticar
-        </Link>
+      {!isUpcoming && !isCompleted && (
+        <StudySessionAction session={session} title={title} variant="link" className="h-8 px-0" />
       )}
     </li>
   )

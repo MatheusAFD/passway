@@ -1,6 +1,7 @@
 import { type Page, expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
 import { chooseExamNotice } from './support/exam-notice'
+import { planWholeWeek } from './support/routine'
 
 const sampleReply = /ligue a sua assinatura do Claude ou do ChatGPT como o README mostra\./
 
@@ -158,4 +159,54 @@ test('opens and closes with the keyboard shortcut', async ({ page }) => {
   await expect(assistant).toBeHidden()
   await page.keyboard.press('ControlOrMeta+k')
   await expect(assistant).toBeVisible()
+})
+
+test('prepares a day off that only happens after confirming', async ({ page }) => {
+  await startWithExamNotice(page)
+  await planWholeWeek(page)
+  const assistant = await openAssistant(page)
+  await assistant.getByLabel('Sua dúvida').fill('Quero folga hoje')
+  await page.keyboard.press('Enter')
+
+  const proposal = assistant.getByRole('region', { name: 'Sugestão do assistente' })
+  await expect(proposal.getByText(/^Folga: Hoje, /)).toBeVisible()
+  await proposal.getByRole('button', { name: 'Ver como fica' }).click()
+  await page.getByRole('button', { name: 'Confirmar folga' }).click()
+
+  await expect(assistant.getByText('Folga marcada.', { exact: false })).toBeVisible()
+  await assistant.getByRole('link', { name: 'sua semana' }).click()
+  await expect(assistant).toBeHidden()
+  await expect(page.getByText('Folga. Descanse.')).toBeVisible()
+})
+
+test('drops a proposal the person does not want', async ({ page }) => {
+  await startWithExamNotice(page)
+  const assistant = await openAssistant(page)
+  await assistant.getByLabel('Sua dúvida').fill('Quero folga hoje')
+  await page.keyboard.press('Enter')
+
+  await assistant.getByRole('button', { name: 'Agora não' }).click()
+
+  await expect(assistant.getByRole('region', { name: 'Sugestão do assistente' })).toHaveCount(0)
+})
+
+test('opens an earlier conversation and comes back', async ({ page }) => {
+  await startWithExamNotice(page)
+  const assistant = await openAssistant(page)
+  await assistant.getByRole('button', { name: 'Anteriores' }).click()
+  await expect(assistant.getByText('Ainda não há nenhuma.', { exact: false })).toBeVisible()
+  await assistant.getByRole('button', { name: 'Conversa atual' }).click()
+
+  await assistant.getByLabel('Sua dúvida').fill('Quantos dias faltam?')
+  await page.keyboard.press('Enter')
+  await expect(assistant.getByText(sampleReply)).toBeVisible()
+  await assistant.getByRole('button', { name: 'Nova conversa' }).click()
+  await expect(assistant.getByText(sampleReply)).toBeHidden()
+
+  await assistant.getByRole('button', { name: 'Anteriores' }).click()
+  await assistant.getByRole('button', { name: /^Quantos dias faltam\?.* 1 mensagem$/ }).click()
+  await expect(assistant.getByText(sampleReply)).toBeVisible()
+  await assistant.getByRole('button', { name: 'Conversas anteriores' }).click()
+  await assistant.getByRole('button', { name: 'Conversa atual' }).click()
+  await expect(assistant.getByLabel('Sua dúvida')).toBeVisible()
 })

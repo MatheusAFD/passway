@@ -1,9 +1,9 @@
-import { formatQuestionCount, formatScoreShare } from '@/common/utils/format'
+import { formatQuestionCount, formatScoreShare, formatShortDate } from '@/common/utils/format'
 import type { PastMockExamResponse } from '@repo/api-types'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
 import { Link } from '@tanstack/react-router'
-import { formatPoints, formatStartDate } from '../utils/format'
+import { formatPoints } from '../utils/format'
 
 interface PastMockExamsProps {
   mockExams: PastMockExamResponse[]
@@ -25,7 +25,7 @@ export function PastMockExams({ mockExams }: PastMockExamsProps) {
                 <div className="space-y-1">
                   <p className="font-medium">{title}</p>
                   <p className="text-sm text-muted-foreground">
-                    {`${formatStartDate(startedAt)} · ${formatPoints(points)} (${formatScoreShare(points, maxPoints)})`}
+                    {`${formatShortDate(startedAt)} · ${formatPoints(points)} (${formatScoreShare(points, maxPoints)})`}
                   </p>
                 </div>
                 <Link

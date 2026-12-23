@@ -8,14 +8,14 @@ import { useNavigate } from '@tanstack/react-router'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { useSetStudyRoutine } from '../hooks/use-set-study-routine'
 import { type RoutineForm, createRoutineSchema } from '../schemas/study-plan.schema'
-import { formatDuration, formatRestrictionDay, formatTimeRange } from '../utils/format'
+import { formatDuration } from '../utils/format'
 import { countWeeklyMinutes } from '../utils/routine'
-import { weekDays } from '../utils/week-days'
+import { groupRoutineTimes } from '../utils/routine-groups'
 import { AvailabilityForm } from './availability-form'
 import { ExamDateField } from './exam-date-field'
 import { FieldError } from './field-error'
 import { RestrictionForm } from './restriction-form'
-import { RoutineEntry } from './routine-entry'
+import { RoutineTimes } from './routine-times'
 
 interface RoutineEditorProps {
   studyGoals: StudyGoalResponse[]
@@ -87,16 +87,10 @@ export function RoutineEditor({ studyGoals, routine, today }: RoutineEditorProps
           </CardHeader>
           <CardContent className="space-y-6">
             {availability.fields.length > 0 && (
-              <ul className="grid gap-x-10 sm:grid-cols-2">
-                {availability.fields.map((time, index) => (
-                  <RoutineEntry
-                    key={time.id}
-                    day={weekDays[time.dayOfWeek].name}
-                    time={formatTimeRange(time.startsAt, time.endsAt)}
-                    onRemove={() => availability.remove(index)}
-                  />
-                ))}
-              </ul>
+              <RoutineTimes
+                groups={groupRoutineTimes(availability.fields, true)}
+                onRemove={(index) => availability.remove(index)}
+              />
             )}
             <AvailabilityForm
               availability={watch('availability')}
@@ -121,16 +115,10 @@ export function RoutineEditor({ studyGoals, routine, today }: RoutineEditorProps
           </CardHeader>
           <CardContent className="space-y-6">
             {restrictions.fields.length > 0 && (
-              <ul className="grid gap-x-10 sm:grid-cols-2">
-                {restrictions.fields.map((restriction, index) => (
-                  <RoutineEntry
-                    key={restriction.id}
-                    day={formatRestrictionDay(restriction)}
-                    time={formatTimeRange(restriction.startsAt, restriction.endsAt)}
-                    onRemove={() => restrictions.remove(index)}
-                  />
-                ))}
-              </ul>
+              <RoutineTimes
+                groups={groupRoutineTimes(restrictions.fields, false)}
+                onRemove={(index) => restrictions.remove(index)}
+              />
             )}
             <RestrictionForm
               today={today}

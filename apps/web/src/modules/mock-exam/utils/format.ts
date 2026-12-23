@@ -6,10 +6,6 @@ export const FINAL_SECONDS = 10 * SECONDS_PER_MINUTE
 const STARTS_WITH_ONE = /^(1h|1:|0:01)/
 
 const numberFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
-const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
-  dateStyle: 'short',
-  timeZone: 'America/Sao_Paulo',
-})
 
 export function formatTimeLeft(seconds: number): string {
   const time = formatClock(seconds)
@@ -39,10 +35,6 @@ export function formatMinimum({
   }
   const minimum = minimumPoints === null ? '' : ` (${formatNumber(minimumPoints)})`
   return `${reachedMinimum ? 'Acima' : 'Abaixo'} do mínimo do edital${minimum}.`
-}
-
-export function formatStartDate(startedAt: string): string {
-  return dateFormatter.format(new Date(startedAt))
 }
 
 function formatClock(seconds: number): string {
