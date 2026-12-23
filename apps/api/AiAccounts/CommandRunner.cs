@@ -7,7 +7,10 @@ using Passway.Api.Tutor;
 
 namespace Passway.Api.AiAccounts;
 
-internal sealed class CommandRunner(TimeProvider clock, IOptions<TutorOptions> options) : ICommandRunner
+internal sealed class CommandRunner(
+    TimeProvider clock,
+    IOptions<TutorOptions> options,
+    IHostApplicationLifetime lifetime) : ICommandRunner
 {
     private const string FolderPrefix = "passway-";
 
@@ -23,7 +26,11 @@ internal sealed class CommandRunner(TimeProvider clock, IOptions<TutorOptions> o
         var folder = Directory.CreateTempSubdirectory(FolderPrefix);
         try
         {
-            return new RunningCommand(Process.Start(Describe(command, folder))!, folder, clock);
+            return new RunningCommand(
+                Process.Start(Describe(command, folder))!,
+                folder,
+                clock,
+                lifetime.ApplicationStopping);
         }
         catch (Win32Exception exception)
         {
@@ -84,14 +91,21 @@ internal sealed class CommandRunner(TimeProvider clock, IOptions<TutorOptions> o
 
         private readonly Task _discardingErrors;
 
+        private readonly CancellationTokenRegistration _stopping;
+
         private bool _isDisposed;
 
-        public RunningCommand(Process process, DirectoryInfo folder, TimeProvider clock)
+        public RunningCommand(
+            Process process,
+            DirectoryInfo folder,
+            TimeProvider clock,
+            CancellationToken stoppingToken)
         {
             _process = process;
             _folder = folder;
             _clock = clock;
             _discardingErrors = process.StandardError.BaseStream.CopyToAsync(Stream.Null, _closing.Token);
+            _stopping = stoppingToken.Register(Kill);
         }
 
         public async Task WriteLineAsync(string line, CancellationToken cancellationToken)
@@ -125,9 +139,10 @@ internal sealed class CommandRunner(TimeProvider clock, IOptions<TutorOptions> o
             }
 
             _isDisposed = true;
+            await _stopping.DisposeAsync();
             try
             {
-                _process.Kill(entireProcessTree: true);
+                Kill();
                 await _process.WaitForExitAsync(CancellationToken.None);
             }
             finally
@@ -142,6 +157,8 @@ internal sealed class CommandRunner(TimeProvider clock, IOptions<TutorOptions> o
                 TryDelete(_folder);
             }
         }
+
+        private void Kill() => _process.Kill(entireProcessTree: true);
 
         private async Task<string?> ReadLineAsync(CancellationToken cancellationToken)
         {

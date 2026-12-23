@@ -180,6 +180,22 @@ public sealed class CommandRunnerTests(TestContext testContext)
         }
     }
 
+    [TestMethod]
+    public async Task ApiStops_KillsTheProgramAndWhatItStarted()
+    {
+        await using var running = StartScript("sleep 60 & echo $!; echo $$; wait");
+        await using var lines = running.ReadLinesAsync(Token).GetAsyncEnumerator(Token);
+        await lines.MoveNextAsync();
+        var childId = int.Parse(lines.Current, provider: null);
+        await lines.MoveNextAsync();
+        var id = int.Parse(lines.Current, provider: null);
+
+        _factory.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+
+        await WaitUntilGoneAsync(childId);
+        await WaitUntilGoneAsync(id);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(TimeProvider clock) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
