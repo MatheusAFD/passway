@@ -32,7 +32,13 @@ public sealed record SubmitAnswerRequest(Guid QuestionId, string Choice);
 
 internal sealed record AnswerResultResponse(bool IsCorrect, string CorrectChoice);
 
-internal sealed record TopicProgressResponse(string Slug, string Name, int Available, int Answered, int Correct);
+internal sealed record TopicProgressResponse(
+    string Slug,
+    string Name,
+    int Available,
+    int Answered,
+    int Correct,
+    IReadOnlyList<string> ExamNoticeSlugs);
 
 internal sealed record SubjectProgressResponse(
     string Slug,

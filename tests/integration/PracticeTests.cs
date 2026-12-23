@@ -377,6 +377,21 @@ public sealed class PracticeTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Progress_ManyGoals_NamesTheNoticesEachTopicServes()
+    {
+        await StudyForThreeAsync();
+
+        var progress = await GetProgressAsync(_client);
+
+        CollectionAssert.AreEquivalent(
+            new[] { "crase: agency court", "sintaxe: court", "atos: council court", "crimes: council" },
+            progress.Subjects
+                .SelectMany(subject => subject.Topics)
+                .Select(topic => $"{topic.Slug}: {string.Join(' ', topic.ExamNoticeSlugs.Order())}")
+                .ToArray());
+    }
+
+    [TestMethod]
     public async Task Goal_Removed_HidesItsQuestionsButKeepsTheAnswers()
     {
         await StudyForThreeAsync();
@@ -507,7 +522,7 @@ public sealed class PracticeTests(TestContext testContext)
 
     private sealed record Result(bool IsCorrect, string CorrectChoice);
 
-    private sealed record Topic(string Slug, int Available, int Answered, int Correct);
+    private sealed record Topic(string Slug, int Available, int Answered, int Correct, string[] ExamNoticeSlugs);
 
     private sealed record Subject(string Slug, int Available, int Answered, int Correct, List<Topic> Topics);
 

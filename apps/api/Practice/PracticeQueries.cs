@@ -100,12 +100,19 @@ internal static class PracticeQueries
 
         var topics = await db.ExamNotices
             .Where(notice => examNoticeIds.Contains(notice.Id))
-            .SelectMany(notice => notice.Subjects)
+            .SelectMany(notice => notice.Subjects, (notice, subject) => new { NoticeSlug = notice.Slug, Subject = subject })
             .SelectMany(
-                subject => subject.Items,
-                (subject, item) => new { subject.ExamNoticeId, SubjectPosition = subject.Position, Item = item })
+                noticeSubject => noticeSubject.Subject.Items,
+                (noticeSubject, item) => new
+                {
+                    noticeSubject.NoticeSlug,
+                    noticeSubject.Subject.ExamNoticeId,
+                    SubjectPosition = noticeSubject.Subject.Position,
+                    Item = item,
+                })
             .SelectMany(subjectItem => subjectItem.Item.Topics, (subjectItem, topic) => new
             {
+                subjectItem.NoticeSlug,
                 subjectItem.ExamNoticeId,
                 subjectItem.SubjectPosition,
                 ItemPosition = subjectItem.Item.Position,
@@ -120,6 +127,9 @@ internal static class PracticeQueries
             .ThenBy(topic => topic.Name)
             .ToListAsync(cancellationToken);
         var topicsByNotice = topics.ToLookup(topic => topic.ExamNoticeId);
+        var noticeSlugs = examNoticeIds
+            .SelectMany(examNoticeId => topicsByNotice[examNoticeId])
+            .ToLookup(topic => topic.Id, topic => topic.NoticeSlug);
 
         return
         [
@@ -139,7 +149,8 @@ internal static class PracticeQueries
                                 topic.Name,
                                 total?.Available ?? 0,
                                 total?.Answered ?? 0,
-                                total?.Correct ?? 0);
+                                total?.Correct ?? 0,
+                                [.. noticeSlugs[topic.Id].Distinct()]);
                         }),
                     ];
                     return new SubjectProgressResponse(
