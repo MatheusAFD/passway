@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Passway.Api.AiAccounts;
 using Passway.Data.Entities;
 
@@ -47,6 +49,21 @@ public sealed class ClaudeAccountTests(TestContext testContext)
         var commands = new FakeCommandRunner { IsInstalled = false };
 
         Assert.AreEqual(AiAccountStatus.NotInstalled, await GetStatusAsync(commands));
+    }
+
+    [TestMethod]
+    public async Task GetStatus_ProgramCannotRun_AsksToSignInAgain()
+    {
+        await using var factory = new WebApplicationFactory<Program>();
+        await using var api = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment(Environments.Development);
+            builder.UseSetting("Tutor:Provider", "Subscription");
+            builder.UseSetting("Tutor:Programs:claude", "/etc/hosts");
+        });
+        var account = api.Services.GetRequiredKeyedService<IAiAccount>(AiProvider.Claude);
+
+        Assert.AreEqual(AiAccountStatus.SignedOut, await account.GetStatusAsync(testContext.CancellationToken));
     }
 
     [TestMethod]
