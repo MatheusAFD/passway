@@ -9,8 +9,8 @@ async function openMockExams(page: Page) {
   await signIn(page)
   await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
   await page.goto('/dashboard')
-  await page.getByRole('link', { name: 'Fazer simulado' }).click()
-  await expect(page.getByRole('heading', { name: 'Simulado', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Simulados' }).click()
+  await expect(page.getByRole('heading', { name: 'Simulados', exact: true })).toBeVisible()
 }
 
 async function answer(page: Page, position: number, choice: 'Certo' | 'Errado') {
@@ -54,7 +54,7 @@ test('takes a short exam, reloads in the middle and sees the score', async ({ pa
   await expect(page.getByText('Certas 4 · Erradas 3 · Em branco 1')).toBeVisible()
   await expect(page.getByText('mínimo do edital')).toHaveCount(0)
   await expect(page.getByRole('article')).toHaveCount(3)
-  await expect(page.getByRole('button', { name: 'Certo (sua resposta)' })).toHaveCount(3)
+  await expect(page.getByRole('button', { name: 'Certo sua resposta' })).toHaveCount(3)
   await page.getByRole('button', { name: 'Em branco (1)' }).click()
   await expect(page.getByText('– Você deixou em branco')).toBeVisible()
 
@@ -220,7 +220,8 @@ test('leaves, comes back and discards the open exam', async ({ page }) => {
   await page.getByRole('button', { name: 'Começar: 8 questões' }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   await page.getByRole('link', { name: 'Passway' }).click()
-  await page.getByRole('link', { name: /Simulado aberto: faltam/ }).click()
+  await expect(page.getByRole('link', { name: 'Continuar simulado' })).toBeVisible()
+  await page.getByRole('link', { name: 'Simulados' }).click()
   await expect(page.getByRole('button', { name: 'Começar: 8 questões' })).toBeDisabled()
   await page.getByRole('link', { name: 'Continuar simulado' }).click()
 

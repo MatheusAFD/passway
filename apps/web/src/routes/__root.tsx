@@ -1,5 +1,6 @@
+import { themeScript } from '@/common/utils/theme'
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, ScriptOnce, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import type { ReactNode } from 'react'
 
@@ -35,15 +36,17 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: RootDocumentProps) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <ScriptOnce>{themeScript}</ScriptOnce>
         <HeadContent />
       </head>
       <body>
         {children}
         <TanStackDevtools
           config={{
-            position: 'bottom-left',
+            position: 'middle-right',
+            hideUntilHover: true,
           }}
           plugins={[
             {

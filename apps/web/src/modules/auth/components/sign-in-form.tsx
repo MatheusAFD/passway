@@ -41,7 +41,7 @@ export function SignInForm() {
     return (
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Olhe seu e-mail</CardTitle>
+          <CardTitle className="text-xl tracking-tight">Olhe seu e-mail</CardTitle>
           <CardDescription>
             Enviamos um link para {sentTo}. Ele vale por 15 minutos.
           </CardDescription>
@@ -58,12 +58,12 @@ export function SignInForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-2xl">Entrar no Passway</CardTitle>
+        <CardTitle className="text-xl tracking-tight">Entrar no Passway</CardTitle>
         <CardDescription>Sem senha: mandamos um link para o seu e-mail.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <div className="space-y-1">
+          <div className="grid gap-2">
             <Label htmlFor="email">E-mail</Label>
             <Input
               id="email"

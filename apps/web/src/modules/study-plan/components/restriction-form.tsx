@@ -62,7 +62,7 @@ export function RestrictionForm({ today, onAdd }: RestrictionFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-      <div className="space-y-1">
+      <div className="grid gap-2">
         <Label htmlFor={`${id}-repeat`}>Quando acontece</Label>
         <Controller
           control={control}
@@ -94,7 +94,7 @@ export function RestrictionForm({ today, onAdd }: RestrictionFormProps) {
           )}
         />
       ) : (
-        <div className="space-y-1">
+        <div className="grid gap-2">
           <Label htmlFor={`${id}-date`}>Data</Label>
           <Input
             id={`${id}-date`}

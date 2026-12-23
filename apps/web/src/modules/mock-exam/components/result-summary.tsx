@@ -12,9 +12,9 @@ export function ResultSummary({ result }: ResultSummaryProps) {
 
   return (
     <Card>
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4 pt-5">
         <div className="space-y-1">
-          <p className="text-2xl font-semibold">
+          <p className="text-2xl font-semibold tracking-tight">
             {`${formatPoints(points)} de ${formatNumber(maxPoints)} (${formatScoreShare(points, maxPoints)})`}
           </p>
           {reachedMinimum !== null && (

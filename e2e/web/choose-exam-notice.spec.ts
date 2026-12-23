@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
 
-test('chooses an exam notice and changes it later', async ({ page }) => {
+test('studies for two exam notices and stops one of them', async ({ page }) => {
   await signIn(page)
   await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
 
@@ -15,19 +15,33 @@ test('chooses an exam notice and changes it later', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Estudar este edital' }).click()
   await expect(page.getByText('Você está estudando este edital')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Prioridade no plano' })).toBeHidden()
 
   await page.getByRole('link', { name: 'Passway' }).click()
-  await expect(page.getByRole('heading', { name: 'Exemplo: Técnico Administrativo' })).toBeVisible()
-  await expect(page.getByText('Prova: 14/06/2027')).toBeVisible()
+  const technician = page.getByRole('link', { name: /Exemplo: Técnico Administrativo/ })
+  const analyst = page.getByRole('link', { name: /Exemplo: Analista Judiciário/ })
+  const goals = page.getByRole('region', { name: /^Suas? provas?$/ })
+  await expect(technician).toBeVisible()
 
-  await page.getByRole('link', { name: 'Trocar de edital' }).click()
-  await page.getByRole('link', { name: /Exemplo: Analista Judiciário/ }).click()
+  await goals.getByRole('link', { name: 'Adicionar' }).click()
+  await expect(technician.getByText('Estudando')).toBeVisible()
+  await analyst.click()
+  await expect(page.getByText(/assuntos novos, \d+ já estão no seu plano/)).toBeVisible()
   await page.getByRole('button', { name: 'Estudar este edital' }).click()
-  await expect(page.getByText('Você está estudando este edital')).toBeVisible()
-  await page.getByRole('link', { name: 'Passway' }).click()
+  await page.getByRole('combobox', { name: 'Prioridade no plano' }).click()
+  await page.getByRole('option', { name: 'Alta' }).click()
+  await expect(page.getByRole('combobox', { name: 'Prioridade no plano' })).toHaveText('Alta')
 
-  await expect(page.getByRole('heading', { name: 'Exemplo: Analista Judiciário' })).toBeVisible()
-  await expect(page.getByText('Prova: Data a definir')).toBeVisible()
+  await page.getByRole('link', { name: 'Passway' }).click()
+  await expect(goals.getByRole('listitem')).toHaveCount(2)
+  await expect(analyst.getByText('Data a definir')).toBeVisible()
+
+  await technician.click()
+  await page.getByRole('button', { name: 'Parar de estudar' }).click()
+  await expect(page.getByRole('button', { name: 'Estudar este edital' })).toBeVisible()
+  await page.getByRole('link', { name: 'Passway' }).click()
+  await expect(goals.getByRole('listitem')).toHaveCount(1)
+  await expect(analyst).toBeVisible()
 })
 
 test('unknown exam notice is explained', async ({ page }) => {
@@ -41,13 +55,13 @@ test('unknown exam notice is explained', async ({ page }) => {
 test('api failure is not mistaken for having no exam notice', async ({ page }) => {
   await signIn(page)
   await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
-  await page.route('**/api/study-goal', (route) => route.abort())
+  await page.route('**/api/study-goals', (route) => route.abort())
   await page.reload()
 
   await expect(page.getByRole('heading', { name: 'Algo não funcionou por aqui' })).toBeVisible({
     timeout: 15_000,
   })
-  await page.unroute('**/api/study-goal')
+  await page.unroute('**/api/study-goals')
   await page.getByRole('button', { name: 'Tentar de novo' }).click()
   await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
 })

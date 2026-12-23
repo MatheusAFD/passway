@@ -31,7 +31,7 @@ export function VerifyLogin() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-2xl">
+        <CardTitle className="text-xl tracking-tight">
           {error ? 'Não deu para entrar' : 'Que bom te ver'}
         </CardTitle>
         <CardDescription role={error ? 'alert' : undefined}>

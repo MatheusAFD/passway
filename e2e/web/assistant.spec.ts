@@ -149,3 +149,13 @@ test('fits on a phone and does not pull back who is reading above', async ({ pag
   await expect(conversation.getByText(sampleReply)).toHaveCount(2)
   expect(await conversation.evaluate((log) => log.scrollTop)).toBe(0)
 })
+
+test('opens and closes with the keyboard shortcut', async ({ page }) => {
+  await signIn(page)
+  const assistant = await openAssistant(page)
+
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(assistant).toBeHidden()
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(assistant).toBeVisible()
+})

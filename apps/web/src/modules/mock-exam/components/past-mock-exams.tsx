@@ -15,7 +15,7 @@ export function PastMockExams({ mockExams }: PastMockExamsProps) {
       <CardHeader>
         <h2 className="font-semibold">Anteriores</h2>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pb-1">
         <ul className="divide-y">
           {mockExams.map(({ id, name, kind, startedAt, questionCount, points, maxPoints }) => {
             const title =

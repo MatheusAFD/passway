@@ -1,7 +1,9 @@
 import { PageError } from '@/common/components/page-error'
+import { PageHeader } from '@/common/components/page-header'
 import { PageLoading } from '@/common/components/page-loading'
-import { ExamNoticeCard } from '@/modules/exam-notices/components/exam-notice-card'
-import { listExamNoticesOptions } from '@repo/api-types/react-query'
+import { ExamNoticeRow } from '@/modules/exam-notices/components/exam-notice-row'
+import { listExamNoticesOptions, listStudyGoalsOptions } from '@repo/api-types/react-query'
+import { Card } from '@repo/ui/components/card'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -9,21 +11,37 @@ export const Route = createFileRoute('/_authed/exam-notices/')({ component: Exam
 
 function ExamNoticesPage() {
   const { data: examNotices, isPending, isError } = useQuery(listExamNoticesOptions())
+  const studyGoals = useQuery(listStudyGoalsOptions())
 
-  if (isPending) return <PageLoading />
-  if (isError) return <PageError />
+  if (isPending || studyGoals.isPending) return <PageLoading />
+  if (isError || studyGoals.isError) return <PageError />
+
+  const studiedSlugs = new Set(studyGoals.data.map(({ examNoticeSlug }) => examNoticeSlug))
+  const studiedFirst = [...examNotices].sort(
+    (one, other) => Number(studiedSlugs.has(other.slug)) - Number(studiedSlugs.has(one.slug)),
+  )
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Editais</h1>
-      {examNotices.length === 0 && (
+      <PageHeader
+        title="Editais"
+        description="Dá para estudar para mais de um: o que cai nos dois conta para os dois."
+      />
+      {examNotices.length === 0 ? (
         <p className="text-muted-foreground">Ainda não há editais por aqui.</p>
+      ) : (
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {studiedFirst.map((examNotice) => (
+              <ExamNoticeRow
+                key={examNotice.slug}
+                examNotice={examNotice}
+                isStudied={studiedSlugs.has(examNotice.slug)}
+              />
+            ))}
+          </ul>
+        </Card>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {examNotices.map((examNotice) => (
-          <ExamNoticeCard key={examNotice.slug} examNotice={examNotice} />
-        ))}
-      </div>
     </div>
   )
 }

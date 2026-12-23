@@ -65,13 +65,23 @@ describe('createRoutineSchema', () => {
     ['', 'Escolha a data da prova'],
     ['2026-12-21', 'Essa data já passou'],
   ])('rejects the exam date "%s"', (examDate, expected) => {
-    expect(messages(schema.safeParse({ examDate, availability, restrictions: [] }))).toEqual([
-      expected,
-    ])
+    expect(
+      messages(
+        schema.safeParse({
+          exams: [{ slug: 'exemplo', examDate }],
+          availability,
+          restrictions: [],
+        }),
+      ),
+    ).toEqual([expected])
   })
 
   it('needs at least one free time', () => {
-    const value = { examDate: '2026-12-22', availability: [], restrictions: [] }
+    const value = {
+      exams: [{ slug: 'exemplo', examDate: '2026-12-22' }],
+      availability: [],
+      restrictions: [],
+    }
 
     expect(messages(schema.safeParse(value))).toEqual(['Adicione ao menos um horário livre'])
   })

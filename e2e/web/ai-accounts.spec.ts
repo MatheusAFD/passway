@@ -4,6 +4,7 @@ import type {
   AiAccountsResponse,
   SelectAiAccountRequest,
 } from '../../packages/api-types/src'
+import { openAccountMenu } from './support/account'
 import { signIn } from './support/auth'
 
 const accountsUrl = '**/api/ai-accounts'
@@ -32,7 +33,8 @@ async function answerWith(page: Page, accounts: AiAccountsResponse) {
 test('explains how to turn subscriptions on when they are off', async ({ page }) => {
   await signIn(page)
 
-  await page.getByRole('link', { name: 'Conectar IA' }).click()
+  const menu = await openAccountMenu(page)
+  await menu.getByRole('menuitem', { name: 'Conectar IA' }).click()
 
   await expect(page).toHaveURL('/ai-accounts')
   await expect(page.getByRole('heading', { name: 'Conectar IA' })).toBeVisible()
@@ -146,8 +148,8 @@ test('fits on a phone', async ({ page }) => {
   await page.goto('/ai-accounts')
   await expect(page.getByRole('radio')).toHaveCount(2)
 
-  await expect(page.getByRole('link', { name: 'Conectar IA' })).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeInViewport({ ratio: 1 })
+  const menu = await openAccountMenu(page)
+  await expect(menu.getByRole('menuitem', { name: 'Sair' })).toBeInViewport({ ratio: 1 })
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -2,13 +2,23 @@ import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ensureStudyWeekOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
+import { ProgressBar } from '@repo/ui/components/progress-bar'
+import { Skeleton } from '@repo/ui/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useId } from 'react'
+import { formatDayHeading, formatMissedDay } from '../utils/format'
 import { groupByDay } from '../utils/sessions'
-import { StudyDay } from './study-day'
+import { StudySessionItem } from './study-session-item'
+
+function describeDay(date: string | undefined, today: string): string {
+  if (!date) return 'Seu plano'
+  return date === today ? 'Sessões de hoje' : formatDayHeading(date, today)
+}
 
 export function NextSessions() {
-  const { data: week, error } = useQuery(ensureStudyWeekOptions())
+  const headingId = useId()
+  const { data: week, error, isPending } = useQuery(ensureStudyWeekOptions())
 
   if (error?.status === HttpStatusCodes.CONFLICT) {
     return (
@@ -25,22 +35,75 @@ export function NextSessions() {
       </Card>
     )
   }
-  if (!week) return null
+  if (isPending) return <Skeleton className="h-64 rounded-xl" />
+  if (!week) {
+    return (
+      <Card>
+        <CardContent className="pt-5">
+          <p role="alert">Não deu para abrir o seu plano agora. Tente de novo em instantes.</p>
+        </CardContent>
+      </Card>
+    )
+  }
 
-  const nextDay = groupByDay(week.sessions).find((day) => day.date >= week.today)
-  const emptyMessage =
-    week.today === week.examDate
-      ? 'Hoje é o dia da prova. Boa prova!'
-      : 'Nada marcado até domingo. Aproveite para descansar.'
+  const { today, missedOn, examNotices, daysOff } = week
+  const nextDay = groupByDay(week.sessions).find((day) => day.date >= today)
+  const isToday = nextDay?.date === today
+  const isExamDay = examNotices.some(({ examDate }) => examDate === today)
+  const isDayOff = daysOff.includes(today)
+  const completed = nextDay?.sessions.filter(({ isCompleted }) => isCompleted).length ?? 0
+  const nextSessionId = nextDay?.sessions.find(({ isCompleted }) => !isCompleted)?.id
 
   return (
-    <Card>
-      <CardContent className="space-y-4 pt-6">
-        {nextDay ? <StudyDay today={week.today} {...nextDay} /> : <p>{emptyMessage}</p>}
-        <Link to="/study-plan" className={buttonVariants({ variant: 'outline' })}>
+    <section aria-labelledby={headingId}>
+      <Card>
+        <CardHeader className="border-b">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id={headingId} className="font-semibold">
+              {describeDay(nextDay?.date, today)}
+            </h2>
+            {isToday && (
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {`${completed} de ${nextDay.sessions.length} feitas`}
+              </p>
+            )}
+          </div>
+          {isToday && <ProgressBar share={completed / nextDay.sessions.length} className="mt-2" />}
+          {isExamDay && <CardDescription>Hoje é o dia da prova. Boa prova!</CardDescription>}
+          {!isExamDay && !isToday && (
+            <CardDescription>
+              {isDayOff ? 'Hoje é folga.' : 'Hoje não tem sessão marcada.'}
+            </CardDescription>
+          )}
+          {isToday && missedOn && (
+            <CardDescription>{formatMissedDay(missedOn, today)}</CardDescription>
+          )}
+        </CardHeader>
+        <CardContent className="pb-1">
+          {nextDay ? (
+            <ul className="divide-y">
+              {nextDay.sessions.map((session) => (
+                <StudySessionItem
+                  key={session.id}
+                  session={session}
+                  isUpcoming={!isToday}
+                  isNext={session.id === nextSessionId}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="py-5 text-sm text-muted-foreground">
+              Nada marcado até domingo. Aproveite para descansar.
+            </p>
+          )}
+        </CardContent>
+        <Link
+          to="/study-plan"
+          className="flex min-h-11 items-center justify-center rounded-b-xl border-t text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
           Ver minha semana
         </Link>
-      </CardContent>
-    </Card>
+      </Card>
+    </section>
   )
 }

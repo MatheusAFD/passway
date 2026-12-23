@@ -20,7 +20,7 @@ export function TimeFields({ startsAt, endsAt, startsAtError, endsAtError }: Tim
   return (
     <div className="flex flex-wrap gap-4">
       {fields.map(({ name, label, input, error }) => (
-        <div key={name} className="space-y-1">
+        <div key={name} className="grid content-start gap-2">
           <Label htmlFor={`${id}-${name}`}>{label}</Label>
           <Input
             id={`${id}-${name}`}

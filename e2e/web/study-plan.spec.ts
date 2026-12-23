@@ -41,8 +41,11 @@ test('tells the routine, gets a week and completes a session', async ({ page }) 
 
   await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible()
   await expect(page.getByText(/^Até 14\/06\/2027 você tem cerca de/)).toBeVisible()
-  await expect(page.getByRole('heading', { name: new RegExp(`^${busyDay},`) })).toBeHidden()
+  await expect(
+    page.getByRole('region', { name: new RegExp(`^${busyDay},`) }).getByRole('listitem'),
+  ).toHaveCount(0)
   const today = page.getByRole('region', { name: /^Hoje, / })
+  const completed = today.getByRole('button', { name: /^Desfazer: / })
   await today
     .getByRole('link', { name: /^Praticar: / })
     .first()
@@ -54,18 +57,18 @@ test('tells the routine, gets a week and completes a session', async ({ page }) 
     .getByRole('button', { name: /^Concluí: / })
     .first()
     .click()
-  await expect(today.getByText('✓ Concluída')).toHaveCount(1)
+  await expect(completed).toHaveCount(1)
   await page.reload()
-  await expect(today.getByText('✓ Concluída')).toHaveCount(1)
-  await today.getByRole('button', { name: /^Desfazer: / }).click()
-  await expect(today.getByText('✓ Concluída')).toHaveCount(0)
+  await expect(completed).toHaveCount(1)
+  await completed.click()
+  await expect(completed).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Mudar rotina' }).click()
   await expect(page.getByText('00:00 às 23:59')).toHaveCount(7)
   await expect(page.getByText('Isso dá 143h54 por semana.')).toBeVisible()
 
   await page.getByRole('link', { name: 'Passway' }).click()
-  await expect(today).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Sessões de hoje' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Ver minha semana' })).toBeVisible()
 })
 
@@ -86,6 +89,23 @@ test('asks for a target date when the exam notice has none', async ({ page }) =>
   await page.getByRole('button', { name: 'Montar minha semana' }).click()
 
   await expect(page.getByText(new RegExp(`^Até 31/12/${year} você tem`))).toBeVisible()
+})
+
+test('asks for the date of each exam when studying for two', async ({ page }) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await chooseExamNotice(page, /Exemplo: Analista Judiciário/)
+  await page.goto('/study-plan/routine')
+  await addWholeWeek(page)
+
+  await expect(page.getByLabel('Data da prova Exemplo: Técnico')).toHaveValue('2027-06-14')
+  await page.getByLabel('Data da prova Exemplo: Analista').fill('2027-08-22')
+  await page.getByRole('button', { name: 'Montar minha semana' }).click()
+
+  await expect(page.getByText(/^Até 14\/06\/2027 você tem/)).toBeVisible()
+  await expect(page.getByText(/^Até 22\/08\/2027 você tem/)).toBeVisible()
+  await page.goto('/study-plan/routine')
+  await expect(page.getByLabel('Data da prova Exemplo: Analista')).toHaveValue('2027-08-22')
 })
 
 test('shows why the api refused the exam date', async ({ page }) => {

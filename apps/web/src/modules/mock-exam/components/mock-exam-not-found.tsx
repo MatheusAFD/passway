@@ -1,13 +1,13 @@
+import { PageMessage } from '@/common/components/page-message'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Link } from '@tanstack/react-router'
 
 export function MockExamNotFound() {
   return (
-    <div className="flex flex-col items-center gap-4 py-24 text-center">
-      <h1 className="text-xl font-semibold">Não achamos este simulado</h1>
+    <PageMessage title="Não achamos este simulado">
       <Link to="/mock-exams" className={buttonVariants()}>
         Ver simulados
       </Link>
-    </div>
+    </PageMessage>
   )
 }

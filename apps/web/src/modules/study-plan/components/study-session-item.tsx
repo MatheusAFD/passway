@@ -1,77 +1,59 @@
 import type { StudySessionResponse } from '@repo/api-types'
-import { Button, buttonVariants } from '@repo/ui/components/button'
+import { buttonVariants } from '@repo/ui/components/button'
+import { cn } from '@repo/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { useSetSessionCompleted } from '../hooks/use-set-session-completed'
-import { formatDuration, formatSessionSteps, formatTime } from '../utils/format'
-import { toMinutes } from '../utils/routine'
+import { formatDuration, formatSessionSteps, formatTimeRange } from '../utils/format'
+import { countSessionMinutes, describeSessionTitle } from '../utils/sessions'
+import { SessionToggle } from './session-toggle'
 
 interface StudySessionItemProps {
   session: StudySessionResponse
   isUpcoming: boolean
+  isNext: boolean
 }
 
-export function StudySessionItem({ session, isUpcoming }: StudySessionItemProps) {
-  const setCompleted = useSetSessionCompleted()
-  const { kind, topicName, topicSlug, practiceMode, isCompleted } = session
-  const isReview = kind === 'Review'
-  const reviewTitle = practiceMode ? 'Refazer o que errei' : 'Rever as anotações da semana'
-  const title = isReview ? reviewTitle : topicName
-  const minutes = toMinutes(session.endsAt) - toMinutes(session.startsAt)
+export function StudySessionItem({ session, isUpcoming, isNext }: StudySessionItemProps) {
+  const { id, kind, topicSlug, subjectName, practiceMode, isCompleted } = session
+  const title = describeSessionTitle(session)
+  const hasNothingLeft =
+    kind === 'Study' && !practiceMode && session.outsideTopicCount < session.questionCount
+  const details = [subjectName, kind === 'Study' && formatSessionSteps(session)].filter(Boolean)
 
   return (
-    <li className="flex gap-4 py-4">
-      <time className="w-12 shrink-0 tabular-nums text-muted-foreground">
-        {formatTime(session.startsAt)}
-      </time>
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <p>
-            <span className="font-medium">{title}</span>
-            {session.subjectName && (
-              <span className="text-muted-foreground"> · {session.subjectName}</span>
-            )}
-          </p>
-          <span className="text-sm text-muted-foreground">{formatDuration(minutes)}</span>
+    <li className="flex gap-3.5 py-4">
+      {!isUpcoming && <SessionToggle id={id} title={title} isCompleted={isCompleted} />}
+      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className={cn('font-medium', isCompleted && 'text-muted-foreground')}>{title}</p>
+          {details.length > 0 && (
+            <p className="text-sm text-muted-foreground">{details.join(' · ')}</p>
+          )}
+          {!isUpcoming && hasNothingLeft && (
+            <p className="text-sm text-muted-foreground">
+              Você já acertou todas as questões deste assunto.
+            </p>
+          )}
         </div>
-
-        {!isUpcoming && !isReview && (
-          <p className="text-sm text-muted-foreground">{formatSessionSteps(session)}</p>
-        )}
-        {!isUpcoming && !isReview && !practiceMode && session.questionCount > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Você já acertou todas as questões deste assunto.
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground tabular-nums sm:text-right">
+            <span className="sm:block">{formatTimeRange(session.startsAt, session.endsAt)}</span>
+            <span className="max-sm:before:content-['_·_']">
+              {formatDuration(countSessionMinutes(session))}
+            </span>
           </p>
-        )}
-
-        {(!isUpcoming || isCompleted) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {isCompleted && <span className="text-sm font-medium">✓ Concluída</span>}
-            {!isCompleted && practiceMode && (
+          <div className={cn('flex justify-end', !isUpcoming && 'sm:w-20')}>
+            {!isUpcoming && !isCompleted && practiceMode && (
               <Link
                 to="/practice/questions"
                 search={{ topic: topicSlug ?? undefined, mode: practiceMode }}
                 aria-label={`Praticar: ${title}`}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                className={buttonVariants({ variant: isNext ? 'default' : 'outline', size: 'sm' })}
               >
                 Praticar
               </Link>
             )}
-            <Button
-              variant={isCompleted ? 'ghost' : 'default'}
-              size="sm"
-              aria-label={isCompleted ? `Desfazer: ${title}` : `Concluí: ${title}`}
-              disabled={setCompleted.isPending}
-              onClick={() => setCompleted.mutate({ id: session.id, isCompleted: !isCompleted })}
-            >
-              {isCompleted ? 'Desfazer' : 'Concluí'}
-            </Button>
           </div>
-        )}
-        {setCompleted.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            Não deu para salvar. Tente de novo em instantes.
-          </p>
-        )}
+        </div>
       </div>
     </li>
   )

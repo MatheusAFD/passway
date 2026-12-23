@@ -1,5 +1,6 @@
 import { PageError } from '@/common/components/page-error'
 import { PageLoading } from '@/common/components/page-loading'
+import { PageMessage } from '@/common/components/page-message'
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { ExamNoticeRequired } from '@/modules/exam-notices/components/exam-notice-required'
 import { getNextQuestionOptions } from '@repo/api-types/react-query'
@@ -34,21 +35,23 @@ export function PracticeSession({ search }: PracticeSessionProps) {
 
   if (!question) {
     return (
-      <div className="flex flex-col items-center gap-4 py-24 text-center">
-        <h1 className="text-2xl font-semibold">Você passou por todas as questões daqui.</h1>
-        <p className="max-w-md text-muted-foreground">
-          As que você pulou continuam esperando, sem pressa.
-        </p>
+      <PageMessage
+        title="Você passou por todas as questões daqui."
+        description="As que você pulou continuam esperando, sem pressa."
+      >
         <Link to="/practice" className={buttonVariants()}>
           Ver meu progresso
         </Link>
-      </div>
+      </PageMessage>
     )
   }
 
   return (
-    <div className="space-y-4">
-      <Link to="/practice" className="inline-block text-sm underline-offset-4 hover:underline">
+    <div className="mx-auto max-w-3xl space-y-4">
+      <Link
+        to="/practice"
+        className="inline-block text-sm text-muted-foreground underline-offset-4 hover:underline"
+      >
         Ver meu progresso
       </Link>
       <QuestionCard

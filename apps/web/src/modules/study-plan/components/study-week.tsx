@@ -1,9 +1,9 @@
+import { PageHeader } from '@/common/components/page-header'
 import type { StudyWeekResponse } from '@repo/api-types'
 import { buttonVariants } from '@repo/ui/components/button'
-import { Card, CardContent } from '@repo/ui/components/card'
 import { Link } from '@tanstack/react-router'
 import { formatForecast, formatMissedDay, formatWeekRange } from '../utils/format'
-import { groupByDay } from '../utils/sessions'
+import { groupByWeekDay } from '../utils/sessions'
 import { StudyDay } from './study-day'
 
 interface StudyWeekProps {
@@ -11,63 +11,54 @@ interface StudyWeekProps {
 }
 
 export function StudyWeek({ week }: StudyWeekProps) {
-  const { today, examDate, forecast } = week
-  const days = groupByDay(week.sessions)
-  const pastDays = days.filter((day) => day.date < today)
-  const nextDays = days.filter((day) => day.date >= today)
-  const isExamDay = today === examDate
+  const { today, examNotices, sessions, daysOff } = week
+  const isExamDay = examNotices.some(({ examDate }) => examDate === today)
+  const forecasts = examNotices.filter(({ examDate, forecast }) => examDate !== today && forecast)
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold">Sua semana</h1>
-          <p className="text-sm text-muted-foreground">
-            {formatWeekRange(week.startsOn, week.endsOn)}
-          </p>
-        </div>
+      <PageHeader title="Sua semana" description={formatWeekRange(week.startsOn, week.endsOn)}>
         <Link to="/study-plan/routine" className={buttonVariants({ variant: 'outline' })}>
           Mudar rotina
         </Link>
-      </header>
+      </PageHeader>
 
+      {isExamDay && <p className="font-medium">Hoje é o dia da prova. Boa prova!</p>}
       {week.missedOn && (
-        <output className="block rounded-md border bg-background p-4 text-sm">
-          {formatMissedDay(week.missedOn, today)}
-        </output>
+        <output className="block text-sm">{formatMissedDay(week.missedOn, today)}</output>
+      )}
+      {!isExamDay && !sessions.some(({ date }) => date >= today) && (
+        <p className="text-sm">
+          Não sobrou horário livre nesta semana. Se quiser, mude sua rotina.
+        </p>
       )}
 
-      <Card>
-        <CardContent className="space-y-6 pt-6">
-          {isExamDay && <p>Hoje é o dia da prova. Boa prova!</p>}
-          {!isExamDay && nextDays.length === 0 && (
-            <p>Não sobrou horário livre nesta semana. Se quiser, mude sua rotina.</p>
-          )}
-          {nextDays.map((day) => (
-            <StudyDay key={day.date} today={today} {...day} />
-          ))}
-          {pastDays.length > 0 && (
-            <details>
-              <summary className="cursor-pointer text-sm font-medium">Dias anteriores</summary>
-              <div className="mt-4 space-y-6">
-                {pastDays.map((day) => (
-                  <StudyDay key={day.date} today={today} {...day} />
-                ))}
-              </div>
-            </details>
-          )}
-        </CardContent>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-7 lg:gap-0 lg:divide-x lg:overflow-hidden lg:rounded-xl lg:border lg:bg-muted/60">
+        {groupByWeekDay(sessions, week).map((day) => (
+          <StudyDay key={day.date} today={today} isDayOff={daysOff.includes(day.date)} {...day} />
+        ))}
+      </div>
 
-      {!isExamDay && forecast && examDate && (
-        <div className="space-y-1 text-sm">
-          <p>{formatForecast(forecast, examDate)}</p>
-          <p className="text-muted-foreground">
-            Cabe o assunto que você já estudou ou que ganha ao menos uma sessão. É uma estimativa:
-            muda com seus acertos
-            {forecast.coveredTopics < forecast.totalTopics && ', seus horários e a data da prova'}.
+      {forecasts.length > 0 && (
+        <section aria-labelledby="forecast-heading" className="space-y-3">
+          <h2 id="forecast-heading" className="font-semibold">
+            Dá tempo?
+          </h2>
+          <dl className="space-y-3 text-sm">
+            {forecasts.map(({ slug, name, examDate, forecast }) => (
+              <div key={slug}>
+                <dt className="font-medium">{name}</dt>
+                <dd className="text-muted-foreground">
+                  {examDate && forecast && formatForecast(forecast, examDate)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="max-w-prose text-xs text-muted-foreground">
+            É uma estimativa. Conta o assunto que você já estudou ou que ganha ao menos uma sessão,
+            e muda com seus acertos, seus horários e a data da prova.
           </p>
-        </div>
+        </section>
       )}
     </div>
   )

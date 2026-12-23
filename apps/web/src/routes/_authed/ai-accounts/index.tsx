@@ -1,4 +1,5 @@
 import { PageError } from '@/common/components/page-error'
+import { PageHeader } from '@/common/components/page-header'
 import { PageLoading } from '@/common/components/page-loading'
 import { AiAccountPicker } from '@/modules/ai-accounts/components/ai-account-picker'
 import { SubscriptionsOff } from '@/modules/ai-accounts/components/subscriptions-off'
@@ -23,16 +24,14 @@ function AiAccountsPage() {
   if (!accounts) return <PageError />
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Conectar IA</h1>
-        <p className="text-sm text-muted-foreground">
-          Use a assinatura que você já paga. Nenhuma chave de API é usada.
-        </p>
-      </header>
+    <div className="max-w-3xl space-y-6">
+      <PageHeader
+        title="Conectar IA"
+        description="Use a assinatura que você já paga. Nenhuma chave de API é usada."
+      />
 
       <Card>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="space-y-4 pt-5">
           {accounts.isEnabled ? <AiAccountPicker accounts={accounts} /> : <SubscriptionsOff />}
           {isError && (
             <p role="alert" className="text-sm text-destructive">

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openAccountMenu } from './support/account'
 import { requestLink, signIn, uniqueEmail } from './support/auth'
 
 test('visitor is sent to sign in', async ({ page }) => {
@@ -21,7 +22,7 @@ test('signs in with the emailed link and stays signed in', async ({ page }) => {
   await page.reload()
 
   await expect(page).toHaveURL('/dashboard')
-  await expect(page.getByText(email)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sua conta' })).toContainText(email)
 })
 
 test('opening the link hides the token and does not use it up', async ({ page }) => {
@@ -54,7 +55,8 @@ test('used link offers another one', async ({ browser, page }) => {
 
 test('signing out closes the session, even with the back button', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('button', { name: 'Sair' }).click()
+  const menu = await openAccountMenu(page)
+  await menu.getByRole('menuitem', { name: 'Sair' }).click()
   await expect(page).toHaveURL('/auth/sign-in')
 
   await page.goBack()

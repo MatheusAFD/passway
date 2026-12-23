@@ -1,6 +1,6 @@
 import { completeStudySession, undoStudySessionCompletion } from '@repo/api-types'
-import { ensureStudyWeekQueryKey } from '@repo/api-types/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { refreshStudyPlan } from '../utils/refresh-study-plan'
 
 type SetSessionCompletedParams = {
   id: string
@@ -15,6 +15,6 @@ export function useSetSessionCompleted() {
       const setCompletion = isCompleted ? completeStudySession : undoStudySessionCompletion
       return setCompletion({ path: { id }, throwOnError: true })
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ensureStudyWeekQueryKey() }),
+    onSettled: () => refreshStudyPlan(queryClient),
   })
 }

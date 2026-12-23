@@ -1,3 +1,4 @@
+import { PageHeader } from '@/common/components/page-header'
 import { formatQuestionCount } from '@/common/utils/format'
 import type { MockExamOptionsResponse, StartMockExamRequest } from '@repo/api-types'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
@@ -30,13 +31,10 @@ export function MockExamOptions({ options }: MockExamOptionsProps) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Simulado</h1>
-        <p className="text-sm text-muted-foreground">
-          O relógio começa em "Começar" e não para, nem com o app fechado. O gabarito aparece depois
-          de entregar.
-        </p>
-      </header>
+      <PageHeader
+        title="Simulados"
+        description='O relógio começa em "Começar" e não para, nem com o app fechado. O gabarito aparece depois de entregar.'
+      />
 
       {open && <OpenMockExam mockExam={open} />}
       {startMockExam.isError && (
@@ -50,7 +48,7 @@ export function MockExamOptions({ options }: MockExamOptionsProps) {
           <h2 className="font-semibold">Prova inteira</h2>
           <CardDescription>Uma prova que já aconteceu, na ordem original.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pb-1">
           {fullExams.length === 0 ? (
             <p>Ainda não há provas carregadas.</p>
           ) : (
@@ -77,7 +75,7 @@ export function MockExamOptions({ options }: MockExamOptionsProps) {
             {`Questões sorteadas na proporção do seu edital, no mesmo ritmo da prova. Questão ${formatPenalty(wrongAnswerPenalty)}.`}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pb-1">
           {shortExams.length === 0 ? (
             <p>{`Ainda não há questões da banca ${board} para o seu edital.`}</p>
           ) : (

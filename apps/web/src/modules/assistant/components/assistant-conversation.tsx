@@ -4,6 +4,7 @@ import { useAskTutor } from '@/modules/tutor/hooks/use-ask-tutor'
 import { askAssistant } from '@repo/api-types'
 import { getAssistantTurnsOptions } from '@repo/api-types/react-query'
 import { Button } from '@repo/ui/components/button'
+import { SquarePen } from '@repo/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
 import type { RefObject } from 'react'
 import { useClearAssistantTurns } from '../hooks/use-clear-assistant-turns'
@@ -43,12 +44,13 @@ export function AssistantConversation({ panelRef, onFollowSource }: AssistantCon
     <>
       {turns.length > 0 && (
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
-          className="self-start"
+          className="-ml-3 self-start text-muted-foreground"
           disabled={conversation.askTutor.isPending || clearTurns.isPending}
           onClick={startOver}
         >
+          <SquarePen aria-hidden="true" className="size-4" />
           Nova conversa
         </Button>
       )}

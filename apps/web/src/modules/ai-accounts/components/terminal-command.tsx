@@ -14,7 +14,7 @@ export function TerminalCommand({ instruction, command }: TerminalCommandProps) 
     <div className="space-y-2 text-sm">
       <p>{instruction}</p>
       <div className="flex items-start gap-2">
-        <code className="min-w-0 flex-1 select-all break-words rounded-md bg-muted px-3 py-1.5">
+        <code className="min-w-0 flex-1 select-all break-words rounded-lg bg-muted px-3 py-2">
           {command}
         </code>
         <Button

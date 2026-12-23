@@ -12,6 +12,7 @@ test('misses a question, sees the accuracy and gets it right later', async ({ pa
   const portuguese = page.getByRole('region', { name: 'Língua Portuguesa' })
   await expect(portuguese.getByText('ainda sem respostas').first()).toBeVisible()
   await expect(portuguese.getByRole('link', { name: 'Praticar Língua Portuguesa' })).toBeVisible()
+  await portuguese.getByRole('button', { name: 'Língua Portuguesa' }).click()
   await portuguese.getByRole('link', { name: 'Compreensão e interpretação de textos' }).click()
 
   await expect(page.getByText('Língua Portuguesa › Compreensão')).toBeVisible()
@@ -19,8 +20,8 @@ test('misses a question, sees the accuracy and gets it right later', async ({ pa
   await expect(page.getByText('A biblioteca do bairro reabriu em março.')).toBeVisible()
   await page.getByRole('button', { name: 'Certo' }).click()
   await expect(page.getByText('Não foi dessa vez. O gabarito é Errado.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Errado (✓ gabarito)' })).toHaveCSS('opacity', '1')
-  await expect(page.getByRole('button', { name: 'Certo (sua resposta)' })).toHaveCSS('opacity', '1')
+  await expect(page.getByRole('button', { name: 'Errado ✓ gabarito' })).toHaveCSS('opacity', '1')
+  await expect(page.getByRole('button', { name: 'Certo sua resposta' })).toHaveCSS('opacity', '1')
 
   await page.getByRole('button', { name: 'Próxima' }).click()
   await expect(page.getByText('a estante coletiva deixou de ser usada')).toBeHidden()
@@ -41,8 +42,9 @@ test('misses a question, sees the accuracy and gets it right later', async ({ pa
   await expect(page.getByRole('link', { name: /Refazer/ })).toBeHidden()
 
   await page.getByRole('link', { name: 'Passway' }).click()
-  await expect(page.getByText('Você está estudando para')).toBeVisible()
-  await expect(page.getByText('1 de 1 certa · 100%')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Seus acertos' }).getByText('1 de 1 certa'),
+  ).toBeVisible()
 })
 
 test('answers multiple choice using only the keyboard', async ({ page }) => {

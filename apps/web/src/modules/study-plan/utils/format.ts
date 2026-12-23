@@ -11,6 +11,12 @@ const MINUTES_PER_HOUR = 60
 const HOURS_WORTH_ROUNDING = 10
 
 const weekDayFormatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
+const fullDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
 
 export function formatDuration(minutes: number): string {
@@ -42,6 +48,11 @@ export function formatDayHeading(date: string, today: string): string {
 
   const [, month, day] = date.split('-')
   return `${weekDay.charAt(0).toUpperCase()}${weekDay.slice(1)}, ${day}/${month}`
+}
+
+export function formatFullDate(date: string): string {
+  const text = fullDateFormatter.format(new Date(date))
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 }
 
 export function formatRestrictionDay({

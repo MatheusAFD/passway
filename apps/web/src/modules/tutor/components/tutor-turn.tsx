@@ -1,4 +1,5 @@
 import type { TutorSource } from '@repo/api-types'
+import { cn } from '@repo/ui/lib/utils'
 import { TutorSources, sourcePages } from './tutor-sources'
 
 interface TutorTurnProps {
@@ -22,17 +23,19 @@ export function TutorTurn({
   onFollowSource,
 }: TutorTurnProps) {
   return (
-    <div className="space-y-2 break-words">
-      <p className="text-sm">
-        <span className="font-medium">Você:</span> {message}
+    <div className="space-y-3 break-words">
+      <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-muted px-3.5 py-2 text-sm">
+        <span className="sr-only">Você:</span> {message}
       </p>
-      <div className="rounded-md bg-muted p-4">
-        <p className="text-sm font-medium">IA</p>
-        <p className="whitespace-pre-line">{reply || describeProgress(sources)}</p>
+      <div className="space-y-1.5 text-sm leading-relaxed">
+        <p className="sr-only">IA</p>
+        <p className={cn('whitespace-pre-line', !reply && 'text-muted-foreground')}>
+          {reply || describeProgress(sources)}
+        </p>
+        {!isPending && sources.length > 0 && (
+          <TutorSources sources={sources} onFollow={onFollowSource} />
+        )}
       </div>
-      {!isPending && sources.length > 0 && (
-        <TutorSources sources={sources} onFollow={onFollowSource} />
-      )}
     </div>
   )
 }

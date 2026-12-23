@@ -8,11 +8,14 @@ interface Accuracy {
 
 const trueFalseLabels: Record<string, string> = { C: 'Certo', E: 'Errado' }
 
+export function formatCorrectCount({ answered, correct }: Accuracy): string {
+  return `${correct} de ${answered} ${answered === 1 ? 'certa' : 'certas'}`
+}
+
 export function formatAccuracy({ answered, correct }: Accuracy): string {
   if (answered === 0) return 'ainda sem respostas'
 
-  const noun = answered === 1 ? 'certa' : 'certas'
-  return `${correct} de ${answered} ${noun} · ${formatScoreShare(correct, answered)}`
+  return `${formatCorrectCount({ answered, correct })} · ${formatScoreShare(correct, answered)}`
 }
 
 export function formatChoice(type: QuestionType, choice: string): string {

@@ -6,10 +6,7 @@ interface CardProps extends ComponentProps<'div'> {}
 export function Card(props: CardProps) {
   const { className, ...rest } = props
   return (
-    <div
-      className={cn('rounded-xl border bg-card text-card-foreground shadow', className)}
-      {...rest}
-    />
+    <div className={cn('rounded-xl border bg-card text-card-foreground', className)} {...rest} />
   )
 }
 
@@ -17,7 +14,7 @@ interface CardHeaderProps extends ComponentProps<'div'> {}
 
 export function CardHeader(props: CardHeaderProps) {
   const { className, ...rest } = props
-  return <div className={cn('flex flex-col gap-1.5 p-6', className)} {...rest} />
+  return <div className={cn('flex flex-col gap-1 p-5', className)} {...rest} />
 }
 
 interface CardTitleProps extends ComponentProps<'h3'> {}
@@ -38,12 +35,12 @@ interface CardContentProps extends ComponentProps<'div'> {}
 
 export function CardContent(props: CardContentProps) {
   const { className, ...rest } = props
-  return <div className={cn('p-6 pt-0', className)} {...rest} />
+  return <div className={cn('p-5 pt-0', className)} {...rest} />
 }
 
 interface CardFooterProps extends ComponentProps<'div'> {}
 
 export function CardFooter(props: CardFooterProps) {
   const { className, ...rest } = props
-  return <div className={cn('flex items-center p-6 pt-0', className)} {...rest} />
+  return <div className={cn('flex items-center p-5 pt-0', className)} {...rest} />
 }

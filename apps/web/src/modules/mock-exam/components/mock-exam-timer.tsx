@@ -45,8 +45,8 @@ export function MockExamTimer({
   }
 
   return (
-    <div className="space-y-4">
-      <header className="sticky top-0 z-10 border-b bg-muted py-3">
+    <div className="mx-auto max-w-3xl space-y-4">
+      <header className="sticky top-0 z-10 border-b bg-background py-3">
         <div className="flex items-center justify-between gap-4">
           <h1 className="truncate font-semibold">{name}</h1>
           <p role="timer" className="shrink-0 font-medium tabular-nums">

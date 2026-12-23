@@ -25,7 +25,7 @@ export const sourcePages: Record<TutorSource, SourcePage> = {
 
 export function TutorSources({ sources, onFollow }: TutorSourcesProps) {
   return (
-    <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+    <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
       <span>Consultou:</span>
       {sources.map((source) => {
         const { label, link } = sourcePages[source]

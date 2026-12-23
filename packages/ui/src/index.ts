@@ -1,4 +1,16 @@
 export { Button, buttonVariants } from './components/button'
+export { Badge } from './components/badge'
+export { ProgressBar } from './components/progress-bar'
+export { Skeleton } from './components/skeleton'
+export {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuItem,
+  MenuRadioItem,
+  MenuTrigger,
+  menuItemClassName,
+} from './components/menu'
 export { Input } from './components/input'
 export { Label } from './components/label'
 export {

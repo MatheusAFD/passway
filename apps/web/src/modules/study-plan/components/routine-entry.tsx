@@ -8,7 +8,7 @@ interface RoutineEntryProps {
 
 export function RoutineEntry({ day, time, onRemove }: RoutineEntryProps) {
   return (
-    <li className="flex items-center justify-between gap-4 py-1 text-sm">
+    <li className="flex items-center justify-between gap-4 border-b py-1 text-sm tabular-nums">
       <span>
         <span className="font-medium">{day}</span> · {time}
       </span>
@@ -16,6 +16,7 @@ export function RoutineEntry({ day, time, onRemove }: RoutineEntryProps) {
         type="button"
         variant="ghost"
         size="sm"
+        className="-mr-3 text-muted-foreground"
         aria-label={`Remover ${day}, ${time}`}
         onClick={onRemove}
       >
