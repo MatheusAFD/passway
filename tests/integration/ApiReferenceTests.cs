@@ -47,6 +47,7 @@ public sealed class ApiReferenceTests(TestContext testContext)
     [TestMethod]
     [DataRow("/api/study-plan/week", "put")]
     [DataRow("/api/study-plan/sessions", "post")]
+    [DataRow("/api/study-plan/days-off/{date}/preview", "get")]
     public async Task OpenApi_StudyPlanConflict_DeclaresTheReason(string path, string method)
     {
         var document = await CreateClient(Environments.Development)

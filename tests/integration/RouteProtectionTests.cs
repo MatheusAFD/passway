@@ -67,5 +67,6 @@ public sealed class RouteProtectionTests(TestContext testContext)
     private static string FillParameters(string pattern) => pattern
         .Replace("{id:guid}", $"{Guid.Empty}", StringComparison.Ordinal)
         .Replace("{position:int}", "1", StringComparison.Ordinal)
+        .Replace("{date}", "2027-03-01", StringComparison.Ordinal)
         .Replace("{slug}", "court", StringComparison.Ordinal);
 }

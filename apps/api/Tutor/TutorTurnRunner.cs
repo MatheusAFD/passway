@@ -88,6 +88,11 @@ internal sealed partial class TutorTurnRunner(
         await db.SaveChangesAsync(cancellationToken);
         if (failure is null)
         {
+            foreach (var proposal in prompt.Proposals.Prepared)
+            {
+                yield return proposal;
+            }
+
             yield return new TutorDone(turn.Id);
         }
         else

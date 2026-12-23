@@ -33,11 +33,14 @@ services.AddMagicLinkAuth(configuration);
 services.AddTutor(configuration);
 services.AddAiAccounts(configuration);
 services.AddScoped<StudyGoalService>();
+services.AddScoped<StudyGoalProgressService>();
 services.AddScoped<StudyPlanService>();
+services.AddScoped<DayOffService>();
 services.AddScoped<StudySessionService>();
 services.AddScoped<StudyNowService>();
 services.AddScoped<MockExamService>();
 services.AddScoped<AssistantTools>();
+services.AddScoped<AssistantProposalTools>();
 services.AddScoped<AssistantService>();
 
 services.ConfigureHttpJsonOptions(options =>
@@ -65,6 +68,7 @@ app.MapPractice();
 app.MapTutor();
 app.MapStudyPlan();
 app.MapStudySessions();
+app.MapDaysOff();
 app.MapMockExams();
 app.MapAssistant();
 app.MapAiAccounts();

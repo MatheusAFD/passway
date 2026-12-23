@@ -23,7 +23,9 @@ apps/web ──HTTP──> apps/api ──┐
 2. `WeekPlanner` escolhe o assunto de cada sessão pelo peso na prova, pelos acertos e por quantas vezes ele já apareceu.
 3. `ExamForecast` repete essas regras até a data da prova para dizer o que cabe.
 
-As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Quem consulta o relógio e o banco é o `StudyPlanService`, na API. Ele grava a semana e só a remonta quando um dia é perdido ou quando a rotina, o edital ou a data da prova mudam. Uma trava por pessoa impede que duas abas montem a mesma semana.
+As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Na API, `PlanContext` junta o que elas precisam, `WeekPlan` diz o que sai e o que entra na semana sem gravar nada, e o `StudyPlanService` grava. A semana só é remontada quando um dia é perdido ou quando a rotina, uma folga, o edital ou a data da prova mudam. Uma trava por pessoa impede que duas abas montem a mesma semana.
+
+**Folga.** É uma restrição da rotina para uma data inteira. `DayOffService` a grava e remonta a semana na hora; a prévia usa o mesmo `WeekPlan` e só responde. Um dia de folga nunca conta como perdido, nem com uma sessão começada e não terminada.
 
 **O que estudar agora.** `StudyNowService` responde o próximo passo e nunca grava nada: quem monta a semana continua sendo o `PUT /week`, então a tela o chama antes. `StudyNowRules` escolhe a sessão e `TopicSuggestion`, o assunto quando não há sessão.
 
@@ -50,7 +52,7 @@ A pessoa pergunta sobre uma questão que já respondeu e a resposta da IA aparec
 2. `TutorService` grava a pergunta antes de chamar a IA pelo `TutorTurnRunner`, então a que falha também conta no limite. A resposta só é gravada inteira.
 3. `TutorPromptBuilder` monta a instrução, a questão com o gabarito e as 10 últimas trocas, sempre lidas do banco.
 4. `ITutorModel` devolve o texto em pedaços. `AnthropicTutorModel` usa o SDK oficial e `SampleTutorModel` devolve um texto fixo. Quem escolhe é `Tutor:Provider`.
-5. A API repassa cada pedaço por **SSE** (Server-Sent Events): uma resposta HTTP comum, `text/event-stream`, que fica aberta. Os eventos são `source`, `delta`, `done` e `failed`.
+5. A API repassa cada pedaço por **SSE** (Server-Sent Events): uma resposta HTTP comum, `text/event-stream`, que fica aberta. Os eventos são `source`, `delta`, `proposal`, `done` e `failed`. Só o assistente envia `proposal`.
 
 Se a pessoa para ou sai da questão, o navegador fecha a conexão, o `CancellationToken` é acionado e a chamada paga é interrompida. Nada tenta de novo sozinho, nem o SDK nem o front, para uma queda de rede não gerar duas cobranças.
 
@@ -64,6 +66,7 @@ A pessoa pergunta sobre o próprio estudo em qualquer página. Os dados não vã
 2. `AssistantTools` descreve cinco consultas: edital, progresso, semana de estudo, questões respondidas e simulados. Elas só leem. A pessoa vem do login e a IA nunca informa de quem são os dados.
 3. A IA pede uma consulta, `AnthropicTutorModel` a executa e devolve o resultado em JSON, com as porcentagens já calculadas. Isso se repete em até 4 chamadas por pergunta, e a última não pode mais consultar.
 4. Cada consulta gera um evento `source`. A tela mostra o que foi consultado, com link para a página de onde o dado vem.
+5. `AssistantProposalTools` prepara uma folga ou uma sessão de estudo. A proposta não muda nada: sai no evento `proposal`, depois do texto, e a tela a confirma pela rota comum. Ela não é gravada com a conversa. Vale igual para todo `ITutorModel`, porque quem guarda a proposta é a ferramenta, não o modelo.
 
 Uma questão ainda não respondida nunca aparece nas consultas, e o assistente não responde durante um simulado. Uma consulta que não existe ou um assunto fora do edital voltam como aviso para a IA, sem derrubar a resposta.
 

@@ -4,7 +4,7 @@ public static class StudyRoutineValidator
 {
     public const int ShortestSessionMinutes = 25;
 
-    private const int MaxEntries = 50;
+    public const int MaxEntries = 50;
 
     private const string EndBeforeStart = "O fim precisa ser depois do início.";
 

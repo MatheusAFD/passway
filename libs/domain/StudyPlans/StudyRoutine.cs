@@ -4,6 +4,14 @@ public sealed record StudyRoutine(
     IReadOnlyList<AvailableTime> Availability,
     IReadOnlyList<TimeRestriction> Restrictions)
 {
+    public IEnumerable<DateOnly> DaysOff => Restrictions
+        .Where(restriction => restriction is { Start: null, End: null })
+        .Select(restriction => restriction.Date)
+        .OfType<DateOnly>()
+        .Distinct();
+
+    public bool IsDayOff(DateOnly date) => DaysOff.Contains(date);
+
     public StudyRoutine WithoutDays(IEnumerable<DateOnly> dates) => this with
     {
         Restrictions =

@@ -72,9 +72,9 @@ internal sealed class AnthropicTutorModel(HttpClient httpClient, IOptions<TutorO
             foreach (var toolCall in toolCalls)
             {
                 var tool = prompt.Tools.SingleOrDefault(tool => tool.Name == toolCall.Name);
-                if (tool is not null)
+                if (tool?.Source is { } source)
                 {
-                    yield return new TutorModelSource(tool.Source);
+                    yield return new TutorModelSource(source);
                 }
 
                 results.Add(new BetaToolResultBlockParam

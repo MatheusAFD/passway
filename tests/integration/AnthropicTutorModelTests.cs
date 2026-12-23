@@ -297,6 +297,22 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Reply_ToolWithoutASource_RunsAndGivesNoSource()
+    {
+        var inputs = new List<string?>();
+        var prompt = CreatePromptWithTools(inputs);
+        using var handler = new RecordingHandler(
+            HttpStatusCode.OK,
+            CreateToolStream(ToolUse("toolu_1", "get_progress", """{"topic":"crase"}""")),
+            CreateStream("end_turn"));
+
+        var events = await ReplyAsync(handler, prompt with { Tools = [prompt.Tools[0] with { Source = null }] });
+
+        Assert.AreEqual("crase", Assert.ContainsSingle(inputs));
+        Assert.IsEmpty(events.OfType<TutorModelSource>());
+    }
+
+    [TestMethod]
     public async Task Reply_TextBeforeAndAfterATool_IsSeparated()
     {
         const string Block = """

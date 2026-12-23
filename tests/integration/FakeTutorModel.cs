@@ -36,7 +36,11 @@ public sealed class FakeTutorModel : ITutorModel
         foreach (var (name, input) in ToolCalls)
         {
             var tool = prompt.Tools.Single(tool => tool.Name == name);
-            yield return new TutorModelSource(tool.Source);
+            if (tool.Source is { } source)
+            {
+                yield return new TutorModelSource(source);
+            }
+
             var values = JsonSerializer.SerializeToElement(input ?? new { })
                 .EnumerateObject()
                 .ToDictionary(property => property.Name, property => property.Value);

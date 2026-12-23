@@ -112,7 +112,7 @@ public sealed class AssistantTests(TestContext testContext)
         var prompt = _api.Tutor.Prompts.Last();
         Assert.AreEqual(new TutorExchange(Message, FullReply), Assert.ContainsSingle(prompt.History));
         CollectionAssert.AreEqual(
-            ToolNames.ToArray(),
+            ToolNames.Concat(["propose_day_off", "propose_study_session"]).ToArray(),
             prompt.Tools.Select(tool => tool.Name).ToArray());
     }
 
@@ -297,6 +297,16 @@ public sealed class AssistantTests(TestContext testContext)
         Assert.Contains("mais de um edital", instructions);
         Assert.Contains("uma semana só", instructions);
         Assert.Contains("qual edital é cada número", instructions);
+    }
+
+    [TestMethod]
+    public async Task Instructions_TellToProposeInsteadOfSayingItChangedSomething()
+    {
+        await AskAsync();
+
+        var instructions = _api.Tutor.Prompts.Last().Instructions;
+        Assert.Contains("prepare a proposta", instructions);
+        Assert.Contains("Nunca diga que mudou", instructions);
     }
 
     [TestMethod]

@@ -39,6 +39,7 @@ internal sealed record StudySessionResponse(
     string? SubjectName,
     int ReadingMinutes,
     int QuestionCount,
+    int OutsideTopicCount,
     PracticeMode? PracticeMode,
     bool IsCompleted,
     IReadOnlyList<string> ExamNoticeSlugs,
@@ -63,6 +64,7 @@ internal sealed record StudyWeekResponse(
     DateOnly Today,
     DateOnly? ExamDate,
     DateOnly? MissedOn,
+    IReadOnlyList<DateOnly> DaysOff,
     IReadOnlyList<StudySessionResponse> Sessions,
     StudyForecastResponse? Forecast,
     IReadOnlyList<StudyWeekExamNoticeResponse> ExamNotices);

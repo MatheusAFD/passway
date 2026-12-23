@@ -152,6 +152,16 @@ public sealed class ChatGptTutorModelTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Reply_ToolWithoutASource_GivesNoSource()
+    {
+        var codex = new ScriptedCodex { Events = [ToolCall("passway", "propose_day_off"), Completed] };
+
+        var events = await ReplyAsync(codex, Prompt with { Tools = [CreateTool("propose_day_off", source: null)] });
+
+        Assert.IsEmpty(events);
+    }
+
+    [TestMethod]
     public async Task Reply_RunsWithoutAccessToTheComputer()
     {
         var codex = new ScriptedCodex { Events = [Completed] };
@@ -384,7 +394,7 @@ public sealed class ChatGptTutorModelTests(TestContext testContext)
         Assert.IsTrue(codex.IsDisposed);
     }
 
-    private static TutorTool CreateTool(string name, TutorSource source) =>
+    private static TutorTool CreateTool(string name, TutorSource? source) =>
         new(name, "Acertos", source, [], (_, _) => Task.FromResult(string.Empty));
 
     private static string ItemStarted(string item) =>

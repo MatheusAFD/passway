@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using Passway.Api.Tutor;
+using Passway.Data.Entities;
 
 namespace Passway.Api.AiAccounts;
 
@@ -227,7 +228,9 @@ internal sealed class ClaudeTutorModel(
             _needsSeparator = _hasText;
             return tools
                 .Where(tool => ToolPrefix + tool.Name == name)
-                .Select(tool => new TutorModelSource(tool.Source));
+                .Select(tool => tool.Source)
+                .OfType<TutorSource>()
+                .Select(source => new TutorModelSource(source));
         }
 
         private TutorModelText ReadText(string text)

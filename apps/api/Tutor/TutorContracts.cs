@@ -20,6 +20,7 @@ internal sealed record TutorTurnResponse(
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(TutorDelta), "delta")]
 [JsonDerivedType(typeof(TutorSourceUsed), "source")]
+[JsonDerivedType(typeof(TutorProposal), "proposal")]
 [JsonDerivedType(typeof(TutorDone), "done")]
 [JsonDerivedType(typeof(TutorFailed), "failed")]
 internal abstract record TutorEvent;
@@ -27,6 +28,13 @@ internal abstract record TutorEvent;
 internal sealed record TutorDelta(string Text) : TutorEvent;
 
 internal sealed record TutorSourceUsed(TutorSource Source) : TutorEvent;
+
+internal sealed record TutorProposal(
+    TutorProposalKind Kind,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? Date = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TopicSlug = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TopicName = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Minutes = null) : TutorEvent;
 
 internal sealed record TutorDone(Guid TurnId) : TutorEvent;
 

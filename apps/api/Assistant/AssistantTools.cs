@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.MockExams;
@@ -13,6 +9,7 @@ using Passway.Data;
 using Passway.Data.Entities;
 using Passway.Domain;
 using Passway.Domain.Exams;
+using static Passway.Api.Assistant.ToolAnswer;
 
 namespace Passway.Api.Assistant;
 
@@ -40,13 +37,6 @@ internal sealed class AssistantTools(
         ExamNoticeParameter,
         "string",
         "Nome do edital, como a pessoa disse. Sem isso, a consulta vale para todos os editais dela.");
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter() },
-    };
 
     public IReadOnlyList<TutorTool> CreateFor(Guid userId, IReadOnlyList<StudiedNotice> notices) =>
     [
@@ -77,8 +67,9 @@ internal sealed class AssistantTools(
         new(
             "get_study_week",
             "Sessões de estudo desta semana, que é uma só para todos os editais, com dia, horário, assunto, os "
-                + "editais em que ele cai e se já foram feitas. Diz também a data de hoje. Use para \"o que estudo "
-                + "hoje\" e para falar do plano. Com exam_notice, ficam de fora as revisões, que valem para todos.",
+                + "editais em que ele cai e se já foram feitas. Diz também a data de hoje e os dias de folga. Use para "
+                + "\"o que estudo hoje\" e para falar do plano. Com exam_notice, ficam de fora as revisões, que valem "
+                + "para todos.",
             TutorSource.StudyWeek,
             [ExamNotice],
             (input, cancellationToken) => AnswerAboutAsync(
@@ -123,7 +114,7 @@ internal sealed class AssistantTools(
     {
         var wanted = input.GetString(ExamNoticeParameter);
         IReadOnlyList<StudiedNotice> asked =
-            wanted is null ? notices : [.. notices.Where(notice => IsAbout(notice.Name, wanted))];
+            wanted is null ? notices : [.. notices.Where(notice => notice.Name.IsAbout(wanted))];
         return asked.Count == 0 ? Task.FromResult(ExplainUnknownNotice(notices)) : answerAsync(asked);
     }
 
@@ -138,29 +129,11 @@ internal sealed class AssistantTools(
 
     private static string JoinNames(IEnumerable<StudiedNotice> notices) => string.Join(", ", GetNames(notices));
 
-    private static string Serialize(object value) => JsonSerializer.Serialize(value, JsonOptions);
-
-    private static string Explain(string message) => Serialize(new { message });
-
-    private static bool IsAbout(string name, string wanted)
-    {
-        var normalizedName = Normalize(name);
-        var normalizedWanted = Normalize(wanted);
-        return normalizedName.Contains(normalizedWanted, StringComparison.Ordinal)
-            || normalizedWanted.Contains(normalizedName, StringComparison.Ordinal);
-    }
-
-    private static string Normalize(string text) => string.Concat(text
-        .Trim()
-        .ToLowerInvariant()
-        .Normalize(NormalizationForm.FormD)
-        .Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark));
-
     private static List<TopicProgress> FindTopics(IReadOnlyList<NoticeProgress> progress, string? wanted) =>
     [
         .. TopicProgress.Merge(progress).Where(topic => wanted is null
-            || IsAbout(topic.SubjectName, wanted)
-            || IsAbout(topic.Name, wanted)),
+            || topic.SubjectName.IsAbout(wanted)
+            || topic.Name.IsAbout(wanted)),
     ];
 
     private static string ExplainUnknownTopic(IReadOnlyList<NoticeProgress> progress) => Serialize(new
@@ -321,10 +294,12 @@ internal sealed class AssistantTools(
         }
 
         var today = clock.GetSaoPauloToday();
+        var daysOff = await studyPlans.GetDaysOffAsync(userId, cancellationToken);
         return Serialize(new
         {
             today,
             todayIs = today.DayOfWeek,
+            daysOff,
             sessions = sessions.Select(session => new
             {
                 session.Date,
@@ -337,7 +312,8 @@ internal sealed class AssistantTools(
                 session.TopicName,
                 session.ReadingMinutes,
                 session.QuestionCount,
-                status = GetStatus(session, today),
+                session.OutsideTopicCount,
+                status = GetStatus(session, daysOff, today),
             }),
         });
     }
@@ -347,14 +323,19 @@ internal sealed class AssistantTools(
         IReadOnlyList<StudiedNotice> notices) =>
         [.. notices.Where(notice => session.ExamNoticeSlugs.Contains(notice.Slug))];
 
-    private static string GetStatus(StudySessionResponse session, DateOnly today)
+    private static string GetStatus(StudySessionResponse session, IReadOnlyList<DateOnly> daysOff, DateOnly today)
     {
         if (session.IsCompleted)
         {
             return "done";
         }
 
-        return session.Date < today ? "missed" : "pending";
+        if (session.Date >= today)
+        {
+            return "pending";
+        }
+
+        return daysOff.Contains(session.Date) ? "dayOff" : "missed";
     }
 
     private async Task<string> GetAnsweredQuestionsAsync(
