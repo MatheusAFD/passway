@@ -77,8 +77,9 @@ internal sealed class AssistantTools(
         new(
             "get_study_week",
             "Sessões de estudo desta semana, que é uma só para todos os editais, com dia, horário, assunto, os "
-                + "editais em que ele cai e se já foram feitas. Diz também a data de hoje. Use para \"o que estudo "
-                + "hoje\" e para falar do plano. Com exam_notice, ficam de fora as revisões, que valem para todos.",
+                + "editais em que ele cai e se já foram feitas. Diz também a data de hoje e os dias de folga. Use para "
+                + "\"o que estudo hoje\" e para falar do plano. Com exam_notice, ficam de fora as revisões, que valem "
+                + "para todos.",
             TutorSource.StudyWeek,
             [ExamNotice],
             (input, cancellationToken) => AnswerAboutAsync(
@@ -321,10 +322,12 @@ internal sealed class AssistantTools(
         }
 
         var today = clock.GetSaoPauloToday();
+        var daysOff = await studyPlans.GetDaysOffAsync(userId, cancellationToken);
         return Serialize(new
         {
             today,
             todayIs = today.DayOfWeek,
+            daysOff,
             sessions = sessions.Select(session => new
             {
                 session.Date,
@@ -338,7 +341,7 @@ internal sealed class AssistantTools(
                 session.ReadingMinutes,
                 session.QuestionCount,
                 session.OutsideTopicCount,
-                status = GetStatus(session, today),
+                status = GetStatus(session, daysOff, today),
             }),
         });
     }
@@ -348,14 +351,19 @@ internal sealed class AssistantTools(
         IReadOnlyList<StudiedNotice> notices) =>
         [.. notices.Where(notice => session.ExamNoticeSlugs.Contains(notice.Slug))];
 
-    private static string GetStatus(StudySessionResponse session, DateOnly today)
+    private static string GetStatus(StudySessionResponse session, IReadOnlyList<DateOnly> daysOff, DateOnly today)
     {
         if (session.IsCompleted)
         {
             return "done";
         }
 
-        return session.Date < today ? "missed" : "pending";
+        if (session.Date >= today)
+        {
+            return "pending";
+        }
+
+        return daysOff.Contains(session.Date) ? "dayOff" : "missed";
     }
 
     private async Task<string> GetAnsweredQuestionsAsync(

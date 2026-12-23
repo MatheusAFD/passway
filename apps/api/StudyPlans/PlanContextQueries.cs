@@ -24,7 +24,7 @@ internal static class PlanContextQueries
             return (null, StudyPlanError.ExamPassed);
         }
 
-        var routine = await db.GetRoutineAsync(userId, today, cancellationToken);
+        var routine = await db.GetRoutineAsync(userId, today.GetMonday(), cancellationToken);
         if (routine.Availability.Count == 0)
         {
             return (null, StudyPlanError.NoRoutine);

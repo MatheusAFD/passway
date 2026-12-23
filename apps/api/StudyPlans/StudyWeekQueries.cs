@@ -6,6 +6,25 @@ namespace Passway.Api.StudyPlans;
 
 internal static class StudyWeekQueries
 {
+    public static IQueryable<StudyWeek> GetWeeksToPlan(this AppDbContext db, Guid userId, DateOnly startsOn) =>
+        db.StudyWeeks
+            .AsSplitQuery()
+            .Include(week => week.ExamNotices)
+            .Include(week => week.Sessions)
+            .Where(week => week.UserId == userId && week.StartsOn == startsOn);
+
+    public static Task<StudyWeek> GetOrAddWeekAsync(
+        this AppDbContext db,
+        Guid userId,
+        PlanContext context,
+        CancellationToken cancellationToken) =>
+        db.GetOrAddWeekAsync(
+            userId,
+            context.Today.GetMonday(),
+            context.Notices[0].Id,
+            context.Notices[0].ExamDate,
+            cancellationToken);
+
     public static async Task<StudyWeek> GetOrAddWeekAsync(
         this AppDbContext db,
         Guid userId,
@@ -14,11 +33,7 @@ internal static class StudyWeekQueries
         DateOnly? primaryExamDate,
         CancellationToken cancellationToken)
     {
-        var week = await db.StudyWeeks
-            .AsSplitQuery()
-            .Include(week => week.ExamNotices)
-            .Include(week => week.Sessions)
-            .SingleOrDefaultAsync(week => week.UserId == userId && week.StartsOn == startsOn, cancellationToken);
+        var week = await db.GetWeeksToPlan(userId, startsOn).SingleOrDefaultAsync(cancellationToken);
         if (week is null)
         {
             week = new StudyWeek
@@ -33,6 +48,17 @@ internal static class StudyWeekQueries
 
         return week;
     }
+
+    public static Task ForgetPlanAsync(
+        this AppDbContext db,
+        Guid userId,
+        DateOnly startsOn,
+        CancellationToken cancellationToken) =>
+        db.StudyWeeks
+            .Where(week => week.UserId == userId && week.StartsOn == startsOn)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(week => week.PlannedAt, (DateTimeOffset?)null),
+                cancellationToken);
 
     public static async Task PlanAgainAsync(
         this AppDbContext db,

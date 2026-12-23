@@ -43,9 +43,11 @@ internal static class StudySessionQueries
     public static bool IsPending(this StudySession session, DateOnly today) =>
         session is { IsExtra: false, CompletedAt: null } && session.Date >= today;
 
+    public static bool IsUntouched(this StudySession session) =>
+        session is { IsExtra: false, StartedAt: null, CompletedAt: null };
+
     public static bool CanBeReplaced(this StudySession session, DateTime now) =>
-        session is { IsExtra: false, StartedAt: null, CompletedAt: null }
-        && session.Date.ToDateTime(session.StartsAt) > now;
+        session.IsUntouched() && session.Date.ToDateTime(session.StartsAt) > now;
 
     public static bool IsAbandonedExtra(this StudySession session, DateOnly today) =>
         session is { IsExtra: true, CompletedAt: null } && session.Date < today;

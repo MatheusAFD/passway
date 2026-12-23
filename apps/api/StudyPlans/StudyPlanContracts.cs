@@ -64,6 +64,7 @@ internal sealed record StudyWeekResponse(
     DateOnly Today,
     DateOnly? ExamDate,
     DateOnly? MissedOn,
+    IReadOnlyList<DateOnly> DaysOff,
     IReadOnlyList<StudySessionResponse> Sessions,
     StudyForecastResponse? Forecast,
     IReadOnlyList<StudyWeekExamNoticeResponse> ExamNotices);

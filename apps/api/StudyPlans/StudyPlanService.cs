@@ -19,9 +19,12 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
+        var today = clock.GetSaoPauloToday();
+        var startsOn = today.GetMonday();
         await db.StudyAvailabilities.Where(time => time.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.StudyRestrictions
-            .Where(restriction => restriction.UserId == userId)
+            .Where(restriction => restriction.UserId == userId
+                && (restriction.Date == null || restriction.Date >= today || restriction.Date < startsOn))
             .ExecuteDeleteAsync(cancellationToken);
         db.AddRange(routine.Availability.Select(time => new StudyAvailability
         {
@@ -30,7 +33,8 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             StartsAt = time.Start,
             EndsAt = time.End,
         }));
-        db.AddRange(routine.Restrictions.Select(restriction => new StudyRestriction
+        var current = routine.Restrictions.Where(restriction => !(restriction.Date < today));
+        db.AddRange(current.Select(restriction => new StudyRestriction
         {
             UserId = userId,
             DayOfWeek = restriction.DayOfWeek,
@@ -40,13 +44,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         }));
         await db.SaveChangesAsync(cancellationToken);
 
-        var startsOn = clock.GetSaoPauloToday().GetMonday();
-        await db.StudyWeeks
-            .Where(week => week.UserId == userId && week.StartsOn == startsOn)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(week => week.PlannedAt, (DateTimeOffset?)null),
-                cancellationToken);
-
+        await db.ForgetPlanAsync(userId, startsOn, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -63,13 +61,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         }
 
         var today = context.Today;
-        var primary = context.Notices[0];
-        var week = await db.GetOrAddWeekAsync(
-            userId,
-            today.GetMonday(),
-            primary.Id,
-            primary.ExamDate,
-            cancellationToken);
+        var week = await db.GetOrAddWeekAsync(userId, context, cancellationToken);
         if (WeekPlan.IsOutdated(week, context))
         {
             await db.PlanAgainAsync(week, context, clock.GetUtcNow(), cancellationToken);
@@ -83,8 +75,9 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
                 week.StartsOn,
                 week.StartsOn.AddDays(DaysPerWeek - 1),
                 today,
-                primary.ExamDate,
-                GetMissedDay(week, today),
+                context.Notices[0].ExamDate,
+                GetMissedDay(week, context),
+                GetDaysOff(week.StartsOn, context.Routine),
                 await db.GetWeekSessionsAsync(week, context.Totals, today, cancellationToken),
                 examNotices[0].Forecast,
                 examNotices),
@@ -117,6 +110,12 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         return await db.GetWeekSessionsAsync(week, totals, today, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<DateOnly>> GetDaysOffAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var startsOn = clock.GetSaoPauloToday().GetMonday();
+        return GetDaysOff(startsOn, await db.GetRoutineAsync(userId, startsOn, cancellationToken));
+    }
+
     private static List<StudyWeekExamNoticeResponse> GetExamNotices(StudyWeek week, PlanContext context)
     {
         var studyDates = ExamForecast.GetStudyDates(
@@ -137,12 +136,16 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         ];
     }
 
-    private static DateOnly? GetMissedDay(StudyWeek week, DateOnly today)
+    private static List<DateOnly> GetDaysOff(DateOnly startsOn, StudyRoutine routine) =>
+        [.. routine.DaysOff.Where(date => date.GetMonday() == startsOn).Order()];
+
+    private static DateOnly? GetMissedDay(StudyWeek week, PlanContext context)
     {
+        var today = context.Today;
         var wasPlannedToday = week.PlannedAt is { } plannedAt && DateOnly.FromDateTime(plannedAt.ToSaoPaulo()) == today;
 
         return wasPlannedToday && week.Sessions.Any(session => session.IsPending(today))
-            ? week.Sessions.Where(session => session.IsMissed(today)).Max(session => (DateOnly?)session.Date)
+            ? week.Sessions.Where(context.IsMissed).Max(session => (DateOnly?)session.Date)
             : null;
     }
 

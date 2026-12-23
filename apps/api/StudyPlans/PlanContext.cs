@@ -17,6 +17,10 @@ internal sealed record PlanContext(
     public StudyRoutine FreeRoutine =>
         Routine.WithoutDays(Notices.Select(notice => notice.ExamDate).OfType<DateOnly>());
 
+    public PlanContext WithDayOff(DateOnly date) => this with { Routine = Routine.WithoutDays([date]) };
+
+    public bool IsMissed(StudySession session) => session.IsMissed(Today) && !Routine.IsDayOff(session.Date);
+
     public List<PlanTopic> GetTopics(IEnumerable<StudySession> weekSessions) =>
         ToPlanTopics(Notices, Totals, CompletedCounts, weekSessions, Today);
 }

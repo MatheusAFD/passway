@@ -6,15 +6,20 @@ namespace Passway.Api.StudyPlans;
 
 internal sealed record WeekPlan(List<StudySession> Kept, List<StudySession> Removed, List<StudySession> Added)
 {
+    public IEnumerable<StudySession> Sessions => Kept.Concat(Added);
+
     public static bool IsOutdated(StudyWeek week, PlanContext context) =>
         week.PlannedAt is not { } plannedAt
         || !WasPlannedWith(week, context)
-        || week.Sessions.Any(session => session.IsMissed(context.Today)
+        || week.Sessions.Any(session => context.IsMissed(session)
             && session.Date >= DateOnly.FromDateTime(plannedAt.ToSaoPaulo()));
 
     public static WeekPlan Create(StudyWeek week, PlanContext context)
     {
-        var removed = week.Sessions.Where(session => session.CanBeReplaced(context.Now)).ToList();
+        var removed = week.Sessions
+            .Where(session => session.CanBeReplaced(context.Now)
+                || (session.IsUntouched() && context.Routine.IsDayOff(session.Date)))
+            .ToList();
         var kept = week.Sessions.Except(removed).ToList();
 
         return new WeekPlan(kept, removed, PlanSessions(week, kept, context));
@@ -32,7 +37,9 @@ internal sealed record WeekPlan(List<StudySession> Kept, List<StudySession> Remo
         List<ExistingSession> existing =
         [
             .. kept
-                .Where(session => !session.IsExtra || session.CompletedAt is not null)
+                .Where(session => session.CompletedAt is not null
+                    || session.IsPending(context.Today)
+                    || context.IsMissed(session))
                 .Select(session => new ExistingSession(
                     new StudySlot(session.Date, session.StartsAt, session.EndsAt),
                     session.TopicId,
