@@ -3,10 +3,13 @@ import { cn } from '@repo/ui/lib/utils'
 import { Link, useRouterState } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
 
+const bottomBarPlaces = places.filter(({ isOnlyInSidebar }) => !isOnlyInSidebar)
+
 export function AppNav() {
   const activeIndex = useRouterState({
     select: ({ location }) => places.findIndex(({ to }) => location.pathname.startsWith(to)),
   })
+  const bottomBarIndex = bottomBarPlaces.findIndex((place) => place === places[activeIndex])
 
   return (
     <nav
@@ -15,13 +18,13 @@ export function AppNav() {
     >
       <span
         aria-hidden="true"
-        style={{ '--place': activeIndex } as CSSProperties}
+        style={{ '--place': activeIndex, '--tab': bottomBarIndex } as CSSProperties}
         className={cn(
           'pointer-events-none absolute transition-[translate,opacity] duration-300 ease-out-soft motion-reduce:transition-none',
-          'max-lg:top-1 max-lg:left-1 max-lg:h-12 max-lg:w-[calc((100%-0.5rem)/5)] max-lg:translate-x-[calc(var(--place)*100%)]',
+          'max-lg:top-1 max-lg:left-1 max-lg:h-12 max-lg:w-[calc((100%-0.5rem)/5)] max-lg:translate-x-[calc(var(--tab)*100%)]',
           'lg:inset-x-0 lg:top-0 lg:h-10 lg:translate-y-[calc(var(--place)*(100%+0.25rem))]',
           activeIndex < 0 && 'opacity-0',
-          places[activeIndex]?.isOnlyInSidebar && 'max-lg:opacity-0',
+          bottomBarIndex < 0 && 'max-lg:opacity-0',
         )}
       >
         <span className="mx-auto block size-full rounded-xl bg-accent max-lg:max-w-18" />

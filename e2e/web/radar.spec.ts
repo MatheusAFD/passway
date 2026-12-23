@@ -245,10 +245,10 @@ test('explains a failure to open the page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Radar', exact: true })).toBeVisible()
 })
 
-test('is the last place in the sidebar', async ({ page }) => {
+test('is the second place in the sidebar', async ({ page }) => {
   await signIn(page)
 
-  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link').last().click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link').nth(1).click()
 
   await expect(page).toHaveURL('/radar')
   await expect(page.getByRole('link', { name: 'Radar' })).toHaveAttribute('aria-current', 'page')

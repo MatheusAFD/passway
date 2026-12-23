@@ -18,9 +18,9 @@ interface Place {
 
 export const places: Place[] = [
   { to: '/dashboard', name: 'Hoje', icon: House },
+  { to: '/radar', name: 'Radar', icon: Radar, isOnlyInSidebar: true },
   { to: '/study-plan', name: 'Semana', icon: CalendarDays },
   { to: '/practice', name: 'Praticar', icon: BookOpen },
   { to: '/mock-exams', name: 'Simulados', icon: Timer },
   { to: '/exam-notices', name: 'Editais', icon: FileText },
-  { to: '/radar', name: 'Radar', icon: Radar, isOnlyInSidebar: true },
 ]

@@ -84,3 +84,30 @@ for (const [device, viewport] of Object.entries({
     }
   })
 }
+
+for (const { screen, width, height } of [
+  { screen: 'desktop', width: 1280, height: 800 },
+  { screen: 'phone', width: 390, height: 844 },
+]) {
+  test(`the ${screen} menu highlights the page that is open`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await signIn(page)
+    const menu = page.getByRole('navigation', { name: 'Principal' })
+
+    for (const link of await menu.getByRole('link').all()) {
+      await link.click()
+      await expect(link).toHaveAttribute('aria-current', 'page')
+      await expect(async () => {
+        const highlight = await menu.locator('[aria-hidden="true"]').first().boundingBox()
+        const target = await link.boundingBox()
+        if (!highlight || !target) throw new Error('The menu is not on the screen')
+        const x = highlight.x + highlight.width / 2
+        const y = highlight.y + highlight.height / 2
+        expect(x).toBeGreaterThan(target.x)
+        expect(x).toBeLessThan(target.x + target.width)
+        expect(y).toBeGreaterThan(target.y)
+        expect(y).toBeLessThan(target.y + target.height)
+      }).toPass({ timeout: 5000 })
+    }
+  })
+}
