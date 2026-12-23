@@ -11,34 +11,6 @@ internal static class StudySessionQueries
         db.StudySessions.Where(session =>
             db.StudyWeeks.Any(week => week.Id == session.StudyWeekId && week.UserId == userId));
 
-    public static async Task<StudyWeek> GetOrAddWeekAsync(
-        this AppDbContext db,
-        Guid userId,
-        DateOnly startsOn,
-        Guid primaryNoticeId,
-        DateOnly? primaryExamDate,
-        CancellationToken cancellationToken)
-    {
-        var week = await db.StudyWeeks
-            .AsSplitQuery()
-            .Include(week => week.ExamNotices)
-            .Include(week => week.Sessions)
-            .SingleOrDefaultAsync(week => week.UserId == userId && week.StartsOn == startsOn, cancellationToken);
-        if (week is null)
-        {
-            week = new StudyWeek
-            {
-                UserId = userId,
-                StartsOn = startsOn,
-                ExamNoticeId = primaryNoticeId,
-                ExamDate = primaryExamDate,
-            };
-            db.StudyWeeks.Add(week);
-        }
-
-        return week;
-    }
-
     public static Task<List<ServedNotice>> GetServedNoticesAsync(
         this AppDbContext db,
         Guid userId,
