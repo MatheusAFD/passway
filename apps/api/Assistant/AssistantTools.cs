@@ -17,6 +17,7 @@ internal sealed class AssistantTools(
     AppDbContext db,
     StudyPlanService studyPlans,
     MockExamService mockExams,
+    PastConversations pastConversations,
     TimeProvider clock)
 {
     private const string ExamNoticeParameter = "exam_notice";
@@ -26,6 +27,8 @@ internal sealed class AssistantTools(
     private const string OnlyWrongParameter = "only_wrong";
 
     private const string SkipParameter = "skip";
+
+    private const string SearchParameter = "search";
 
     private const int MaxQuestions = 3;
 
@@ -105,7 +108,31 @@ internal sealed class AssistantTools(
                     userId,
                     input.GetString(ExamNoticeParameter) is null ? null : asked,
                     cancellationToken))),
+        new(
+            "get_past_conversations",
+            "Conversas que a pessoa já teve neste app, com o assistente e sobre questões. Sem search, traz quantas "
+                + "foram, quantas mensagens ela mandou, a data da primeira e as anteriores a esta, da mais recente "
+                + $"para a mais antiga, até {PastConversations.MaxConversations} por vez, com data, como começou e o "
+                + "assunto da questão. Com search, traz as trocas de mensagens que falam disso, da mais recente para "
+                + $"a mais antiga, até {PastConversations.MaxExchanges} por vez, com data, mensagem e resposta, "
+                + $"cortada em {PastConversations.MaxReplyLength} caracteres quando isReplyCut é true. Use quando ela "
+                + "falar de algo já conversado ou perguntar quantas conversas teve.",
+            TutorSource.Conversations,
+            [
+                new(
+                    SearchParameter,
+                    "string",
+                    "Uma ou duas palavras do que foi conversado, como \"crase\". Todas precisam aparecer."),
+                new(SkipParameter, "integer", "Quantas pular, para ver as seguintes."),
+            ],
+            (input, cancellationToken) => pastConversations.AnswerAsync(
+                userId,
+                TextSearch.GetWords(input.GetString(SearchParameter)),
+                GetSkip(input),
+                cancellationToken)),
     ];
+
+    private static int GetSkip(TutorToolInput input) => Math.Max(0, input.GetInt32(SkipParameter) ?? 0);
 
     private static Task<string> AnswerAboutAsync(
         IReadOnlyList<StudiedNotice> notices,
@@ -369,7 +396,7 @@ internal sealed class AssistantTools(
                 .Where(answer => answer.UserId == userId)
                 .Max(answer => answer.AnsweredAt))
             .ThenBy(attempt => attempt.Question.Id)
-            .Skip(Math.Max(0, input.GetInt32(SkipParameter) ?? 0))
+            .Skip(GetSkip(input))
             .Take(MaxQuestions)
             .Select(attempt => new AnsweredQuestion(
                 attempt.Question.Topic.Slug,

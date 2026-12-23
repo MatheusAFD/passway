@@ -40,6 +40,7 @@ services.AddScoped<StudySessionService>();
 services.AddScoped<StudyNowService>();
 services.AddScoped<MockExamService>();
 services.AddScoped<AssistantTools>();
+services.AddScoped<PastConversations>();
 services.AddScoped<AssistantProposalTools>();
 services.AddScoped<AssistantService>();
 

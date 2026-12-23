@@ -8,7 +8,7 @@ interface TutorSourcesProps {
 
 interface SourcePage {
   label: string
-  link: Pick<LinkProps, 'to' | 'search'>
+  link?: Pick<LinkProps, 'to' | 'search'>
 }
 
 export const sourcePages: Record<TutorSource, SourcePage> = {
@@ -20,6 +20,7 @@ export const sourcePages: Record<TutorSource, SourcePage> = {
     link: { to: '/practice/questions', search: { mode: 'Wrong' } },
   },
   MockExams: { label: 'Seus simulados', link: { to: '/mock-exams' } },
+  Conversations: { label: 'Conversas anteriores' },
 }
 
 export function TutorSources({ sources, onFollow }: TutorSourcesProps) {
@@ -28,6 +29,8 @@ export function TutorSources({ sources, onFollow }: TutorSourcesProps) {
       <span>Consultou:</span>
       {sources.map((source) => {
         const { label, link } = sourcePages[source]
+        if (!link) return <span key={source}>{label}</span>
+
         return (
           <Link
             key={source}

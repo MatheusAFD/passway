@@ -84,7 +84,7 @@ Para carregar uma prova da Cebraspe:
 
 ## IA
 
-Há duas conversas: o **tira-dúvidas**, em cada questão respondida, e o **assistente**, no topo de qualquer página, que consulta edital, progresso, plano, questões respondidas e simulados da pessoa. Ele também prepara uma folga ou uma sessão de estudo, que só valem quando a pessoa confirma.
+Há duas conversas: o **tira-dúvidas**, em cada questão respondida, e o **assistente**, no topo de qualquer página, que consulta edital, progresso, plano, questões respondidas, simulados e conversas anteriores da pessoa. Ele também prepara uma folga ou uma sessão de estudo, que só valem quando a pessoa confirma.
 
 Em desenvolvimento as duas devolvem um texto de exemplo, sem conta e sem custo.
 
@@ -114,7 +114,7 @@ Para voltar ao exemplo:
 dotnet user-secrets remove Tutor:Provider --project apps/api
 ```
 
-Cada pergunta é cobrada na sua conta da Anthropic e envia para ela a conversa e o que a resposta precisa: o texto da questão ou os dados de estudo consultados, sem nome nem e-mail. No assistente, uma pergunta pode fazer até 4 chamadas. A Anthropic guarda esses dados pelo prazo da política dela. Se trocar o modelo para `claude-opus-5-6`, ele exige 30 dias de retenção.
+Cada pergunta é cobrada na sua conta da Anthropic e envia para ela a conversa e o que a resposta precisa: o texto da questão ou os dados de estudo e as conversas anteriores consultados, sem nome nem e-mail. No assistente, uma pergunta pode fazer até 4 chamadas. A Anthropic guarda esses dados pelo prazo da política dela. Se trocar o modelo para `claude-opus-5-6`, ele exige 30 dias de retenção.
 
 | Configuração | Padrão |
 |---|---|

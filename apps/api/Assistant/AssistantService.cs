@@ -57,11 +57,14 @@ internal sealed class AssistantService(
         return (runner.ReplyAsync(turn, prompt, cancellationToken), null);
     }
 
-    public Task ClearAsync(Guid userId, CancellationToken cancellationToken) =>
-        GetConversation(userId).ExecuteUpdateAsync(
-            turns => turns.SetProperty(turn => turn.IsArchived, true),
+    public Task ClearAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        return GetConversation(userId).ExecuteUpdateAsync(
+            turns => turns.SetProperty(turn => turn.ArchivedAt, now),
             cancellationToken);
+    }
 
     private IQueryable<TutorTurn> GetConversation(Guid userId) =>
-        db.TutorTurns.Where(turn => turn.UserId == userId && turn.QuestionId == null && !turn.IsArchived);
+        db.TutorTurns.Where(turn => turn.UserId == userId && turn.QuestionId == null && turn.ArchivedAt == null);
 }

@@ -24,5 +24,5 @@ public sealed class TutorTurn
 
     public List<TutorSource> Sources { get; init; } = [];
 
-    public bool IsArchived { get; set; }
+    public DateTimeOffset? ArchivedAt { get; set; }
 }

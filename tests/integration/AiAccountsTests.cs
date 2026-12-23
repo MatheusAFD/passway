@@ -118,7 +118,8 @@ public sealed class AiAccountsTests(TestContext testContext)
         Assert.AreEqual("done", events[^1].Type);
         var prompt = Assert.ContainsSingle(_api.SubscriptionTutors[chosen].Prompts);
         Assert.AreEqual(chosen, prompt.Provider);
-        Assert.HasCount(7, prompt.Tools);
+        Assert.HasCount(8, prompt.Tools);
+        Assert.Contains("get_past_conversations", prompt.Tools.Select(tool => tool.Name));
         Assert.IsEmpty(_api.SubscriptionTutors[other].Prompts);
     }
 

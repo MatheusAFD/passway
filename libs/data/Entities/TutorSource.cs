@@ -10,4 +10,5 @@ public enum TutorSource
     StudyWeek,
     Questions,
     MockExams,
+    Conversations,
 }

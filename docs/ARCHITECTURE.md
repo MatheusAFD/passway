@@ -63,16 +63,16 @@ Contra respostas inventadas, a instrução trata o gabarito oficial como fato, p
 A pessoa pergunta sobre o próprio estudo em qualquer página. Os dados não vão todos no começo: a IA pede o que precisa por **ferramentas** (tool use) e o código responde.
 
 1. `POST /api/assistant/turns` confere edital, simulado aberto e limites. O limite é o mesmo do tira-dúvidas.
-2. `AssistantTools` descreve cinco consultas: edital, progresso, semana de estudo, questões respondidas e simulados. Elas só leem. A pessoa vem do login e a IA nunca informa de quem são os dados.
+2. `AssistantTools` descreve seis consultas: edital, progresso, semana de estudo, questões respondidas, simulados e conversas anteriores. Elas só leem. A pessoa vem do login e a IA nunca informa de quem são os dados.
 3. A IA pede uma consulta, `AnthropicTutorModel` a executa e devolve o resultado em JSON, com as porcentagens já calculadas. Isso se repete em até 4 chamadas por pergunta, e a última não pode mais consultar.
-4. Cada consulta gera um evento `source`. A tela mostra o que foi consultado, com link para a página de onde o dado vem.
+4. Cada consulta gera um evento `source`. A tela mostra o que foi consultado, com link para a página de onde o dado vem, quando ela existe.
 5. `AssistantProposalTools` prepara uma folga ou uma sessão de estudo. A proposta não muda nada: sai no evento `proposal`, depois do texto, e a tela a confirma pela rota comum. Ela não é gravada com a conversa. Vale igual para todo `ITutorModel`, porque quem guarda a proposta é a ferramenta, não o modelo.
 
 Uma questão ainda não respondida nunca aparece nas consultas, e o assistente não responde durante um simulado. Uma consulta que não existe ou um assunto fora do edital voltam como aviso para a IA, sem derrubar a resposta.
 
 As instruções e as ferramentas são iguais em toda pergunta, então ficam no cache da Anthropic e custam menos nas chamadas seguintes. Por isso a data de hoje vem das consultas, não da instrução.
 
-"Nova conversa" arquiva as perguntas em vez de apagar, para elas continuarem contando no limite.
+"Nova conversa" arquiva as perguntas em vez de apagar, para elas continuarem contando no limite e poderem ser consultadas. Todas recebem o mesmo `ArchivedAt`, então as que têm o mesmo valor formam uma conversa. As perguntas sobre uma mesma questão também são uma conversa só. `PastConversations` conta as conversas e busca nelas por palavras, sem diferenciar maiúsculas nem acentos.
 
 ## Client da API
 
