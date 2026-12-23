@@ -20,6 +20,7 @@ export const sourcePages: Record<TutorSource, SourcePage> = {
   },
   MockExams: { label: 'Seus simulados', link: { to: '/mock-exams' } },
   Conversations: { label: 'Conversas anteriores' },
+  Radar: { label: 'Radar', link: { to: '/radar' } },
 }
 
 export function TutorSources({ sources }: TutorSourcesProps) {

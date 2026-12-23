@@ -12,6 +12,7 @@ internal sealed class AssistantService(
     TutorTurnRunner runner,
     AssistantTools tools,
     AssistantProposalTools proposalTools,
+    AssistantRadarTools radarTools,
     MockExamService mockExams,
     TimeProvider clock)
 {
@@ -51,7 +52,12 @@ internal sealed class AssistantService(
         var proposals = new TutorProposals();
         var prompt = new TutorPrompt(AssistantInstructions.Text, QuestionContext: null, history, message)
         {
-            Tools = [.. tools.CreateFor(userId, notices), .. proposalTools.CreateFor(notices, proposals)],
+            Tools =
+            [
+                .. tools.CreateFor(userId, notices),
+                .. radarTools.CreateFor(userId),
+                .. proposalTools.CreateFor(notices, proposals),
+            ],
             Proposals = proposals,
         };
         return (runner.ReplyAsync(turn, prompt, cancellationToken), null);

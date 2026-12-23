@@ -1,18 +1,27 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Passway.Api.Tutor;
 using Passway.Data.Entities;
 
 namespace Passway.Api.AiAccounts;
 
-internal sealed class ClaudeTutorModel(
+internal sealed partial class ClaudeTutorModel(
     ICommandRunner commands,
     TutorToolSessions toolSessions,
     IOptions<TutorOptions> options) : ITutorModel
 {
     private const string TokenVariable = "PASSWAY_TOOLS_TOKEN";
+
+    private const string ToolTimeoutVariable = "MCP_TOOL_TIMEOUT";
+
+    private const string ToolTimeoutMilliseconds = "200000";
+
+    private const string WebSearchTool = "WebSearch";
+
+    private const string WebTools = $"{WebSearchTool},WebFetch";
 
     private const string ToolPrefix = $"mcp__{TutorToolSession.ServerName}__";
 
@@ -25,7 +34,7 @@ internal sealed class ClaudeTutorModel(
         await command.WriteLineAsync(TutorTranscript.Build(prompt), cancellationToken);
         command.CloseInput();
 
-        var reader = new EventReader(prompt.Tools, options.Value.Model);
+        var reader = new EventReader(prompt, options.Value.Model);
         await foreach (var line in command.ReadLinesAsync(cancellationToken))
         {
             foreach (var modelEvent in reader.Read(line))
@@ -52,32 +61,45 @@ internal sealed class ClaudeTutorModel(
             ["ENABLE_TOOL_SEARCH"] = "false",
             ["MCP_DISCOVERY_CACHE"] = "0",
         };
-        var arguments = CreateArguments(prompt.Instructions);
+        var arguments = CreateArguments(prompt);
+        if (prompt.CanSearchWeb)
+        {
+            arguments.AddRange(CreateWebArguments());
+        }
+
         if (session is not null)
         {
             environment[TokenVariable] = session.Token;
+            environment[ToolTimeoutVariable] = ToolTimeoutMilliseconds;
             arguments.AddRange(CreateToolArguments(prompt.Tools));
         }
 
         return new Command("claude", arguments) { Environment = environment };
     }
 
-    private List<string> CreateArguments(string instructions) =>
+    private List<string> CreateArguments(TutorPrompt prompt) =>
     [
         "-p",
         "--model", options.Value.Model,
-        "--system-prompt", instructions,
-        "--tools", "",
+        "--system-prompt", prompt.Instructions,
+        "--tools", prompt.CanSearchWeb ? WebTools : "",
         "--setting-sources", "",
         "--strict-mcp-config",
         "--disable-slash-commands",
         "--no-session-persistence",
-        "--max-turns", "5",
+        "--max-turns", prompt.CanSearchWeb ? "12" : "5",
         "--effort", "low",
         "--permission-mode", "dontAsk",
         "--output-format", "stream-json",
         "--include-partial-messages",
         "--verbose",
+    ];
+
+    private static string[] CreateWebArguments() =>
+    [
+        "--allowedTools", WebTools,
+        "--disallowedTools",
+        $"WebFetch(domain:{WebSearchRules.ForbiddenDomain}),WebFetch(domain:*.{WebSearchRules.ForbiddenDomain})",
     ];
 
     private string[] CreateToolArguments(IReadOnlyList<TutorTool> tools) =>
@@ -99,12 +121,14 @@ internal sealed class ClaudeTutorModel(
         },
     });
 
-    private sealed class EventReader(IReadOnlyList<TutorTool> tools, string requestedModel)
+    private sealed partial class EventReader(TutorPrompt prompt, string requestedModel)
     {
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         };
+
+        private readonly HashSet<string> _webSearches = [];
 
         private string _model = requestedModel;
 
@@ -132,6 +156,8 @@ internal sealed class ClaudeTutorModel(
                     return [];
                 case ("stream_event", _):
                     return ReadStream(json.Deserialize<StreamEvent>(JsonOptions)!.Event);
+                case ("user", _):
+                    return ReadPages(json);
                 case ("result", _):
                     return ReadResult(json.Deserialize<ResultEvent>(JsonOptions)!);
                 default:
@@ -194,7 +220,7 @@ internal sealed class ClaudeTutorModel(
 
             var isServerConnected = start.McpServers?.Any(
                 server => server is { Name: TutorToolSession.ServerName, Status: "connected" }) ?? false;
-            if (tools.Count > 0 && !isServerConnected)
+            if (prompt.Tools.Count > 0 && !isServerConnected)
             {
                 throw new TutorModelException(TutorFailure.Interrupted);
             }
@@ -214,6 +240,9 @@ internal sealed class ClaudeTutorModel(
                 case { Message.Model: { } model }:
                     _model = model;
                     return [];
+                case { ContentBlock: { Type: "tool_use", Name: WebSearchTool, Id: { } id } }:
+                    _webSearches.Add(id);
+                    return [];
                 case { ContentBlock: { Type: "tool_use", Name: var name } }:
                     return ReadLookup(name);
                 case { Delta: { Type: "text_delta", Text: { Length: > 0 } text } }:
@@ -226,12 +255,36 @@ internal sealed class ClaudeTutorModel(
         private IEnumerable<TutorModelEvent> ReadLookup(string? name)
         {
             _needsSeparator = _hasText;
-            return tools
+            return prompt.Tools
                 .Where(tool => ToolPrefix + tool.Name == name)
                 .Select(tool => tool.Source)
                 .OfType<TutorSource>()
                 .Select(source => new TutorModelSource(source));
         }
+
+        private IEnumerable<TutorModelEvent> ReadPages(JsonElement json)
+        {
+            if (_webSearches.Count == 0
+                || !json.TryGetProperty("message", out var message)
+                || !message.TryGetProperty("content", out var content)
+                || content.ValueKind != JsonValueKind.Array)
+            {
+                return [];
+            }
+
+            return
+            [
+                .. content.EnumerateArray()
+                    .Where(result => GetText(result, "tool_use_id") is { } id && _webSearches.Contains(id))
+                    .Select(result => new TutorModelPages(FindUrls(GetText(result, "content")))),
+            ];
+        }
+
+        private static string[] FindUrls(string? text) =>
+            text is null ? [] : [.. UrlPattern().Matches(text).Select(url => url.Value)];
+
+        [GeneratedRegex("""(?<="url":")https?://[^"\\\s]+""")]
+        private static partial Regex UrlPattern();
 
         private TutorModelText ReadText(string text)
         {
@@ -276,7 +329,7 @@ internal sealed class ClaudeTutorModel(
 
     private sealed record StreamMessage(string? Model);
 
-    private sealed record StreamBlock(string? Type, string? Name);
+    private sealed record StreamBlock(string? Type, string? Name, string? Id);
 
     private sealed record StreamDelta(string? Type, string? Text);
 

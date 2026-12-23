@@ -9,7 +9,7 @@ export function formatExamDate(date: string | null): string {
   return date ? date.split('-').reverse().join('/') : 'data a definir'
 }
 
-function countDaysUntil(date: string, today: string): number {
+export function countDaysUntil(date: string, today: string): number {
   return Math.round((Date.parse(date) - Date.parse(today)) / MILLISECONDS_PER_DAY)
 }
 

@@ -39,6 +39,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<TutorTurn> TutorTurns => Set<TutorTurn>();
 
+    public DbSet<RadarSearch> RadarSearches => Set<RadarSearch>();
+
+    public DbSet<RadarContest> RadarContests => Set<RadarContest>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 }

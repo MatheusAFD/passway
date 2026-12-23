@@ -3,9 +3,11 @@ import { PageHeader } from '@/common/components/page-header'
 import { PageLoading } from '@/common/components/page-loading'
 import { ExamNoticeRow } from '@/modules/exam-notices/components/exam-notice-row'
 import { listExamNoticesOptions, listStudyGoalsOptions } from '@repo/api-types/react-query'
+import { buttonVariants } from '@repo/ui/components/button'
 import { Card } from '@repo/ui/components/card'
+import { Radar } from '@repo/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authed/exam-notices/')({ component: ExamNoticesPage })
 
@@ -26,7 +28,12 @@ function ExamNoticesPage() {
       <PageHeader
         title="Editais"
         description="Dá para estudar para mais de um: o que cai nos dois conta para os dois."
-      />
+      >
+        <Link to="/radar" className={buttonVariants({ variant: 'outline' })}>
+          <Radar aria-hidden="true" className="size-4" />
+          Ver o Radar
+        </Link>
+      </PageHeader>
       {examNotices.length === 0 ? (
         <p className="text-muted-foreground">Ainda não há editais por aqui.</p>
       ) : (

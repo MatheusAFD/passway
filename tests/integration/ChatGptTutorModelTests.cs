@@ -397,6 +397,54 @@ public sealed class ChatGptTutorModelTests(TestContext testContext)
     private static TutorTool CreateTool(string name, TutorSource? source) =>
         new(name, "Acertos", source, [], (_, _) => Task.FromResult(string.Empty));
 
+    [TestMethod]
+    public async Task Reply_WebSearch_TurnsOnOnlyTheSearchAndGivesThePages()
+    {
+        var codex = new ScriptedCodex
+        {
+            Events =
+            [
+                ItemStarted("""{"type":"webSearch","id":"item-1","query":"","action":null,"results":null}"""),
+                ItemCompleted("""{"type":"webSearch","id":"item-1","query":"concursos","results":[{"type":"text_result","url":"https://a.example.com/1"},{"type":"other"}]}"""),
+                ItemCompleted("""{"type":"webSearch","id":"item-2","query":"concursos","results":null}"""),
+                Delta("item-3", "{}"),
+                Completed,
+            ],
+        };
+
+        var events = await ReplyAsync(codex, Prompt with { CanSearchWeb = true });
+
+        Assert.AreEqual(
+            "live",
+            codex.ReadParams("thread/start").GetProperty("config").GetProperty("web_search").GetString());
+        CollectionAssert.AreEqual(
+            new[] { "https://a.example.com/1" },
+            Assert.ContainsSingle(events.OfType<TutorModelPages>()).Urls.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("""{"type":"commandExecution","id":"item-1","command":"ls"}""")]
+    [DataRow("""{"type":"mcpToolCall","id":"item-1","server":"my-files","tool":"read"}""")]
+    public async Task Reply_WebSearch_StillStopsAtAnythingElse(string item)
+    {
+        var codex = new ScriptedCodex { Events = [ItemStarted(item), Completed] };
+
+        await AssertFailsAsync(TutorFailure.Interrupted, codex, Prompt with { CanSearchWeb = true });
+    }
+
+    [TestMethod]
+    public async Task Reply_WithTools_WaitsForALookupThatSearchesTheWeb()
+    {
+        var codex = new ScriptedCodex { Events = [Completed] };
+
+        await ReplyAsync(codex, PromptWithTools);
+
+        Assert.AreEqual(200, ReadServers(codex).GetProperty("passway").GetProperty("tool_timeout_sec").GetInt32());
+    }
+
+    private static string ItemCompleted(string item) =>
+        $$"""{"method":"item/completed","params":{"item":{{item}},"threadId":"thread-1","turnId":"turn-1","completedAtMs":1} }""";
+
     private static string ItemStarted(string item) =>
         $$"""{"method":"item/started","params":{"item":{{item}},"threadId":"thread-1","turnId":"turn-1","startedAtMs":1} }""";
 

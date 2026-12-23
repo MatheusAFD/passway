@@ -24,6 +24,13 @@ internal sealed class SampleTutorModel(TimeProvider clock) : ITutorModel
         TutorPrompt prompt,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        if (prompt.CanSearchWeb)
+        {
+            yield return new TutorModelPages(SampleContests.Pages);
+            yield return new TutorModelText(SampleContests.CreateReply(clock.GetSaoPauloToday()));
+            yield break;
+        }
+
         var dayOffTool = FindDayOffTool(prompt);
         if (dayOffTool is not null)
         {

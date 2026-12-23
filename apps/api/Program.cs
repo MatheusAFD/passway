@@ -8,6 +8,7 @@ using Passway.Api.Email;
 using Passway.Api.ExamNotices;
 using Passway.Api.MockExams;
 using Passway.Api.Practice;
+using Passway.Api.Radar;
 using Passway.Api.StudyGoals;
 using Passway.Api.StudyPlans;
 using Passway.Api.Tutor;
@@ -32,6 +33,7 @@ services.AddEmail(configuration);
 services.AddMagicLinkAuth(configuration);
 services.AddTutor(configuration);
 services.AddAiAccounts(configuration);
+services.AddRadar(configuration);
 services.AddScoped<StudyGoalService>();
 services.AddScoped<StudyGoalProgressService>();
 services.AddScoped<StudyPlanService>();
@@ -42,6 +44,7 @@ services.AddScoped<MockExamService>();
 services.AddScoped<AssistantTools>();
 services.AddScoped<PastConversations>();
 services.AddScoped<AssistantProposalTools>();
+services.AddScoped<AssistantRadarTools>();
 services.AddScoped<AssistantService>();
 services.AddScoped<AssistantConversationService>();
 
@@ -74,6 +77,7 @@ app.MapDaysOff();
 app.MapMockExams();
 app.MapAssistant();
 app.MapAssistantConversations();
+app.MapRadar();
 app.MapAiAccounts();
 if (configuration.UsesSubscriptions())
 {

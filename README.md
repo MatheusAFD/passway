@@ -86,7 +86,9 @@ Para carregar uma prova da Cebraspe:
 
 Há duas conversas: o **tira-dúvidas**, em cada questão respondida, e o **assistente**, no topo de qualquer página, que consulta edital, progresso, plano, questões respondidas, simulados e conversas anteriores da pessoa. Ele também prepara uma folga ou uma sessão de estudo, que só valem quando a pessoa confirma.
 
-Em desenvolvimento as duas devolvem um texto de exemplo, sem conta e sem custo.
+O **Radar** busca na internet concursos com inscrições abertas ou previstas. Ele precisa da sua assinatura do Claude ou do ChatGPT, e cada busca leva até um minuto.
+
+Em desenvolvimento, sem configurar nada, tudo devolve um exemplo, sem conta e sem custo.
 
 **Com a sua assinatura.** Só em desenvolvimento, o app pode responder pelos programas oficiais `claude` e `codex` já conectados à sua conta neste computador. As perguntas usam o limite da sua assinatura, e nenhuma chave de API é aceita nesse modo:
 
@@ -121,6 +123,7 @@ Cada pergunta é cobrada na sua conta da Anthropic e envia para ela a conversa e
 | `Tutor:Model` | `claude-sonnet-5-6` |
 | `Tutor:TurnsPerMinute` | 10 por pessoa, somando as duas conversas |
 | `Tutor:TurnsPerDay` | 50 por pessoa, somando as duas conversas |
+| `Radar:SearchesPerDay` | 10 por pessoa |
 
 ## Produção
 

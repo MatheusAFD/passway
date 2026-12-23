@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Passway.Api.AiAccounts;
 using Passway.Data;
 using Passway.Data.Entities;
 
@@ -107,10 +108,7 @@ internal sealed partial class TutorTurnRunner(
         TutorPrompt prompt,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var provider = await db.Users
-            .Where(user => user.Id == userId)
-            .Select(user => user.AiProvider)
-            .SingleAsync(cancellationToken);
+        var provider = await db.GetAiProviderAsync(userId, cancellationToken);
         await foreach (var modelEvent in model.ReplyAsync(prompt with { Provider = provider }, cancellationToken))
         {
             yield return modelEvent;

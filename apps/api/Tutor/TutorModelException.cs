@@ -7,6 +7,7 @@ public enum TutorFailure
     AccountNotChosen,
     AccountNotConnected,
     UsageLimit,
+    WebSearchUnavailable,
 }
 
 public sealed class TutorModelException(TutorFailure failure) : Exception($"The tutor stopped: {failure}.")

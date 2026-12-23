@@ -21,6 +21,11 @@ internal sealed class AnthropicTutorModel(HttpClient httpClient, IOptions<TutorO
         TutorPrompt prompt,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        if (prompt.CanSearchWeb)
+        {
+            throw new TutorModelException(TutorFailure.WebSearchUnavailable);
+        }
+
         using var client = new AnthropicClient
         {
             ApiKey = options.Value.AnthropicApiKey,

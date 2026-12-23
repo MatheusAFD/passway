@@ -54,6 +54,41 @@ public sealed class SchemaTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Radar_PersonDeleted_GoesWithThem()
+    {
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
+        var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
+        db.AddRange(
+            user,
+            new RadarSearch
+            {
+                UserId = user.Id,
+                Region = ContestRegion.SP,
+                Area = ContestArea.Courts,
+                StartedAt = DateTimeOffset.UtcNow,
+            },
+            new RadarContest
+            {
+                UserId = user.Id,
+                SearchedRegion = ContestRegion.SP,
+                SearchedArea = ContestArea.Courts,
+                Name = "Técnico",
+                Organization = "Tribunal Exemplo",
+                Region = ContestRegion.SP,
+                Status = ContestStatus.Open,
+                SourceUrl = "https://example.com/edital",
+                Decision = ContestDecision.Interested,
+            });
+        await db.SaveChangesAsync(cancellationToken);
+
+        await db.Users.ExecuteDeleteAsync(cancellationToken);
+
+        Assert.IsFalse(await db.RadarSearches.AnyAsync(cancellationToken));
+        Assert.IsFalse(await db.RadarContests.AnyAsync(cancellationToken));
+    }
+
+    [TestMethod]
     public async Task Question_WithTutorTurns_CannotBeDeleted()
     {
         var cancellationToken = testContext.CancellationToken;

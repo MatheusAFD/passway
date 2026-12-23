@@ -6,6 +6,8 @@ internal static class CodexIsolation
 {
     public const string TokenVariable = "PASSWAY_TOOLS_TOKEN";
 
+    private const int ToolTimeoutSeconds = 200;
+
     private static readonly string[] DisabledFeatures =
     [
         "shell_tool",
@@ -53,12 +55,14 @@ internal static class CodexIsolation
             environments = Array.Empty<object>(),
             baseInstructions = prompt.Instructions,
             developerInstructions = string.Empty,
-            config = CreateConfig(CreateServers(prompt.Tools, personalServers, toolsUrl)),
+            config = CreateConfig(
+                prompt.CanSearchWeb,
+                CreateServers(prompt.Tools, personalServers, toolsUrl)),
         };
 
-    private static object CreateConfig(Dictionary<string, object> servers) => new
+    private static object CreateConfig(bool canSearchWeb, Dictionary<string, object> servers) => new
     {
-        web_search = "disabled",
+        web_search = canSearchWeb ? "live" : "disabled",
         project_doc_max_bytes = 0,
         notify = Array.Empty<string>(),
         include_environment_context = false,
@@ -97,6 +101,7 @@ internal static class CodexIsolation
         enabled = true,
         required = true,
         enabled_tools = tools.Select(tool => tool.Name),
+        tool_timeout_sec = ToolTimeoutSeconds,
         default_tools_approval_mode = "approve",
         omit_tools_from = new[] { "deferred", "code_mode" },
     };

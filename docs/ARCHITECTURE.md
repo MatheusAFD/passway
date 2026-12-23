@@ -14,7 +14,7 @@ apps/web ──HTTP──> apps/api ──┐
 
 - `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
 - `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
-- `apps/api`: uma pasta por módulo (`Assistant`, `Auth`, `ExamNotices`, `MockExams`, `Practice`, `StudyGoals`, `StudyPlans`, `Tutor`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
+- `apps/api`: uma pasta por módulo (`Assistant`, `Auth`, `ExamNotices`, `MockExams`, `Practice`, `Radar`, `StudyGoals`, `StudyPlans`, `Tutor`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
 - `apps/importer`: lê `data/private/` (ou os exemplos de `data/`) e grava no banco. Rodar de novo não duplica nada. Também lê provas da Cebraspe em PDF.
 
 ## Plano de estudo
@@ -74,6 +74,20 @@ As instruções e as ferramentas são iguais em toda pergunta, então ficam no c
 
 "Nova conversa" arquiva as perguntas em vez de apagar, para elas continuarem contando no limite e poderem ser consultadas. Todas recebem o mesmo `ArchivedAt`, então as que têm o mesmo valor formam uma conversa. As perguntas sobre uma mesma questão também são uma conversa só. `PastConversations` conta as conversas e busca nelas por palavras, sem diferenciar maiúsculas nem acentos.
 
+## Radar
+
+O Radar encontra concursos com inscrições abertas ou previstas, usando a assinatura que a pessoa escolheu em **Conectar IA**. É a única parte do app em que a IA acessa a internet, e só quando a pessoa pede.
+
+1. `POST /api/radar/searches` recebe o estado e a área, confere o limite do dia e grava a busca antes de chamar a IA, então a que falha também conta.
+2. `ContestSearcher` faz uma chamada separada, com `TutorPrompt.CanSearchWeb`. Ela só recebe a data, o estado e a área: nada da pessoa nem da conversa. Não tem as ferramentas do assistente, e o assistente não tem internet.
+3. Cada conta devolve também os endereços que a pesquisa realmente trouxe (`TutorModelPages`). `FoundContestReader` descarta o concurso cujo link não está entre eles, sem nome ou órgão, com prazo vencido ou de outro estado. O que a página não diz fica vazio.
+4. `OfficialSource` marca como oficiais os sites de governo e das bancas. A marca sai do endereço, nunca da IA.
+5. Uma busca nova troca os concursos sem decisão. Os marcados com interesse ou dispensados ficam, com os dados atualizados.
+
+O assistente consulta o Radar pela ferramenta `find_contests`. Ela aproveita uma busca das últimas 24 horas ou faz uma nova, em um escopo próprio, porque o `AppDbContext` da resposta está em uso.
+
+O site da FGV não aceita acesso automático. No Claude, o endereço fica bloqueado por configuração. No ChatGPT só existe a instrução, porque o programa não tem como bloquear um site.
+
 ## Client da API
 
 O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em tipos, funções de chamada e opções do TanStack Query, e o Nx roda tudo na ordem certa antes de `dev`, `build`, `typecheck` e `test`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
@@ -90,6 +104,7 @@ O front não escreve chamada, tipo nem chave de cache à mão. [`api-client.ts`]
 - O progresso usa a última resposta de cada questão. Anuladas e inutilizáveis ficam de fora.
 - `ExamNoticePart` liga o edital às provas que podem ser refeitas, com os pontos e o mínimo de cada parte.
 - `MockExam` é um simulado, com as questões e as escolhas em `MockExamQuestion`. O banco garante um só aberto por pessoa. Na entrega, cada escolha vira uma `Answer`; a nota é calculada na leitura.
+- `RadarSearch` é uma busca do Radar e `RadarContest` um concurso que ela encontrou, com o link e a decisão da pessoa. Os dois são de uma pessoa só.
 - `TutorTurn` é uma pergunta à IA e a resposta, com o modelo, os tokens usados e as consultas feitas. Sem questão, é do assistente. Sem resposta, ela falhou ou foi interrompida e não aparece.
 
 ## Login

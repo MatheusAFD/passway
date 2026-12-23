@@ -69,7 +69,8 @@ Code, routes, database and commits are in English. Only text shown to people is 
 - Never log what the person asked, what the model replied or the provider's error message.
 - A call to the model is never repeated automatically, and it stops when the person leaves: pass the `CancellationToken` through.
 - The correct choice only goes to the model for a question the person has answered.
-- Assistant tools only read, take the person from the session and never from the model, and compute every number in code. The instructions and tool descriptions stay the same for everyone, so they can be cached.
+- Only the Radar search reaches the web (`TutorPrompt.CanSearchWeb`). It gets no tools and nothing about the person, and a contest whose link the search did not return is dropped.
+- Assistant tools only read (`find_contests` also saves what the Radar found), take the person from the session and never from the model, and compute every number in code. The instructions and tool descriptions stay the same for everyone, so they can be cached.
 - `AssistantEvals` calls the paid API. Never set `PASSWAY_RUN_PAID_EVALS` without asking.
 
 ## Exam content

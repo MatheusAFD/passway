@@ -20,10 +20,7 @@ internal sealed class AiAccountService(
             return new AiAccountsResponse(IsEnabled: false, Selected: null, Accounts: []);
         }
 
-        var selected = await db.Users
-            .Where(user => user.Id == userId)
-            .Select(user => user.AiProvider)
-            .SingleAsync(cancellationToken);
+        var selected = await db.GetAiProviderAsync(userId, cancellationToken);
         var accounts = await Task.WhenAll(Enum.GetValues<AiProvider>().Select(async provider =>
             new AiAccountResponse(
                 provider,

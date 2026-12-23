@@ -11,4 +11,5 @@ public enum TutorSource
     Questions,
     MockExams,
     Conversations,
+    Radar,
 }

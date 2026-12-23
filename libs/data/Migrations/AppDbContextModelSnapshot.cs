@@ -435,6 +435,93 @@ namespace Passway.Data.Migrations
                     b.ToTable("QuestionOption");
                 });
 
+            modelBuilder.Entity("Passway.Data.Entities.RadarContest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Board")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Decision")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Organization")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("RegistrationEndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Salary")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SearchedArea")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SearchedRegion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Vacancies")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SearchedRegion", "SearchedArea");
+
+                    b.ToTable("RadarContests");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.RadarSearch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.ToTable("RadarSearches");
+                });
+
             modelBuilder.Entity("Passway.Data.Entities.StudyAvailability", b =>
                 {
                     b.Property<Guid>("Id")
@@ -899,6 +986,24 @@ namespace Passway.Data.Migrations
                     b.HasOne("Passway.Data.Entities.Question", null)
                         .WithMany("Options")
                         .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.RadarContest", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.RadarSearch", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

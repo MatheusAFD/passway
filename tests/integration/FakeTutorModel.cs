@@ -21,6 +21,10 @@ public sealed class FakeTutorModel : ITutorModel
 
     public IReadOnlyList<string> ToolResults => [.. _toolResults];
 
+    public IReadOnlyList<string> FoundPages { get; set; } = [];
+
+    public string SearchReply { get; set; } = """{"contests":[]}""";
+
     public Exception? Failure { get; set; }
 
     public bool NeverEnds { get; set; }
@@ -33,7 +37,12 @@ public sealed class FakeTutorModel : ITutorModel
     {
         await using var registration = cancellationToken.Register(() => _cancelled.TrySetResult());
         _prompts.Enqueue(prompt);
-        foreach (var (name, input) in ToolCalls)
+        if (prompt.CanSearchWeb)
+        {
+            yield return new TutorModelPages(FoundPages);
+        }
+
+        foreach (var (name, input) in prompt.CanSearchWeb ? [] : ToolCalls)
         {
             var tool = prompt.Tools.Single(tool => tool.Name == name);
             if (tool.Source is { } source)
@@ -47,7 +56,7 @@ public sealed class FakeTutorModel : ITutorModel
             _toolResults.Enqueue(await tool.RunAsync(new TutorToolInput(values), cancellationToken));
         }
 
-        foreach (var piece in Pieces)
+        foreach (var piece in prompt.CanSearchWeb ? [SearchReply] : Pieces)
         {
             yield return new TutorModelText(piece);
         }

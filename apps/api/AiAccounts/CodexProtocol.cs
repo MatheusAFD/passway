@@ -31,9 +31,11 @@ internal sealed record CodexThreadResult(CodexThread Thread, string Model);
 
 internal sealed record CodexThread(string Id);
 
-internal sealed record CodexItemStarted(CodexItem Item);
+internal sealed record CodexItemChanged(CodexItem Item);
 
-internal sealed record CodexItem(string Type, string? Server, string? Tool);
+internal sealed record CodexItem(string Type, string? Server, string? Tool, IReadOnlyList<CodexPage>? Results);
+
+internal sealed record CodexPage(string? Url);
 
 internal sealed record CodexTextDelta(string ItemId, string Delta);
 

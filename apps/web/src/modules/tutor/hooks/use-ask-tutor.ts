@@ -1,4 +1,5 @@
 import type { TutorEventTutorProposal, TutorSource, TutorTurnResponse } from '@repo/api-types'
+import { getRadarQueryKey } from '@repo/api-types/react-query'
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { type AskForReply, streamTutorReply } from '../utils/stream-tutor-reply'
@@ -43,6 +44,9 @@ export function useAskTutor({ turnsQueryKey, ask }: UseAskTutorParams) {
         ...turns,
         outcome.turn,
       ])
+      if (outcome.turn.sources.includes('Radar')) {
+        await queryClient.invalidateQueries({ queryKey: getRadarQueryKey() })
+      }
     },
   })
 

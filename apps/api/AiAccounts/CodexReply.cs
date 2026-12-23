@@ -3,7 +3,7 @@ using Passway.Api.Tutor;
 
 namespace Passway.Api.AiAccounts;
 
-internal sealed class CodexReply(IReadOnlyList<TutorTool> tools, string model)
+internal sealed class CodexReply(TutorPrompt prompt, string model)
 {
     private string _model = model;
 
@@ -17,7 +17,9 @@ internal sealed class CodexReply(IReadOnlyList<TutorTool> tools, string model)
         switch (notification.Method)
         {
             case "item/started":
-                return FindSource(CodexAppServer.Read<CodexItemStarted>(content).Item);
+                return FindSource(CodexAppServer.Read<CodexItemChanged>(content).Item);
+            case "item/completed" when prompt.CanSearchWeb:
+                return FindPages(CodexAppServer.Read<CodexItemChanged>(content).Item);
             case "item/agentMessage/delta":
                 return CreateText(CodexAppServer.Read<CodexTextDelta>(content));
             case "model/rerouted":
@@ -39,13 +41,19 @@ internal sealed class CodexReply(IReadOnlyList<TutorTool> tools, string model)
         {
             case { Type: "userMessage" or "reasoning" or "agentMessage" }:
                 return null;
+            case { Type: "webSearch" } when prompt.CanSearchWeb:
+                return null;
             case { Type: "mcpToolCall", Server: TutorToolSession.ServerName }:
-                var tool = tools.SingleOrDefault(tool => tool.Name == item.Tool);
+                var tool = prompt.Tools.SingleOrDefault(tool => tool.Name == item.Tool);
                 return tool?.Source is { } source ? new TutorModelSource(source) : null;
             default:
                 throw new TutorModelException(TutorFailure.Interrupted);
         }
     }
+
+    private static TutorModelPages? FindPages(CodexItem item) => item is { Type: "webSearch", Results: { } results }
+        ? new TutorModelPages([.. results.Select(page => page.Url).OfType<string>()])
+        : null;
 
     private TutorModelText CreateText(CodexTextDelta delta)
     {

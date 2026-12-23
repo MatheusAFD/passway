@@ -55,6 +55,6 @@ internal sealed class ChatGptTutorModel(
             input = new[] { new { type = "text", text = TutorTranscript.Build(prompt) } },
             effort = "low",
         });
-        return new CodexReply(prompt.Tools, started.Model);
+        return new CodexReply(prompt, started.Model);
     }
 }

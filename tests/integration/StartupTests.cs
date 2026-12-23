@@ -47,6 +47,8 @@ public sealed class StartupTests(TestContext testContext)
     [DataRow("Tutor:Model", "")]
     [DataRow("Tutor:TurnsPerMinute", "0")]
     [DataRow("Tutor:TurnsPerDay", "0")]
+    [DataRow("Radar:SearchesPerDay", "0")]
+    [DataRow("Radar:SearchesPerDay", "-1")]
     public async Task Start_WithAnInvalidSetting_FailsNamingIt(string setting, string value)
     {
         await using var factory = new WebApplicationFactory<Program>();

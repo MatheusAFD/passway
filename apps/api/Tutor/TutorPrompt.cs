@@ -12,6 +12,8 @@ public sealed record TutorPrompt(
 
     public IReadOnlyList<TutorTool> Tools { get; init; } = [];
 
+    public bool CanSearchWeb { get; init; }
+
     public TutorProposals Proposals { get; init; } = new();
 }
 

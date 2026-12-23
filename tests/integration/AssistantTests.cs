@@ -114,7 +114,7 @@ public sealed class AssistantTests(TestContext testContext)
         var prompt = _api.Tutor.Prompts.Last();
         Assert.AreEqual(new TutorExchange(Message, FullReply), Assert.ContainsSingle(prompt.History));
         CollectionAssert.AreEqual(
-            ToolNames.Concat(["propose_day_off", "propose_study_session"]).ToArray(),
+            ToolNames.Concat(["find_contests", "propose_day_off", "propose_study_session"]).ToArray(),
             prompt.Tools.Select(tool => tool.Name).ToArray());
     }
 
@@ -218,6 +218,15 @@ public sealed class AssistantTests(TestContext testContext)
     public async Task Ask_InvalidMessage_Returns400(string message)
     {
         Assert.AreEqual(HttpStatusCode.BadRequest, (await PostAsync(message)).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Ask_MessageWithMoreThanOneLine_ReachesTheModelAsItWasWritten()
+    {
+        var response = await PostAsync("Primeira linha\n\tSegunda\r\nTerceira");
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual("Primeira linha\n\tSegunda\r\nTerceira", Assert.ContainsSingle(_api.Tutor.Prompts).Message);
     }
 
     [TestMethod]

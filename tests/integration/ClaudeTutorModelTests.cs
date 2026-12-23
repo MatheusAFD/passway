@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Passway.Api.AiAccounts;
@@ -349,6 +350,61 @@ public sealed class ClaudeTutorModelTests(TestContext testContext)
         Assert.IsEmpty(events.OfType<TutorModelSource>());
         Assert.AreEqual("Pronto.", Assert.ContainsSingle(events.OfType<TutorModelText>()).Text);
     }
+
+    [TestMethod]
+    public async Task Reply_WebSearch_TurnsOnOnlyTheWebToolsAndBlocksFgv()
+    {
+        var commands = new FakeCommandRunner(Init, Text("Oi"), Success);
+
+        await ReplyAsync(commands, Prompt with { CanSearchWeb = true });
+
+        var arguments = Assert.ContainsSingle(commands.Started).Command.Arguments.ToList();
+        Assert.AreEqual("WebSearch,WebFetch", arguments[arguments.IndexOf("--tools") + 1]);
+        Assert.AreEqual("12", arguments[arguments.IndexOf("--max-turns") + 1]);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "--allowedTools", "WebSearch,WebFetch",
+                "--disallowedTools", "WebFetch(domain:fgv.br),WebFetch(domain:*.fgv.br)",
+            },
+            arguments.TakeLast(4).ToArray());
+        Assert.DoesNotContain("--mcp-config", arguments);
+    }
+
+    [TestMethod]
+    public async Task Reply_WebSearch_GivesThePagesOfTheResultsOnly()
+    {
+        var commands = new FakeCommandRunner(
+            Init,
+            WebToolUse("WebSearch", "search-1"),
+            WebResult("search-1", """Links: [{"title":"Um https://fora.example.com","url":"https://a.example.com/concursos-abertos?x=1&y=2"},{"title":"Dois","url":"https://b.example.com/2"}]"""),
+            WebToolUse("WebFetch", "fetch-1"),
+            WebResult("fetch-1", """{"url":"https://c.example.com/3"}"""),
+            Text("{}"),
+            Success);
+
+        var events = await ReplyAsync(commands, Prompt with { CanSearchWeb = true });
+
+        CollectionAssert.AreEqual(
+            new[] { "https://a.example.com/concursos-abertos?x=1&y=2", "https://b.example.com/2" },
+            Assert.ContainsSingle(events.OfType<TutorModelPages>()).Urls.ToArray());
+    }
+
+    [TestMethod]
+    public async Task Reply_WithTools_WaitsForALookupThatSearchesTheWeb()
+    {
+        var commands = new FakeCommandRunner(InitWithTools, Text("Oi"), Success);
+
+        await ReplyAsync(commands, PromptWithTools);
+
+        Assert.AreEqual("200000", Assert.ContainsSingle(commands.Started).Command.Environment["MCP_TOOL_TIMEOUT"]);
+    }
+
+    private static string WebToolUse(string name, string id) =>
+        $$$"""{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"{{{id}}}","name":"{{{name}}}"} }}""";
+
+    private static string WebResult(string id, string content) =>
+        $$$"""{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"{{{id}}}","content":{{{JsonSerializer.Serialize(content)}}}}]}}""";
 
     private static string Text(string text) =>
         $$$"""{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"{{{text}}}"} }}""";
