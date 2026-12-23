@@ -81,11 +81,11 @@ public sealed class AssistantScenario(ApiFactory api, HttpClient client, Cancell
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task<Guid> StartMockExamAsync()
+    public async Task<Guid> StartMockExamAsync(string? examNoticeSlug = null, int questionCount = 7)
     {
         var response = await client.PostAsJsonAsync(
             "/api/mock-exams",
-            new { kind = "ShortExam", questionCount = 7 },
+            new { kind = "ShortExam", questionCount, examNoticeSlug },
             cancellationToken);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken)).GetProperty("id").GetGuid();

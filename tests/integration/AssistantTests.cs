@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.ServerSentEvents;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -50,11 +51,20 @@ public sealed class AssistantTests(TestContext testContext)
                 Answer = "B",
             },
             CreateQuestion(7, "atos", "Atos dois"),
+            CreateQuestion(8, "crimes", "Crimes um"),
         ]);
+
+    private static readonly JsonSerializerOptions ReadableJson = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     private ApiFactory _api = null!;
     private HttpClient _client = null!;
     private AssistantScenario _scenario = null!;
+
+    public static IEnumerable<string> ToolNames =>
+        ["get_exam_notice", "get_progress", "get_study_week", "get_answered_questions", "get_mock_exams"];
 
     private CancellationToken Token => testContext.CancellationToken;
 
@@ -63,7 +73,7 @@ public sealed class AssistantTests(TestContext testContext)
     {
         _api = await ApiFactory.CreateAsync(Token);
         AssistantScenario.MoveTo(_api, AssistantScenario.Monday, 8);
-        await SampleData.LoadAsync(_api, [Court, SampleData.Agency], [Exam], Token);
+        await SampleData.LoadAsync(_api, [Court, SampleData.Agency, SampleData.Council], [Exam], Token);
         _client = await SignInAsync(Email);
         _scenario = CreateScenario(_client);
     }
@@ -102,7 +112,7 @@ public sealed class AssistantTests(TestContext testContext)
         var prompt = _api.Tutor.Prompts.Last();
         Assert.AreEqual(new TutorExchange(Message, FullReply), Assert.ContainsSingle(prompt.History));
         CollectionAssert.AreEqual(
-            new[] { "get_exam_notice", "get_progress", "get_study_week", "get_answered_questions", "get_mock_exams" },
+            ToolNames.ToArray(),
             prompt.Tools.Select(tool => tool.Name).ToArray());
     }
 
@@ -254,23 +264,60 @@ public sealed class AssistantTests(TestContext testContext)
     {
         var results = await RunEveryToolAsync();
 
-        Assert.AreEqual(0, Parse(results[1]).GetProperty("answered").GetInt32());
-        Assert.IsFalse(Parse(results[1]).TryGetProperty("accuracyPercent", out _));
+        var overall = Parse(results[1]).GetProperty("overall");
+        Assert.AreEqual(0, overall.GetProperty("answered").GetInt32());
+        Assert.IsFalse(overall.TryGetProperty("accuracyPercent", out _));
         Assert.Contains("Não há sessões montadas para esta semana.", results[2]);
         Assert.AreEqual(0, Parse(results[3]).GetProperty("total").GetInt32());
         Assert.Contains("A pessoa ainda não entregou nenhum simulado.", results[4]);
     }
 
     [TestMethod]
-    public async Task Tools_TwoGoals_AllAnswer()
+    public async Task Tools_AndInstructions_AreTheSameForEveryone()
     {
-        await _scenario.StudyAlsoAsync("agency", AssistantScenario.Monday.AddDays(60));
-        await _scenario.PlanWeekAsync();
+        await StudyForThreeAsync();
+        await AskAsync();
+        await AskAsync(client: await SignInAsync("bia@example.com"));
 
-        var results = await RunEveryToolAsync();
+        var prompts = _api.Tutor.Prompts.Select(DescribeFixedPart).ToList();
 
-        Assert.HasCount(5, results);
-        Assert.AreEqual("Agência", Parse(results[0]).GetProperty("name").GetString());
+        Assert.AreEqual(prompts[0], prompts[1]);
+        foreach (var name in new[] { "Tribunal", "Agência", "Conselho" })
+        {
+            Assert.DoesNotContain(name, prompts[0]);
+        }
+    }
+
+    [TestMethod]
+    public async Task Instructions_SayThereMayBeSeveralExamNoticesAndOneWeek()
+    {
+        await AskAsync();
+
+        var instructions = _api.Tutor.Prompts.Last().Instructions;
+        Assert.Contains("mais de um edital", instructions);
+        Assert.Contains("uma semana só", instructions);
+        Assert.Contains("qual edital é cada número", instructions);
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(ToolNames))]
+    public async Task Tool_UnknownExamNotice_NamesTheOnesThePersonStudies(string tool)
+    {
+        await StudyForThreeAsync();
+
+        var result = await RunAsync(tool, new { exam_notice = "Marinha" });
+
+        Assert.AreEqual("A pessoa não estuda para esse edital.", result.GetProperty("message").GetString());
+        Assert.AreEqual("Agência,Tribunal,Conselho", Join(result.GetProperty("examNotices")));
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(ToolNames))]
+    public async Task Tool_ExamNoticeOfTheWrongType_IsIgnored(string tool)
+    {
+        var result = await RunAsync(tool, new { exam_notice = 5 });
+
+        Assert.DoesNotContain("não estuda", result.GetRawText());
     }
 
     [TestMethod]
@@ -289,7 +336,7 @@ public sealed class AssistantTests(TestContext testContext)
     [TestMethod]
     public async Task ExamNotice_HasTheDateTheDaysLeftAndTheWeightOfEachSubject()
     {
-        var notice = await RunAsync("get_exam_notice");
+        var notice = await GetOnlyNoticeAsync();
 
         Assert.AreEqual("Tribunal", notice.GetProperty("name").GetString());
         Assert.AreEqual("2027-06-14", notice.GetProperty("examDate").GetString());
@@ -304,7 +351,7 @@ public sealed class AssistantTests(TestContext testContext)
     {
         await _scenario.ChooseAsync("court", AssistantScenario.Monday.AddDays(10));
 
-        Assert.AreEqual(10, (await RunAsync("get_exam_notice")).GetProperty("daysLeft").GetInt32());
+        Assert.AreEqual(10, (await GetOnlyNoticeAsync()).GetProperty("daysLeft").GetInt32());
     }
 
     [TestMethod]
@@ -312,7 +359,36 @@ public sealed class AssistantTests(TestContext testContext)
     {
         await _scenario.ChooseAsync("agency");
 
-        Assert.IsFalse((await RunAsync("get_exam_notice")).TryGetProperty("daysLeft", out _));
+        Assert.IsFalse((await GetOnlyNoticeAsync()).TryGetProperty("daysLeft", out _));
+    }
+
+    [TestMethod]
+    public async Task ExamNotice_ExamAlreadyHappened_SaysSoInsteadOfCountingDays()
+    {
+        AssistantScenario.MoveTo(_api, new DateOnly(2027, 6, 15), 8);
+        _client = await _api.CreateSignedInClientAsync(Email, Token);
+
+        var notice = await GetOnlyNoticeAsync();
+
+        Assert.IsTrue(notice.GetProperty("hasExamPassed").GetBoolean());
+        Assert.IsFalse(notice.TryGetProperty("daysLeft", out _));
+    }
+
+    [TestMethod]
+    [DataRow(null, "Agência 60,Tribunal 105,Conselho 195")]
+    [DataRow("agencia", "Agência 60")]
+    [DataRow("o edital do CONSELHO", "Conselho 195")]
+    [DataRow("Tribunal e Conselho", "Tribunal 105,Conselho 195")]
+    public async Task ExamNotice_SeveralGoals_AnswersForEachOneAsked(string? asked, string expected)
+    {
+        await StudyForThreeAsync();
+
+        var result = await RunAsync("get_exam_notice", new { exam_notice = asked });
+
+        Assert.AreEqual(
+            expected,
+            string.Join(',', result.GetProperty("examNotices").EnumerateArray()
+                .Select(notice => $"{notice.GetProperty("name")} {notice.GetProperty("daysLeft")}")));
     }
 
     [TestMethod]
@@ -325,16 +401,93 @@ public sealed class AssistantTests(TestContext testContext)
 
         var progress = await RunAsync("get_progress");
 
-        Assert.AreEqual(7, progress.GetProperty("available").GetInt32());
-        Assert.AreEqual(4, progress.GetProperty("answered").GetInt32());
-        Assert.AreEqual(50, progress.GetProperty("accuracyPercent").GetInt32());
-        Assert.AreEqual(67, progress.GetProperty("subjects")[0].GetProperty("accuracyPercent").GetInt32());
+        var overall = progress.GetProperty("overall");
+        Assert.AreEqual(7, overall.GetProperty("available").GetInt32());
+        Assert.AreEqual(4, overall.GetProperty("answered").GetInt32());
+        Assert.AreEqual(50, overall.GetProperty("accuracyPercent").GetInt32());
+        Assert.AreEqual(0, overall.GetProperty("topicsNotStarted").GetInt32());
+        var subjects = progress.GetProperty("byExamNotice")[0].GetProperty("subjects");
+        Assert.AreEqual(67, subjects[0].GetProperty("accuracyPercent").GetInt32());
         CollectionAssert.AreEqual(
             new[] { "Atos administrativos", "Crase" },
             progress.GetProperty("weakestTopics").EnumerateArray()
                 .Select(topic => topic.GetProperty("name").GetString())
                 .ToArray());
-        Assert.AreEqual(0, progress.GetProperty("topicsNotStarted").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task Progress_SeveralGoals_CountsASharedQuestionOnceAndNamesEveryNotice()
+    {
+        await StudyForThreeAsync();
+        await _scenario.AnswerAsync("Crase um", "E");
+        await _scenario.AnswerAsync("Atos dois", "C");
+        await _scenario.AnswerAsync("Crimes um", "C");
+
+        var progress = await RunAsync("get_progress");
+
+        var overall = progress.GetProperty("overall");
+        Assert.AreEqual("Agência,Tribunal,Conselho", Join(overall.GetProperty("examNotices")));
+        Assert.AreEqual("8 3 2 67", DescribeTotals(overall));
+        CollectionAssert.AreEqual(
+            new[] { "Agência 5 1 0 0", "Tribunal 7 2 1 50", "Conselho 3 2 2 100" },
+            progress.GetProperty("byExamNotice").EnumerateArray()
+                .Select(notice => $"{notice.GetProperty("examNotice")} {DescribeTotals(notice)}")
+                .ToArray());
+        var weakest = Assert.ContainsSingle(progress.GetProperty("weakestTopics").EnumerateArray());
+        Assert.AreEqual("Agência,Tribunal", Join(weakest.GetProperty("examNotices")));
+    }
+
+    [TestMethod]
+    public async Task Progress_OneOfSeveralGoals_HasOnlyItsNumbers()
+    {
+        await StudyForThreeAsync();
+        await _scenario.AnswerAsync("Crase um", "E");
+        await _scenario.AnswerAsync("Crimes um", "C");
+
+        var progress = await RunAsync("get_progress", new { exam_notice = "conselho" });
+
+        Assert.AreEqual("Conselho", Join(progress.GetProperty("overall").GetProperty("examNotices")));
+        Assert.AreEqual("3 1 1 100", DescribeTotals(progress.GetProperty("overall")));
+        Assert.AreEqual(1, progress.GetProperty("byExamNotice").GetArrayLength());
+        Assert.AreEqual(0, progress.GetProperty("weakestTopics").GetArrayLength());
+    }
+
+    [TestMethod]
+    public async Task Progress_TopicInTwoGoals_AppearsOnceWithBothNames()
+    {
+        await StudyForThreeAsync();
+
+        var progress = await RunAsync("get_progress", new { topic = "crase" });
+
+        var topic = Assert.ContainsSingle(progress.GetProperty("topics").EnumerateArray());
+        Assert.AreEqual("Agência,Tribunal", Join(topic.GetProperty("examNotices")));
+        Assert.AreEqual(5, topic.GetProperty("available").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task Progress_ExamAlreadyHappened_StaysInTheNumbers()
+    {
+        await StudyForThreeAsync();
+        AssistantScenario.MoveTo(_api, new DateOnly(2027, 6, 15), 8);
+        _client = await _api.CreateSignedInClientAsync(Email, Token);
+
+        var overall = (await RunAsync("get_progress")).GetProperty("overall");
+
+        Assert.AreEqual("Conselho,Agência,Tribunal", Join(overall.GetProperty("examNotices")));
+        Assert.AreEqual(8, overall.GetProperty("available").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task Progress_AnotherPersonWithOtherGoals_IsNotMixedIn()
+    {
+        await StudyForThreeAsync();
+        await _scenario.AnswerAsync("Crase um", "E");
+        var other = await SignInAsync("bia@example.com");
+
+        var overall = (await RunAsync("get_progress", client: other)).GetProperty("overall");
+
+        Assert.AreEqual("Tribunal", Join(overall.GetProperty("examNotices")));
+        Assert.AreEqual(0, overall.GetProperty("answered").GetInt32());
     }
 
     [TestMethod]
@@ -359,8 +512,24 @@ public sealed class AssistantTests(TestContext testContext)
     {
         var result = await RunAsync(tool, new { topic = "astronomia" });
 
-        Assert.AreEqual("Esse assunto não está no edital escolhido.", result.GetProperty("message").GetString());
-        Assert.AreEqual("Língua Portuguesa", result.GetProperty("subjects")[0].GetString());
+        Assert.AreEqual("Esse assunto não está nestes editais.", result.GetProperty("message").GetString());
+        var notice = result.GetProperty("examNotices")[0];
+        Assert.AreEqual("Tribunal", notice.GetProperty("name").GetString());
+        Assert.AreEqual("Língua Portuguesa,Direito Administrativo", Join(notice.GetProperty("subjects")));
+    }
+
+    [TestMethod]
+    [DataRow("get_progress")]
+    [DataRow("get_answered_questions")]
+    public async Task Tool_TopicOfAnotherGoal_IsNotInTheOneAsked(string tool)
+    {
+        await StudyForThreeAsync();
+
+        var result = await RunAsync(tool, new { topic = "crase", exam_notice = "Conselho" });
+
+        var notice = Assert.ContainsSingle(result.GetProperty("examNotices").EnumerateArray());
+        Assert.AreEqual("Conselho", notice.GetProperty("name").GetString());
+        Assert.AreEqual("Direito Administrativo,Direito Penal", Join(notice.GetProperty("subjects")));
     }
 
     [TestMethod]
@@ -423,6 +592,67 @@ public sealed class AssistantTests(TestContext testContext)
     }
 
     [TestMethod]
+    [DataRow(null, "Atos dois:Tribunal+Conselho,Crase um:Agência+Tribunal,Crimes um:Conselho")]
+    [DataRow("Conselho", "Atos dois:Conselho,Crimes um:Conselho")]
+    [DataRow("Agência", "Crase um:Agência")]
+    public async Task Questions_SeveralGoals_ComeOnceWithTheirNotices(string? asked, string expected)
+    {
+        await StudyForThreeAsync();
+        foreach (var statement in new[] { "Crase um", "Atos dois", "Crimes um" })
+        {
+            await _scenario.AnswerAsync(statement, "E");
+        }
+
+        var result = await RunAsync("get_answered_questions", new { exam_notice = asked });
+
+        var questions = result.GetProperty("questions").EnumerateArray()
+            .Select(question =>
+                $"{question.GetProperty("statement")}:{Join(question.GetProperty("examNotices"), '+')}")
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.AreEqual(expected, string.Join(',', questions));
+        Assert.AreEqual(questions.Count, result.GetProperty("total").GetInt32());
+        Assert.AreEqual(asked ?? "Agência,Tribunal,Conselho", Join(result.GetProperty("examNotices")));
+    }
+
+    [TestMethod]
+    public async Task StudyWeek_SeveralGoals_IsOneWeekWithTheNoticesOfEachSession()
+    {
+        await StudyForThreeAsync();
+        await _scenario.PlanWeekAsync();
+
+        var sessions = (await RunAsync("get_study_week")).GetProperty("sessions").EnumerateArray().ToList();
+
+        Assert.HasCount(3, sessions);
+        var crase = sessions.First(session => session.GetProperty("topicName").GetString() == "Crase");
+        Assert.AreEqual("Agência,Tribunal", Join(crase.GetProperty("examNotices")));
+    }
+
+    [TestMethod]
+    public async Task StudyWeek_OneOfSeveralGoals_HasOnlyItsSessions()
+    {
+        await StudyForThreeAsync();
+        await _scenario.PlanWeekAsync();
+
+        var sessions = (await RunAsync("get_study_week", new { exam_notice = "agencia" })).GetProperty("sessions");
+
+        Assert.AreNotEqual(0, sessions.GetArrayLength());
+        Assert.IsTrue(sessions.EnumerateArray()
+            .All(session => Join(session.GetProperty("examNotices")).Contains("Agência", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task StudyWeek_GoalNotInTheWeek_SaysThereIsNoSessionForIt()
+    {
+        await _scenario.PlanWeekAsync();
+        await _scenario.StudyAlsoAsync("agency", AssistantScenario.Monday.AddDays(60));
+
+        var week = await RunAsync("get_study_week", new { exam_notice = "agencia" });
+
+        Assert.AreEqual("Nenhuma sessão desta semana é de: Agência.", week.GetProperty("message").GetString());
+    }
+
+    [TestMethod]
     public async Task StudyWeek_ShowsWhatWasDoneMissedAndIsStillToCome()
     {
         await _scenario.CompleteSessionAsync(await _scenario.PlanWeekAsync());
@@ -476,12 +706,59 @@ public sealed class AssistantTests(TestContext testContext)
 
         Assert.AreEqual(1, result.GetProperty("total").GetInt32());
         var mockExam = result.GetProperty("mockExams")[0];
+        Assert.AreEqual("Tribunal", mockExam.GetProperty("examNotice").GetString());
         Assert.AreEqual("2027-03-01", mockExam.GetProperty("date").GetString());
         Assert.AreEqual(0, mockExam.GetProperty("scorePercent").GetInt32());
         Assert.AreEqual(
             mockExam.GetProperty("questionCount").GetInt32(),
             result.GetProperty("latest").GetProperty("blank").GetInt32());
         Assert.AreEqual(2, result.GetProperty("latest").GetProperty("subjects").GetArrayLength());
+    }
+
+    [TestMethod]
+    [DataRow(null, 2, "Conselho,Tribunal", "Conselho")]
+    [DataRow("tribunal", 1, "Tribunal", "Tribunal")]
+    public async Task MockExams_SeveralGoals_NameTheNoticeOfEachOne(
+        string? asked, int total, string expected, string latest)
+    {
+        await StudyForThreeAsync();
+        await SubmitMockExamsOfTwoNoticesAsync();
+
+        var result = await RunAsync("get_mock_exams", new { exam_notice = asked });
+
+        Assert.AreEqual(total, result.GetProperty("total").GetInt32());
+        Assert.AreEqual(
+            expected,
+            string.Join(',', result.GetProperty("mockExams").EnumerateArray()
+                .Select(mockExam => mockExam.GetProperty("examNotice").GetString())));
+        Assert.AreEqual(latest, result.GetProperty("latest").GetProperty("examNotice").GetString());
+        Assert.IsTrue(result.GetProperty("totalByExamNotice").EnumerateArray()
+            .All(notice => notice.GetProperty("total").GetInt32() == 1));
+    }
+
+    [TestMethod]
+    public async Task MockExams_NoneOfTheNoticeAsked_SaysSo()
+    {
+        await StudyForThreeAsync();
+        await SubmitMockExamsOfTwoNoticesAsync();
+
+        var result = await RunAsync("get_mock_exams", new { exam_notice = "agencia" });
+
+        Assert.AreEqual(
+            "A pessoa ainda não entregou nenhum simulado de: Agência.",
+            result.GetProperty("message").GetString());
+    }
+
+    [TestMethod]
+    public async Task MockExams_GoalRemoved_StillAppearWithItsName()
+    {
+        await StudyForThreeAsync();
+        await SubmitMockExamsOfTwoNoticesAsync();
+        await _scenario.StopStudyingAsync("council");
+
+        var latest = (await RunAsync("get_mock_exams")).GetProperty("latest");
+
+        Assert.AreEqual("Conselho", latest.GetProperty("examNotice").GetString());
     }
 
     private static QuestionFile CreateQuestion(int number, string topic, string statement) => new(
@@ -495,6 +772,20 @@ public sealed class AssistantTests(TestContext testContext)
         Passage: null,
         topic,
         UnusableReason: null);
+
+    private static string DescribeFixedPart(TutorPrompt prompt) =>
+        JsonSerializer.Serialize(new
+        {
+            prompt.Instructions,
+            Tools = prompt.Tools.Select(tool => new { tool.Name, tool.Description, tool.Source, tool.Parameters }),
+        }, ReadableJson);
+
+    private static string DescribeTotals(JsonElement totals) => string.Join(
+        ' ',
+        new[] { "available", "answered", "correct", "accuracyPercent" }.Select(name => totals.GetProperty(name)));
+
+    private static string Join(JsonElement names, char separator = ',') =>
+        string.Join(separator, names.EnumerateArray().Select(name => name.GetString()));
 
     private static JsonElement Parse(string json) => JsonSerializer.Deserialize<JsonElement>(json);
 
@@ -513,23 +804,32 @@ public sealed class AssistantTests(TestContext testContext)
         return client;
     }
 
-    private async Task<JsonElement> RunAsync(string tool, object? input = null)
+    private async Task StudyForThreeAsync()
+    {
+        await _scenario.StudyAlsoAsync("agency", AssistantScenario.Monday.AddDays(60));
+        await _scenario.StudyAlsoAsync("council");
+    }
+
+    private async Task SubmitMockExamsOfTwoNoticesAsync()
+    {
+        await _scenario.SubmitMockExamAsync(await _scenario.StartMockExamAsync("court"));
+        _api.Clock.Now += TimeSpan.FromMinutes(1);
+        await _scenario.SubmitMockExamAsync(await _scenario.StartMockExamAsync("council", questionCount: 3));
+    }
+
+    private async Task<JsonElement> GetOnlyNoticeAsync() =>
+        Assert.ContainsSingle((await RunAsync("get_exam_notice")).GetProperty("examNotices").EnumerateArray());
+
+    private async Task<JsonElement> RunAsync(string tool, object? input = null, HttpClient? client = null)
     {
         _api.Tutor.ToolCalls = [new(tool, input)];
-        await AskAsync();
+        await AskAsync(client: client);
         return Parse(_api.Tutor.ToolResults[^1]);
     }
 
     private async Task<IReadOnlyList<string>> RunEveryToolAsync()
     {
-        _api.Tutor.ToolCalls =
-        [
-            new("get_exam_notice"),
-            new("get_progress"),
-            new("get_study_week"),
-            new("get_answered_questions"),
-            new("get_mock_exams"),
-        ];
+        _api.Tutor.ToolCalls = [.. ToolNames.Select(name => new FakeTutorModel.ToolCall(name))];
         await AskAsync();
         return _api.Tutor.ToolResults;
     }

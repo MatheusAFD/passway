@@ -125,6 +125,69 @@ public sealed class MockExamTests(TestContext testContext)
     }
 
     [TestMethod]
+    [DataRow("?examNotice=agency", "agency True,council True,school False")]
+    [DataRow("?examNotice=council", "council True,agency True,school False")]
+    [DataRow("?examNotice=court", "agency True,council True,school False")]
+    public async Task Options_SeveralGoals_MarkEveryStudiedNotice(string filter, string expected)
+    {
+        await LoadFourNoticesAsync();
+        await SaveGoalAsync("court");
+        await SaveGoalAsync("council");
+
+        var options = await GetOptionsAsync(filter);
+
+        Assert.AreEqual(
+            expected,
+            string.Join(',', options.FullExams.Select(exam => $"{exam.ExamNoticeSlug} {exam.IsChosen}")));
+    }
+
+    [TestMethod]
+    public async Task Options_AnotherPersonsGoals_AreNotMarked()
+    {
+        await LoadFourNoticesAsync();
+        await SaveGoalAsync("council");
+        _client = await SignInAsync("bia@example.com");
+
+        var options = await GetOptionsAsync();
+
+        Assert.AreEqual(
+            "agency",
+            Assert.ContainsSingle(options.FullExams.Where(exam => exam.IsChosen)).ExamNoticeSlug);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await PostShortAsync(2, "council")).StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow("agency", "Agência", "Língua Portuguesa", 4)]
+    [DataRow("council", "Conselho", "Direito Administrativo", 6)]
+    [DataRow(null, "Conselho", "Direito Administrativo", 6)]
+    public async Task Short_SeveralGoals_FollowsTheTopicsAndRulesOfItsNotice(
+        string? examNotice, string name, string subject, int minutes)
+    {
+        await LoadFourNoticesAsync();
+        await SaveGoalAsync("council");
+
+        var mockExam = await GetAsync(await ReadIdAsync(await PostShortAsync(2, examNotice)));
+
+        Assert.AreEqual((name, minutes * 60), (mockExam.Name, mockExam.SecondsLeft));
+        CollectionAssert.AreEqual(
+            new[] { subject, subject },
+            mockExam.Questions.Select(question => question.SubjectName).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Short_ExamAlreadyHappened_CanStillBeTaken()
+    {
+        await LoadFourNoticesAsync();
+        await SaveGoalAsync("council");
+        _api.Clock.Now = new DateTimeOffset(2027, 9, 13, 12, 0, 0, TimeSpan.Zero);
+        _client = await _api.CreateSignedInClientAsync("ana@example.com", Token);
+
+        var id = await ReadIdAsync(await PostShortAsync(2, "council"));
+
+        Assert.AreEqual("Conselho", (await GetAsync(id)).Name);
+    }
+
+    [TestMethod]
     public async Task Options_ChosenNoticeWithExam_ShowsRulesAndWhatWasAlreadyAnswered()
     {
         await AnswerInPracticeAsync();
@@ -520,6 +583,17 @@ public sealed class MockExamTests(TestContext testContext)
 
     private static ExamFile Exam(string slug, string board, params QuestionFile[] questions) =>
         new(slug, board, "STM", "Técnico", 2026, "https://example.com/p.pdf", [new("1", "Texto.")], questions);
+
+    private Task LoadFourNoticesAsync()
+    {
+        var council = SampleData.Council with
+        {
+            Board = "Cebraspe",
+            Exam = SampleData.Council.Exam with { Parts = [new("Única", "specifics", 1m, MinimumScore: null)] },
+        };
+        var school = council with { Slug = "school", Name = "Escola" };
+        return SampleData.LoadAsync(_api, [SampleData.Court, Agency, council, school], [Basics, Specifics], Token);
+    }
 
     private async Task<HttpClient> SignInAsync(string email)
     {

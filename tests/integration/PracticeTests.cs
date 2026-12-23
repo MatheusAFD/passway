@@ -31,6 +31,9 @@ public sealed class PracticeTests(TestContext testContext)
     private static readonly ExamFile Older = new(
         "older", "FGV", "TJ", "Analista", 2024, "https://example.com/o.pdf", [], [TrueFalse(1, "crase", "O1", "C")]);
 
+    private static readonly ExamFile Penal = new(
+        "penal", "FGV", "CN", "Agente", 2025, "https://example.com/p.pdf", [], [TrueFalse(1, "crimes", "P1", "C")]);
+
     private ApiFactory _api = null!;
     private HttpClient _client = null!;
 
@@ -323,6 +326,106 @@ public sealed class PracticeTests(TestContext testContext)
         Assert.AreEqual("agency", Assert.ContainsSingle(progress.ExamNotices).Slug);
     }
 
+    [TestMethod]
+    [DataRow("", "N1 N2 N5 P1 O1")]
+    [DataRow("examNotice=court", "N1 N2 N5 O1")]
+    [DataRow("examNotice=agency", "N1 O1")]
+    [DataRow("examNotice=council", "N5 P1")]
+    [DataRow("examNotice=council&topic=crase", "")]
+    [DataRow("topic=atos", "N5")]
+    public async Task Next_ThreeGoals_WalksEachQuestionOnce(string filter, string expected)
+    {
+        await StudyForThreeAsync();
+
+        Assert.AreEqual(expected, string.Join(' ', await WalkAsync(filter)));
+    }
+
+    [TestMethod]
+    public async Task Next_SharedQuestionMissed_IsWrongInBothNoticesAndOnceInTheUnion()
+    {
+        await StudyForThreeAsync();
+        await AnswerAsync("N5", "A");
+
+        CollectionAssert.AreEqual(new[] { "N5" }, await WalkAsync("mode=Wrong"));
+        CollectionAssert.AreEqual(new[] { "N5" }, await WalkAsync("mode=Wrong&examNotice=court"));
+        CollectionAssert.AreEqual(new[] { "N5" }, await WalkAsync("mode=Wrong&examNotice=council"));
+        Assert.IsEmpty(await WalkAsync("mode=Wrong&examNotice=agency"));
+    }
+
+    [TestMethod]
+    public async Task Progress_ThreeGoals_CountsSharedQuestionsOnceInTheTotal()
+    {
+        await StudyForThreeAsync();
+        await AnswerAsync("N1", "C");
+        await AnswerAsync("N5", "A");
+        await AnswerAsync("P1", "C");
+
+        var progress = await GetProgressAsync(_client);
+
+        Assert.AreEqual("5 3 2", $"{progress.Available} {progress.Answered} {progress.Correct}");
+        CollectionAssert.AreEqual(
+            new ExamNoticeProgress[]
+            {
+                new("court", "Tribunal", 4, 2, 1),
+                new("council", "Conselho", 2, 2, 1),
+                new("agency", "Agência", 2, 1, 1),
+            },
+            progress.ExamNotices);
+        CollectionAssert.AreEqual(
+            new[] { "portugues", "direito", "penal" },
+            progress.Subjects.Select(subject => subject.Slug).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Goal_Removed_HidesItsQuestionsButKeepsTheAnswers()
+    {
+        await StudyForThreeAsync();
+        await AnswerAsync("P1", "C");
+
+        (await _client.DeleteAsync("/api/study-goals/council", Token)).EnsureSuccessStatusCode();
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await AnswerAsync("P1", "C")).StatusCode);
+        Assert.AreEqual(
+            HttpStatusCode.NotFound,
+            (await _client.GetAsync($"{NextUrl}?examNotice=council", Token)).StatusCode);
+        Assert.AreEqual(0, (await GetProgressAsync(_client)).Answered);
+        await SaveGoalAsync("council");
+        Assert.AreEqual(1, (await GetProgressAsync(_client)).Answered);
+    }
+
+    [TestMethod]
+    public async Task Goal_ExamAlreadyHappened_CanStillBePractised()
+    {
+        await StudyForThreeAsync();
+        _api.Clock.Now = new DateTimeOffset(2027, 6, 15, 12, 0, 0, TimeSpan.Zero);
+        _client = await _api.CreateSignedInClientAsync("ana@example.com", Token);
+
+        CollectionAssert.AreEqual(new[] { "N1", "N2", "N5", "O1" }, await WalkAsync("examNotice=court"));
+        Assert.AreEqual(HttpStatusCode.OK, (await AnswerAsync("N2", "E")).StatusCode);
+        Assert.AreEqual(1, (await GetProgressAsync(_client, "?examNotice=court")).Correct);
+    }
+
+    [TestMethod]
+    public async Task Goals_OfTwoPeople_DoNotMix()
+    {
+        await StudyForThreeAsync();
+        await AnswerAsync("N1", "C");
+        var other = await SignInAsync("bia@example.com", "agency");
+        await AnswerAsync("O1", "E", other);
+
+        var progress = await GetProgressAsync(other);
+
+        Assert.AreEqual(
+            new ExamNoticeProgress("agency", "Agência", 2, 1, 0),
+            Assert.ContainsSingle(progress.ExamNotices));
+        CollectionAssert.AreEqual(new[] { "N1" }, await WalkAsync(client: other));
+        Assert.AreEqual(HttpStatusCode.NotFound, (await AnswerAsync("P1", "C", other)).StatusCode);
+        Assert.AreEqual(
+            HttpStatusCode.NotFound,
+            (await other.GetAsync($"{NextUrl}?examNotice=council", Token)).StatusCode);
+        Assert.AreEqual(1, (await GetProgressAsync(_client)).Answered);
+    }
+
     private static QuestionFile TrueFalse(int number, string topic, string statement, string? answer) =>
         new(
             number,
@@ -335,6 +438,17 @@ public sealed class PracticeTests(TestContext testContext)
             Passage: null,
             topic,
             UnusableReason: null);
+
+    private async Task StudyForThreeAsync()
+    {
+        await SampleData.LoadAsync(
+            _api,
+            [SampleData.Court, SampleData.Agency, SampleData.Council],
+            [Older, Penal, Newer],
+            Token);
+        await SaveGoalAsync("agency");
+        await SaveGoalAsync("council");
+    }
 
     private async Task<HttpClient> SignInAsync(string email, string examNotice)
     {
