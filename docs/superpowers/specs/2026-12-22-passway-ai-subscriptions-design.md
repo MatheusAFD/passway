@@ -38,7 +38,7 @@ AssistantService / TutorService
 ## Rules
 
 1. `Tutor:Provider=Subscription` only starts in the `Development` environment.
-2. The router reads the person's choice from `User.AiProvider`. Without one, or without a connected plan, the reply fails with a message that says what to do. It never falls back to another provider or to an API key.
+2. `TutorTurnRunner` reads the person's choice from `User.AiProvider` and puts only that choice in the prompt, never who is asking. The router follows it. Without a choice, or without a connected plan, the reply fails with a message that says what to do. It never falls back to another provider or to an API key.
 3. Before each reply the adapter checks that the login is a subscription. Claude: `authMethod` is `claude.ai`, and the `init` event has `apiKeySource` equal to `none`. ChatGPT: the account type is `chatgpt`.
 4. A child process gets only an allowlist of environment variables, so a key set in the shell never reaches it.
 5. The child runs in an empty folder, without a shell, with every built-in tool, plugin, hook, skill, memory file and web search turned off. It can only call the five study lookups.
@@ -46,6 +46,9 @@ AssistantService / TutorService
 7. Stopping the reply kills the whole process tree.
 8. A program that stays silent for one minute is stopped.
 9. The existing limits (10 per minute, 50 in 24 hours) still apply.
+10. `claude` and `codex` are found through `PATH`. When one lives elsewhere, `Tutor:Programs:claude` or `Tutor:Programs:codex` holds its full path. The ChatGPT app for macOS already brings `codex` inside it.
+
+**Known exception to rule 5:** `codex` always reads the person's global `~/.codex/AGENTS.md`, and version 0.179.0 has no setting that turns it off. It is the person's own text, sent to their own account, so it is accepted. It can change the tone of the replies.
 
 ## Study lookups
 

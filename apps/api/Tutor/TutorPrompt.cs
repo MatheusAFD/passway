@@ -1,3 +1,5 @@
+using Passway.Data.Entities;
+
 namespace Passway.Api.Tutor;
 
 public sealed record TutorPrompt(
@@ -6,7 +8,7 @@ public sealed record TutorPrompt(
     IReadOnlyList<TutorExchange> History,
     string Message)
 {
-    public Guid UserId { get; init; }
+    public AiProvider? Provider { get; init; }
 
     public IReadOnlyList<TutorTool> Tools { get; init; } = [];
 }

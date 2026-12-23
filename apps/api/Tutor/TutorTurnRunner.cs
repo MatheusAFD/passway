@@ -38,8 +38,7 @@ internal sealed partial class TutorTurnRunner(
     {
         var reply = new StringBuilder();
         Exception? failure = null;
-        await using var events = model
-            .ReplyAsync(prompt with { UserId = turn.UserId }, cancellationToken)
+        await using var events = AskModelAsync(turn.UserId, prompt, cancellationToken)
             .GetAsyncEnumerator(cancellationToken);
         while (true)
         {
@@ -98,11 +97,32 @@ internal sealed partial class TutorTurnRunner(
         }
     }
 
+    private async IAsyncEnumerable<TutorModelEvent> AskModelAsync(
+        Guid userId,
+        TutorPrompt prompt,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var provider = await db.Users
+            .Where(user => user.Id == userId)
+            .Select(user => user.AiProvider)
+            .SingleAsync(cancellationToken);
+        await foreach (var modelEvent in model.ReplyAsync(prompt with { Provider = provider }, cancellationToken))
+        {
+            yield return modelEvent;
+        }
+    }
+
     [LoggerMessage(LogLevel.Warning, "The tutor failed: {Failure}.")]
     private partial void LogFailure(string failure);
 
-    private static string Describe(Exception exception) =>
-        exception is TutorModelException { Failure: TutorFailure.Declined }
-            ? "A IA não pôde responder a isso. Tente perguntar de outro jeito."
-            : "A explicação parou no meio. Tente de novo.";
+    private static string Describe(Exception exception) => (exception as TutorModelException)?.Failure switch
+    {
+        TutorFailure.Declined => "A IA não pôde responder a isso. Tente perguntar de outro jeito.",
+        TutorFailure.AccountNotChosen => "Escolha qual IA vai responder em \"Conectar IA\" e tente de novo.",
+        TutorFailure.AccountNotConnected =>
+            "A IA escolhida não está conectada. Abra \"Conectar IA\", veja o que falta e tente de novo.",
+        TutorFailure.UsageLimit =>
+            "Seu plano chegou ao limite de uso. Espere ele renovar ou troque de IA em \"Conectar IA\".",
+        _ => "A explicação parou no meio. Tente de novo.",
+    };
 }

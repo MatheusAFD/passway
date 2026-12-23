@@ -3,15 +3,20 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
+using Passway.Api.AiAccounts;
 using Passway.Api.Email;
 using Passway.Api.Tutor;
 using Passway.Data;
+using Passway.Data.Entities;
 
 namespace Passway.Integration.Tests;
 
-public sealed class ApiFactory(string connectionString, int requestsPerMinute = 1000)
-    : WebApplicationFactory<Program>
+public sealed class ApiFactory(
+    string connectionString,
+    int requestsPerMinute = 1000,
+    bool usesSubscriptions = false) : WebApplicationFactory<Program>
 {
     public const string WebOrigin = "https://web.test";
 
@@ -21,10 +26,17 @@ public sealed class ApiFactory(string connectionString, int requestsPerMinute = 
 
     public FakeTutorModel Tutor { get; } = new();
 
+    public IReadOnlyDictionary<AiProvider, FakeAiAccount> Accounts { get; } =
+        Enum.GetValues<AiProvider>().ToDictionary(provider => provider, _ => new FakeAiAccount());
+
+    public IReadOnlyDictionary<AiProvider, FakeTutorModel> SubscriptionTutors { get; } =
+        Enum.GetValues<AiProvider>().ToDictionary(provider => provider, _ => new FakeTutorModel());
+
     public static async Task<ApiFactory> CreateAsync(
         CancellationToken cancellationToken,
-        int requestsPerMinute = 1000) =>
-        new(await PostgresServer.CreateDatabaseAsync(cancellationToken), requestsPerMinute);
+        int requestsPerMinute = 1000,
+        bool usesSubscriptions = false) =>
+        new(await PostgresServer.CreateDatabaseAsync(cancellationToken), requestsPerMinute, usesSubscriptions);
 
     public AppDbContext CreateContext() => PostgresServer.CreateContext(connectionString);
 
@@ -76,7 +88,29 @@ public sealed class ApiFactory(string connectionString, int requestsPerMinute = 
         {
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IEmailSender>(Emails);
-            services.AddSingleton<ITutorModel>(Tutor);
+            if (!usesSubscriptions)
+            {
+                services.AddSingleton<ITutorModel>(Tutor);
+            }
+        });
+        if (usesSubscriptions)
+        {
+            UseSubscriptions(builder);
+        }
+    }
+
+    private void UseSubscriptions(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment(Environments.Development);
+        builder.UseSetting("Tutor:Provider", "Subscription");
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<ICommandRunner, UninstalledCommandRunner>();
+            foreach (var provider in Enum.GetValues<AiProvider>())
+            {
+                services.AddKeyedSingleton<IAiAccount>(provider, Accounts[provider]);
+                services.AddKeyedSingleton<ITutorModel>(provider, SubscriptionTutors[provider]);
+            }
         });
     }
 }
