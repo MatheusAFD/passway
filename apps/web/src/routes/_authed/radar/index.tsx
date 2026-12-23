@@ -56,7 +56,11 @@ function RadarPage() {
           onChange={changeFilters}
           onSearch={() => searchContests(filters)}
         />
-        <SearchStatus isSearching={isSearching} error={error} />
+        <SearchStatus
+          isSearching={isSearching}
+          hasResults={radar.searchedAt !== null || radar.contests.length > 0}
+          error={error}
+        />
       </div>
       <div className={cn('transition-opacity delay-150', isPlaceholderData && 'opacity-50')}>
         <RadarContests radar={radar} isSearching={isSearching} />

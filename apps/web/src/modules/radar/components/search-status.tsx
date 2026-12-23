@@ -2,6 +2,7 @@ import { ArchesLoader } from '@/common/components/arches-loader'
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import type { SearchContestsError } from '@repo/api-types'
 import { buttonVariants } from '@repo/ui/components/button'
+import { cn } from '@repo/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
@@ -9,6 +10,7 @@ import { useCollapse } from '../hooks/use-collapse'
 
 interface SearchStatusProps {
   isSearching: boolean
+  hasResults: boolean
   error: SearchContestsError | null
 }
 
@@ -18,7 +20,7 @@ const explainedStatuses: (number | null | undefined)[] = [
   HttpStatusCodes.BAD_GATEWAY,
 ]
 
-export function SearchStatus({ isSearching, error }: SearchStatusProps) {
+export function SearchStatus({ isSearching, hasResults, error }: SearchStatusProps) {
   const collapse = useCollapse()
 
   return (
@@ -27,11 +29,16 @@ export function SearchStatus({ isSearching, error }: SearchStatusProps) {
         <AnimatePresence initial={false}>
           {isSearching && (
             <m.div {...collapse}>
-              <div className="flex items-center gap-4 pt-5">
-                <ArchesLoader className="size-16 shrink-0" />
-                <p className="text-sm text-muted-foreground">
+              <div
+                className={cn(
+                  'grid place-content-center justify-items-center gap-2 pt-6 text-center',
+                  !hasResults && 'min-h-[45dvh]',
+                )}
+              >
+                <p className="text-sm text-balance text-muted-foreground">
                   Procurando concursos na internet. Leva até um minuto.
                 </p>
+                <ArchesLoader className={cn(hasResults && 'size-16')} />
               </div>
             </m.div>
           )}

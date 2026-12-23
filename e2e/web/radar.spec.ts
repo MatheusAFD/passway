@@ -44,6 +44,16 @@ test('explains the first visit and finds contests', async ({ page }) => {
     .getByRole('status')
     .filter({ hasText: 'Procurando concursos na internet. Leva até um minuto.' })
   await expect(progress).toBeVisible()
+  await expect(async () => {
+    const area = await progress.boundingBox()
+    const text = await progress.getByText('Procurando concursos').boundingBox()
+    const animation = await progress.locator('svg').boundingBox()
+    if (!area || !text || !animation) throw new Error('The progress is not on the screen')
+    const center = area.x + area.width / 2
+    expect(Math.abs(text.x + text.width / 2 - center)).toBeLessThan(2)
+    expect(Math.abs(animation.x + animation.width / 2 - center)).toBeLessThan(2)
+    expect(animation.y).toBeGreaterThanOrEqual(text.y + text.height)
+  }).toPass({ timeout: 5000 })
   await expect(page.getByRole('button', { name: 'Buscar agora' })).toBeDisabled()
   finishSearch()
 
