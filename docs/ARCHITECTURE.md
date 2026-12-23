@@ -1,130 +1,172 @@
 # Passway - Architecture Documentation
 
-## Visão geral
+## Overview
 
-Monólito por módulos: uma API .NET, um front TanStack Start e um importador, no mesmo repositório.
+A modular monolith: a .NET API, a TanStack Start front end and an importer, in the same repository.
 
 ```
 apps/web ──HTTP──> apps/api ──┐
    │                          ├──> libs/data ──> libs/domain
    │            apps/importer ┘        │
    └── packages/api-types              └──> PostgreSQL
-         (gerado do OpenAPI da API)
+         (generated from the API's OpenAPI)
 ```
 
-- `libs/domain`: regras puras, sem banco nem HTTP. Exemplo: `ExamShare`, o peso de cada matéria na prova.
-- `libs/data`: entidades, mapeamento, migrations e importação. Fica separado da API porque o importador também usa.
-- `apps/api`: uma pasta por módulo (`Assistant`, `Auth`, `ExamNotices`, `MockExams`, `Practice`, `Radar`, `StudyGoals`, `StudyPlans`, `Tutor`), cada uma com `*Endpoints.cs` e `*Contracts.cs`.
-- `apps/importer`: lê `data/private/` (ou os exemplos de `data/`) e grava no banco. Rodar de novo não duplica nada. Também lê provas da Cebraspe em PDF.
+- `libs/domain`: pure rules, no database or HTTP. Example: `ExamShare`, how much each subject weighs in the exam.
+- `libs/data`: entities, mapping, migrations and import. It is separate from the API because the importer uses it too.
+- `apps/api`: one folder per module (`Assistant`, `Auth`, `ExamNotices`, `MockExams`, `Practice`, `Radar`, `StudyGoals`, `StudyPlans`, `Tutor`), each with `*Endpoints.cs` and `*Contracts.cs`.
+- `apps/importer`: reads `data/private/` (or the examples in `data/`) and writes to the database. Running it again duplicates nothing. It also reads Cebraspe exams from PDF.
 
-## Plano de estudo
+## Study plan
 
-1. `StudyCalendar` desconta as restrições dos horários livres e divide o que sobra em sessões.
-2. `WeekPlanner` escolhe o assunto de cada sessão pelo peso na prova, pelos acertos e por quantas vezes ele já apareceu.
-3. `ExamForecast` repete essas regras até a data da prova para dizer o que cabe.
+1. `StudyCalendar` takes the restrictions out of the free hours and splits what is left into sessions.
+2. `WeekPlanner` picks the topic of each session by its weight in the exam, by accuracy and by how many times it has already appeared.
+3. `ExamForecast` repeats these rules up to the exam date to say what fits.
 
-As três classes ficam em `libs/domain/StudyPlans` e recebem a data de fora. Na API, `PlanContext` junta o que elas precisam, `WeekPlan` diz o que sai e o que entra na semana sem gravar nada, e o `StudyPlanService` grava. A semana só é remontada quando um dia é perdido ou quando a rotina, uma folga, o edital ou a data da prova mudam. Uma trava por pessoa impede que duas abas montem a mesma semana.
+The three classes live in `libs/domain/StudyPlans` and receive the date from outside. In the API, `PlanContext` gathers what they need, `WeekPlan` says what leaves and what enters the week without storing anything, and `StudyPlanService` stores it. The week is only rebuilt when a day is missed or when the routine, a day off, an exam notice or an exam date changes. A per-person lock keeps two tabs from building the same week.
 
-**Folga.** É uma restrição da rotina para uma data inteira. `DayOffService` a grava e remonta a semana na hora; a prévia usa o mesmo `WeekPlan` e só responde. Um dia de folga nunca conta como perdido, nem com uma sessão começada e não terminada.
+**Day off.** It is a restriction of the routine for a whole date. `DayOffService` stores it and rebuilds the week right away; the preview uses the same `WeekPlan` and only answers. A day off never counts as missed, not even with a session started and not finished.
 
-**O que estudar agora.** `StudyNowService` responde o próximo passo e nunca grava nada: quem monta a semana continua sendo o `PUT /week`, então a tela o chama antes. `StudyNowRules` escolhe a sessão e `TopicSuggestion`, o assunto quando não há sessão.
+**What to study now.** `StudyNowService` answers the next step and never stores anything: building the week is still up to `PUT /week`, so the screen calls it first. `StudyNowRules` picks the session, and `TopicSuggestion` picks the topic when there is no session.
 
-**A sessão.** Começar grava as questões escolhidas por `SessionQuestions`: primeiro as do assunto, depois os erros da pessoa, depois outras da mesma matéria. A resposta à última questão conclui a sessão na mesma transação, seja na prática ou na entrega de um simulado. `ReopenedAt` marca a que a pessoa desfez, que só é concluída à mão. Sessão extra ou já começada não sai da semana quando ela é remontada.
+**The session.** Starting one stores the questions chosen by `SessionQuestions`: first the topic's, then the person's mistakes, then others of the same subject. Answering the last question completes the session in the same transaction, whether in practice or when a mock exam is submitted. `ReopenedAt` marks one the person undid, which is then only completed by hand. An extra session, or one already started, does not leave the week when it is rebuilt.
 
-## Simulado
+## Mock exam
 
-Há dois tipos. A **prova inteira** (`FullExam`) repete uma prova que já aconteceu, na ordem original. O **simulado curto** (`ShortExam`) sorteia 30 ou 60 questões da banca do edital, na proporção das matérias, com o tempo no mesmo ritmo da prova. As regras ficam em `libs/domain/MockExams`:
+There are two kinds. The **whole exam** (`FullExam`) repeats an exam that already took place, in the original order. The **short exam** (`ShortExam`) draws 30 or 60 questions from the exam notice's board, in proportion to the subjects, with time at the same pace as the exam. The rules live in `libs/domain/MockExams`:
 
-1. `SubjectQuota` divide as questões entre as matérias. Quando uma não tem questões suficientes, as outras completam.
-2. `MockExamDraw` escolhe as questões: primeiro as nunca respondidas, depois as respondidas há mais tempo.
-3. `MockExamPace` calcula o tempo do simulado curto.
-4. `MockExamScore` calcula a nota: errada desconta o que o edital manda, em branco não desconta e anulada dá o ponto a todos.
+1. `SubjectQuota` splits the questions among the subjects. When one does not have enough questions, the others fill in.
+2. `MockExamDraw` picks the questions: first the ones never answered, then the ones answered longest ago.
+3. `MockExamPace` computes the time of the short exam.
+4. `MockExamScore` computes the score: a wrong answer loses what the exam notice says, a blank one loses nothing and a voided question gives the point to everyone.
 
-O relógio é do servidor, que guarda quando o simulado acaba e recusa escolhas depois disso. A tela conta a partir do tempo que ele informou e entrega sozinha no fim. Se o app estiver fechado, o simulado vencido é entregue quando a pessoa volta ou começa outro.
+The clock belongs to the server, which stores when the mock exam ends and refuses choices after that. The screen counts down from the time the server gave it and submits by itself at the end. If the app is closed, the expired mock exam is submitted when the person comes back or starts another one.
 
-As escolhas são salvas uma por vez, na ordem, e a entrega espera a última. Na entrega elas viram respostas comuns, então contam no progresso e no plano de estudo. Descartar apaga tudo.
+Choices are saved one at a time, in order, and the submission waits for the last one. On submission they become ordinary answers, so they count towards progress and the study plan. Discarding deletes everything.
 
-## Tira-dúvidas
+## Question tutor
 
-A pessoa pergunta sobre uma questão que já respondeu e a resposta da IA aparece aos poucos.
+The person asks about a question they have already answered and the AI's reply appears little by little.
 
-1. `POST /api/practice/questions/{id}/tutor-turns` confere edital, questão, resposta anterior e limites. Uma trava por pessoa impede que duas abas passem do limite.
-2. `TutorService` grava a pergunta antes de chamar a IA pelo `TutorTurnRunner`, então a que falha também conta no limite. A resposta só é gravada inteira.
-3. `TutorPromptBuilder` monta a instrução, a questão com o gabarito e as 10 últimas trocas, sempre lidas do banco.
-4. `ITutorModel` devolve o texto em pedaços. `AnthropicTutorModel` usa o SDK oficial e `SampleTutorModel` devolve um texto fixo. Quem escolhe é `Tutor:Provider`.
-5. A API repassa cada pedaço por **SSE** (Server-Sent Events): uma resposta HTTP comum, `text/event-stream`, que fica aberta. Os eventos são `source`, `delta`, `proposal`, `done` e `failed`. Só o assistente envia `proposal`.
+1. `POST /api/practice/questions/{id}/tutor-turns` checks the exam notice, the question, the earlier answer and the limits. A per-person lock keeps two tabs from going over the limit.
+2. `TutorService` stores the message before calling the AI through `TutorTurnRunner`, so one that fails also counts towards the limit. The reply is only stored when it is complete.
+3. `TutorPromptBuilder` puts together the instructions, the question with its correct answer and the last 10 exchanges, always read from the database.
+4. `ITutorModel` returns the text in pieces. `AnthropicTutorModel` uses the official SDK and `SampleTutorModel` returns a fixed text. `Tutor:Provider` [decides which one](#ai-provider-cost-and-data).
+5. The API relays each piece over **SSE** (Server-Sent Events): an ordinary HTTP response, `text/event-stream`, that stays open. The events are `source`, `delta`, `proposal`, `done` and `failed`. Only the assistant sends `proposal`.
 
-Se a pessoa para ou sai da questão, o navegador fecha a conexão, o `CancellationToken` é acionado e a chamada paga é interrompida. Nada tenta de novo sozinho, nem o SDK nem o front, para uma queda de rede não gerar duas cobranças.
+If the person stops or leaves the question, the browser closes the connection, the `CancellationToken` fires and the paid call is interrupted. Nothing retries by itself, neither the SDK nor the front end, so that a network drop does not cause two charges.
 
-Contra respostas inventadas, a instrução trata o gabarito oficial como fato, pede que a IA admita dúvida e proíbe citar lei de memória. A tela avisa que não há fonte conferida.
+Against made-up replies, the instructions treat the official answer key as fact, ask the AI to admit doubt and forbid quoting laws from memory. The screen warns that there is no verified source.
 
-## Assistente
+## Assistant
 
-A pessoa pergunta sobre o próprio estudo em qualquer página. Os dados não vão todos no começo: a IA pede o que precisa por **ferramentas** (tool use) e o código responde.
+The person asks about their own study on any page. The data is not all sent at the start: the AI asks for what it needs through **tools** (tool use) and the code answers.
 
-1. `POST /api/assistant/turns` confere edital, simulado aberto e limites. O limite é o mesmo do tira-dúvidas.
-2. `AssistantTools` descreve seis consultas: edital, progresso, semana de estudo, questões respondidas, simulados e conversas anteriores. Elas só leem. A pessoa vem do login e a IA nunca informa de quem são os dados.
-3. A IA pede uma consulta, `AnthropicTutorModel` a executa e devolve o resultado em JSON, com as porcentagens já calculadas. Isso se repete em até 4 chamadas por pergunta, e a última não pode mais consultar.
-4. Cada consulta gera um evento `source`. A tela mostra o que foi consultado, com link para a página de onde o dado vem, quando ela existe.
-5. `AssistantProposalTools` prepara uma folga ou uma sessão de estudo. A proposta não muda nada: sai no evento `proposal`, depois do texto, e a tela a confirma pela rota comum. Ela não é gravada com a conversa. Vale igual para todo `ITutorModel`, porque quem guarda a proposta é a ferramenta, não o modelo.
+1. `POST /api/assistant/turns` checks the exam notice, any open mock exam and the limits. The limit is shared with the question tutor.
+2. `AssistantTools` describes six lookups: exam notice, progress, study week, answered questions, mock exams and earlier conversations. They only read. The person comes from the session and the AI never says whose data it wants.
+3. The AI asks for a lookup, `AnthropicTutorModel` runs it and returns the result as JSON, with the percentages already computed. This repeats for up to 4 calls per question, and the last one can no longer look anything up.
+4. Each lookup produces a `source` event. The screen shows what was looked up, with a link to the page the data comes from, when there is one.
+5. `AssistantProposalTools` prepares a day off or a study session. The proposal changes nothing: it goes out in the `proposal` event, after the text, and the screen confirms it through the ordinary route. It is not stored with the conversation. It works the same for every `ITutorModel`, because the tool holds the proposal, not the model.
 
-Uma questão ainda não respondida nunca aparece nas consultas, e o assistente não responde durante um simulado. Uma consulta que não existe ou um assunto fora do edital voltam como aviso para a IA, sem derrubar a resposta.
+A question that has not been answered yet never appears in the lookups, and the assistant does not reply during a mock exam. A lookup that does not exist or a topic outside the exam notice goes back to the AI as a warning, without breaking the reply.
 
-As instruções e as ferramentas são iguais em toda pergunta, então ficam no cache da Anthropic e custam menos nas chamadas seguintes. Por isso a data de hoje vem das consultas, não da instrução.
+The instructions and the tools are the same for every question, so they stay in Anthropic's cache and cost less in the following calls. That is why today's date comes from the lookups, not from the instructions.
 
-"Nova conversa" arquiva as perguntas em vez de apagar, para elas continuarem contando no limite e poderem ser consultadas. Todas recebem o mesmo `ArchivedAt`, então as que têm o mesmo valor formam uma conversa. As perguntas sobre uma mesma questão também são uma conversa só. `PastConversations` conta as conversas e busca nelas por palavras, sem diferenciar maiúsculas nem acentos.
+"Nova conversa" (new conversation) archives the messages instead of deleting them, so that they keep counting towards the limit and can be looked up. They all get the same `ArchivedAt`, so the ones with the same value form a conversation. The messages about one question are also a single conversation. `PastConversations` counts the conversations and searches them by words, ignoring case and accents.
 
 ## Radar
 
-O Radar encontra concursos com inscrições abertas ou previstas, usando a assinatura que a pessoa escolheu em **Conectar IA**. É a única parte do app em que a IA acessa a internet, e só quando a pessoa pede.
+The Radar finds public contests with open or expected registration, using the subscription the person chose in **Conectar IA** (connect AI). It is the only part of the app where the AI reaches the internet, and only when the person asks.
 
-1. `POST /api/radar/searches` recebe o estado e a área, confere o limite do dia e grava a busca antes de chamar a IA, então a que falha também conta.
-2. `ContestSearcher` faz uma chamada separada, com `TutorPrompt.CanSearchWeb`. Ela só recebe a data, o estado e a área: nada da pessoa nem da conversa. Não tem as ferramentas do assistente, e o assistente não tem internet.
-3. Cada conta devolve também os endereços que a pesquisa realmente trouxe (`TutorModelPages`). `FoundContestReader` descarta o concurso cujo link não está entre eles, sem nome ou órgão, com prazo vencido ou de outro estado. O que a página não diz fica vazio.
-4. `OfficialSource` marca como oficiais os sites de governo e das bancas. A marca sai do endereço, nunca da IA.
-5. Uma busca nova troca os concursos sem decisão. Os marcados com interesse ou dispensados ficam, com os dados atualizados.
+1. `POST /api/radar/searches` receives the state and the area, checks the day's limit and stores the search before calling the AI, so one that fails also counts.
+2. `ContestSearcher` makes a separate call, with `TutorPrompt.CanSearchWeb`. It gets only the date, the state and the area: nothing about the person or the conversation. It does not have the assistant's tools, and the assistant does not have the internet.
+3. Each account also returns the addresses the search really found (`TutorModelPages`). `FoundContestReader` drops a contest whose link is not among them, that has no name or organization, whose deadline has passed or that is in another state. Whatever the page does not say stays empty.
+4. `OfficialSource` marks government and exam board sites as official. The mark comes from the address, never from the AI.
+5. A new search replaces the undecided contests. The ones marked as interesting or dismissed stay, with their data updated.
 
-O assistente consulta o Radar pela ferramenta `find_contests`. Ela aproveita uma busca das últimas 24 horas ou faz uma nova, em um escopo próprio, porque o `AppDbContext` da resposta está em uso.
+The assistant looks the Radar up through the `find_contests` tool. It uses a search from the last 24 hours or runs a new one, in a scope of its own, because the reply's `AppDbContext` is in use.
 
-O site da FGV não aceita acesso automático. No Claude, o endereço fica bloqueado por configuração. No ChatGPT só existe a instrução, porque o programa não tem como bloquear um site.
+FGV does not accept automated access to its site. On Claude the address is blocked by configuration. On ChatGPT there is only the instruction, because the program has no way to block a site.
 
-## Client da API
+## AI provider, cost and data
 
-O build da API gera `apps/api/obj/Passway.Api.json`. O target `codegen` de `packages/api-types` transforma esse arquivo em tipos, funções de chamada e opções do TanStack Query, e o Nx roda tudo na ordem certa antes de `dev`, `build`, `typecheck` e `test`. Mudou um `record` de resposta em C#, o `pnpm typecheck` aponta onde o front quebrou.
+`Tutor:Provider` decides who replies:
 
-O front não escreve chamada, tipo nem chave de cache à mão. [`api-client.ts`](../apps/web/src/services/api-client.ts) configura o client uma vez e transforma toda falha em `ApiError`. Como usar está em [`apps/web/src/services/CLAUDE.md`](../apps/web/src/services/CLAUDE.md).
+| Value | Who replies | Where |
+|---|---|---|
+| `Sample` | A fixed text, at no cost | Default in development |
+| `Subscription` | The official `claude` or `codex` program, signed in to the person's own plan | Development only |
+| `Anthropic` | The Anthropic API, charged per question | Default everywhere else |
 
-## Dados
+With `Subscription`, `SubscriptionTutorModel` follows the account chosen in **Conectar IA** and never falls back to the other one or to an API key. Questions use the limit of the person's plan. The program runs in an empty folder, without a shell, personal settings or saved history, and reaches the lookups through a local address that only exists while it replies. The reasons are in the [design](superpowers/specs/2026-12-22-passway-ai-subscriptions-design.md).
 
-- `Subject` e `Topic` são o catálogo comum. `ExamNotice` tem matérias (`ExamNoticeSubject`), que têm itens (`ExamNoticeItem`), que apontam para vários `Topic`.
-- Por isso um assunto estudado para um edital vale para os outros.
-- `StudyGoal` guarda os editais que cada pessoa estuda, até três ao mesmo tempo.
-- `Exam` é uma prova aplicada, com a fonte. Tem `Question`, que aponta para um `Topic` e pode ter `Passage` e `QuestionOption`.
-- `Answer` guarda cada resposta dada, só a opção escolhida. O acerto sai da comparação com o gabarito atual, então corrigir um gabarito corrige o passado.
-- O progresso usa a última resposta de cada questão. Anuladas e inutilizáveis ficam de fora.
-- `ExamNoticePart` liga o edital às provas que podem ser refeitas, com os pontos e o mínimo de cada parte.
-- `MockExam` é um simulado, com as questões e as escolhas em `MockExamQuestion`. O banco garante um só aberto por pessoa. Na entrega, cada escolha vira uma `Answer`; a nota é calculada na leitura.
-- `RadarSearch` é uma busca do Radar e `RadarContest` um concurso que ela encontrou, com o link e a decisão da pessoa. Os dois são de uma pessoa só.
-- `TutorTurn` é uma pergunta à IA e a resposta, com o modelo, os tokens usados e as consultas feitas. Sem questão, é do assistente. Sem resposta, ela falhou ou foi interrompida e não aparece.
+With `Anthropic`, each question is charged to your account; one question to the assistant can make up to 4 calls. The key comes from the [Anthropic Console](https://platform.claude.com/). There is no web search in this mode, so the Radar says it needs a subscription.
 
-## Login
+Either way, the provider receives the conversation and what the reply needs: the question's text, or the study data and earlier conversations looked up, without name or e-mail. It keeps this data for the period in its own policy. Switching the model to `claude-opus-5-6` requires 30 days of retention.
 
-1. `POST /api/auth/magic-link` sempre responde 202, exista a conta ou não. O banco guarda só o hash do token.
-2. O link leva o token depois do `#`, que o navegador não manda para servidor nenhum.
-3. `POST /api/auth/magic-link/verify` gasta o token uma vez só, cria a conta se for nova e grava o cookie `__Host-passway` (`HttpOnly`, `Secure`, `SameSite=Lax`, 14 dias, renovado com o uso).
+To go back to the sample, run `dotnet user-secrets remove Tutor:Provider --project apps/api`.
 
-O envio de e-mail fica atrás de `IEmailSender`: Resend por padrão, SMTP (Mailpit) em desenvolvimento, escolhido por `Email:Provider`.
+| Setting | Default |
+|---|---|
+| `Tutor:Model` | `claude-sonnet-5-6`, on the Anthropic API and on the Claude plan |
+| `Tutor:TurnsPerMinute` | 10 per person, both conversations together |
+| `Tutor:TurnsPerDay` | 50 per person, both conversations together |
+| `Radar:SearchesPerDay` | 10 per person |
 
-A sessão vive no cookie. Sair apaga o cookie daquele navegador, mas o servidor não tem como encerrar sessões abertas em outros lugares.
+## API client
 
-## Princípios do front
+The API build generates `apps/api/obj/Passway.Api.json`. The `codegen` target of `packages/api-types` turns that file into types, call functions and TanStack Query options, and Nx runs everything in the right order before `dev`, `build`, `typecheck` and `test`. When a response `record` changes in C#, `pnpm typecheck` points to where the front end broke.
 
-1. **Feature Modules**: cada feature é autocontida em `modules/`
-2. **Client gerado**: chamadas, tipos e opções do TanStack Query saem do OpenAPI da API
-3. **Um só erro**: toda falha de chamada chega como `ApiError`, com o status HTTP
-4. **Type Safety**: TypeScript estrito, com formulários validados por Zod
+The front end never writes a call, a type or a cache key by hand. [`api-client.ts`](../apps/web/src/services/api-client.ts) sets up the client once and turns every failure into an `ApiError`. How to use it is in [`apps/web/src/services/CLAUDE.md`](../apps/web/src/services/CLAUDE.md).
 
-A estrutura de pastas está em [`apps/web/CLAUDE.md`](../apps/web/CLAUDE.md).
+## Data
+
+- `Subject` and `Topic` are the shared catalog. `ExamNotice` has subjects (`ExamNoticeSubject`), which have items (`ExamNoticeItem`), which point to several `Topic`s.
+- That is why a topic studied for one exam notice counts for the others.
+- `StudyGoal` stores the exam notices each person studies for, up to three at the same time.
+- `Exam` is an exam that was held, with its source. It has `Question`s, each pointing to one `Topic` and possibly having a `Passage` and `QuestionOption`s.
+- `Answer` stores each answer given, only the chosen option. Whether it is right comes from comparing it with the current answer key, so fixing an answer key fixes the past.
+- Progress uses the last answer to each question. Voided and unusable questions are left out.
+- `ExamNoticePart` links the exam notice to the exams that can be retaken, with the points and the minimum of each part.
+- `MockExam` is a mock exam, with its questions and choices in `MockExamQuestion`. The database guarantees a single open one per person. On submission, each choice becomes an `Answer`; the score is computed when it is read.
+- `RadarSearch` is a Radar search and `RadarContest` a contest it found, with the link and the person's decision. Both belong to a single person.
+- `TutorTurn` is a message to the AI and its reply, with the model, the tokens used and the lookups made. Without a question, it belongs to the assistant. Without a reply, it failed or was interrupted and is not shown.
+
+## Exam content
+
+Exam notices live in `data/exam-notices/*.json` and point to the topics in `data/catalog.json`. The same topic can appear in several exam notices. Running `pnpm db:seed` again updates what changed without deleting anyone's choice or answers.
+
+The exam's rules are in the `exam` field of each exam notice: duration, penalty for a wrong answer, minimums and which exams can be retaken whole. An exam notice without parts only offers the short mock exam.
+
+The repository only has made-up questions, in `data/exams/`. Real exams and exam notices go in `data/private/`, which Git ignores, with the same structure. When that folder has content, `pnpm db:seed` loads only it, so that the examples do not count towards progress.
+
+To load a Cebraspe exam:
+
+1. Download the exam booklet and the final answer key to `data/private/pdf/`.
+2. Run `pnpm exam:extract <exam.pdf> <answer-key.pdf>`. The draft goes to `data/private/drafts/`.
+3. Fill in the organization, position, year, source address and the topic of each question. Use `unusableReason` for the ones that depend on a figure or on lost formatting.
+4. Move the file to `data/private/exams/`, put the exam notice in `data/private/exam-notices/` and run `pnpm db:seed`.
+
+FGV forbids automated access to its site: its PDFs are downloaded by hand. `data/private/` only exists on your machine, so keep a copy.
+
+## Sign in
+
+1. `POST /api/auth/magic-link` always answers 202, whether the account exists or not. The database stores only the hash of the token.
+2. The link carries the token after the `#`, which the browser does not send to any server.
+3. `POST /api/auth/magic-link/verify` spends the token only once, creates the account if it is new and sets the `__Host-passway` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, 14 days, renewed with use).
+
+Sending e-mail is behind `IEmailSender`: Resend by default, SMTP (Mailpit) in development, chosen by `Email:Provider`.
+
+The session lives in the cookie. Signing out deletes the cookie from that browser, but the server has no way to end sessions open elsewhere.
+
+## Front-end principles
+
+1. **Feature Modules**: each feature is self-contained in `modules/`
+2. **Generated client**: calls, types and TanStack Query options come from the API's OpenAPI document
+3. **A single error**: every failed call arrives as an `ApiError`, with the HTTP status
+4. **Type Safety**: strict TypeScript, with forms validated by Zod
+
+The folder structure is in [`apps/web/CLAUDE.md`](../apps/web/CLAUDE.md).
 
 ## State Management
 
@@ -136,9 +178,9 @@ const { data: studyGoals, isPending } = useQuery(listStudyGoalsOptions())
 
 **Rules:**
 
-- Use TanStack Query para todo dado vindo do servidor
-- Use `useState` para estado simples de componente
-- Use Context + hooks para estado scoped por feature
+- Use TanStack Query for all data that comes from the server
+- Use `useState` for simple component state
+- Use Context + hooks for state scoped to a feature
 
 ## Protected Routes
 
@@ -151,7 +193,7 @@ export const Route = createFileRoute('/_authed')({
 })
 ```
 
-`beforeLoad` roda no servidor e no navegador, então a sessão também é conferida ao navegar sem recarregar a página.
+`beforeLoad` runs on the server and in the browser, so the session is also checked when navigating without reloading the page.
 
 ## Error Handling
 
@@ -181,6 +223,19 @@ if (error.status === HttpStatusCodes.UNAUTHORIZED) {
 }
 ```
 
-## Testes
+## API reference
 
-Veja [`docs/TESTING.md`](TESTING.md).
+Scalar, at `/scalar`, only exists in development and uses the web session: sign in at http://localhost:3000 and, in the same browser, the requests made from the page are already signed in.
+
+## Production
+
+The settings are in the [README](../README.md#running-in-production). Before publishing:
+
+- Web and API must answer on the same host (for example, `/api` on the same domain). The `__Host-passway` cookie does not work across subdomains.
+- A proxy must not buffer `text/event-stream` responses. If it does, the AI's reply only appears at the end.
+- Behind a proxy, the API must receive the person's real IP. Without it, the limit on login requests applies to everyone together.
+- The ASP.NET Data Protection keys must be kept between deployments. Without that, each deployment signs everyone out.
+
+## Tests
+
+See [`docs/TESTING.md`](TESTING.md).

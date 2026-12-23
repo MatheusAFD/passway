@@ -17,7 +17,7 @@
 - 2 minutes per question, 40% of the session; the rest is reading.
 - Weeks run from Monday to Sunday in São Paulo time. No session on the exam day or later.
 - The domain never reads the clock or the database.
-- Never show "atrasado" or a count of missed days.
+- Never show "atrasado" (late) or a count of missed days.
 
 ## Review Focus
 

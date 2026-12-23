@@ -37,7 +37,7 @@ Run `dotnet restore Passway.slnx` after changing a `.csproj` or `Directory.Packa
 
 ## Language
 
-Code, routes, database and commits are in English. Only text shown to people is in Portuguese. An *edital* is an `ExamNotice`.
+Code, routes, database, commits and documentation are in English. Only text shown to people is in Portuguese; documents quote it as it is. An *edital* is an `ExamNotice`.
 
 ## Commits
 

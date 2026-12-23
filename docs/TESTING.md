@@ -1,51 +1,51 @@
 # Testing
 
-| Tipo | Onde | Ferramenta |
+| Type | Where | Tool |
 |---|---|---|
-| Regras de domínio | `tests/domain` | MSTest |
-| Leitura de provas e carga | `tests/importer` | MSTest |
-| API e banco | `tests/integration` | MSTest, `WebApplicationFactory`, Testcontainers |
-| Unidades do front | `apps/web/src/**/*.spec.ts` | Vitest |
-| Navegador | `e2e/web` | Playwright |
+| Domain rules | `tests/domain` | MSTest |
+| Reading exams and loading data | `tests/importer` | MSTest |
+| API and database | `tests/integration` | MSTest, `WebApplicationFactory`, Testcontainers |
+| Front-end units | `apps/web/src/**/*.spec.ts` | Vitest |
+| Browser | `e2e/web` | Playwright |
 
 ```bash
-pnpm test                                 # tudo menos navegador
-pnpm nx test Passway.Integration.Tests       # um projeto
-pnpm test:e2e                             # navegador
-pnpm test:e2e:ui                          # modo interativo
-npx playwright test e2e/web/auth.spec.ts  # um arquivo
+pnpm test                                 # everything but the browser
+pnpm nx test Passway.Integration.Tests       # one project
+pnpm test:e2e                             # browser
+pnpm test:e2e:ui                          # interactive mode
+npx playwright test e2e/web/auth.spec.ts  # one file
 npx playwright show-report
 ```
 
-## Testes em C#
+## C# tests
 
-- Nome `Metodo_Cenario_Resultado`, classes `sealed`, `TestContext.CancellationToken` em toda chamada assíncrona.
-- Cada teste de integração recebe um banco PostgreSQL próprio, copiado de um modelo já migrado. Precisa do Docker ligado.
-- `ApiFactory` sobe a API em memória com relógio (`Clock`), e-mail (`Emails`) e IA (`Tutor`) falsos. `CreateSignedInClientAsync` devolve um cliente já logado.
+- Name `Method_Scenario_Result`, `sealed` classes, `TestContext.CancellationToken` in every asynchronous call.
+- Each integration test gets its own PostgreSQL database, copied from an already migrated template. Docker must be running.
+- `ApiFactory` starts the API in memory with a fake clock (`Clock`), e-mail (`Emails`) and AI (`Tutor`). `CreateSignedInClientAsync` returns a client that is already signed in.
 
-### Medição do assistente
+### Measuring the assistant
 
-`AssistantEvals` faz 26 perguntas à IA de verdade e confere por código se ela consultou o dado certo, usou os números certos, lembrou de conversas anteriores, recusou o que devia e propôs só o que foi pedido. **Cada execução é cobrada**, então ela fica pulada até você pedir. Usa a chave guardada em `user-secrets`:
+`AssistantEvals` asks the real AI 26 questions and checks by code whether it looked up the right data, used the right numbers, remembered earlier conversations, refused what it should and proposed only what was asked. **Every run is charged**, so it is skipped until you ask for it. It uses the key stored in `user-secrets`:
 
 ```bash
 PASSWAY_RUN_PAID_EVALS=1 dotnet test --project tests/integration/Passway.Integration.Tests.csproj --filter "FullyQualifiedName~AssistantEvals" --output Detailed
 ```
 
-Rode depois de mudar a instrução, as consultas ou o modelo. As respostas da IA variam, então leia a que falhou antes de concluir que piorou. Para conferir só a montagem, sem custo, acrescente `Tutor__Provider=Sample`: as respostas são de exemplo e a maioria falha.
+Run it after changing the instructions, the lookups or the model. The AI's replies vary, so read the one that failed before concluding that it got worse. To check only the setup, at no cost, add `Tutor__Provider=Sample`: the replies are samples and most of them fail.
 
-## Testes no navegador
+## Browser tests
 
-Nenhum teste do navegador chama a IA de verdade: o Playwright liga a API com `Tutor__Provider=Sample`, que vale mais que a chave guardada na sua máquina. No assistente, a mensagem `Quero folga hoje` faz essa IA de exemplo propor uma folga para hoje.
+No browser test calls the real AI: Playwright starts the API with `Tutor__Provider=Sample`, which wins over the key stored on your machine. In the assistant, the message `Quero folga hoje` (I want today off) makes this sample AI propose a day off for today, and a Radar search returns three made-up contests.
 
-O Playwright cria o banco `passway_e2e`, carrega só os exemplos e sobe a API e a web. Seu banco local não é tocado. Pare o `pnpm dev` antes, porque a API usa a mesma porta. PostgreSQL e Mailpit precisam estar ligados (`docker compose up -d`).
+Playwright creates the `passway_e2e` database, loads only the examples and starts the API and the web app. Your local database is not touched. Stop `pnpm dev` first, because the API uses the same port. PostgreSQL and Mailpit must be running (`docker compose up -d`).
 
-`signIn(page)`, em `e2e/web/support/auth.ts`, faz o login lendo o link no Mailpit. Use um e-mail novo por teste, porque o banco dos testes é reaproveitado.
+`signIn(page)`, in `e2e/web/support/auth.ts`, signs in by reading the link from Mailpit. Use a new e-mail in every test, because the test database is reused.
 
 ---
 
-## Escrevendo Testes
+## Writing Tests
 
-### Estrutura básica
+### Basic structure
 
 ```ts
 import { test, expect } from '@playwright/test'
@@ -61,36 +61,36 @@ test('invalid email is explained', async ({ page }) => {
 
 ---
 
-## Boas Práticas
+## Best Practices
 
-### 1. Use locators acessíveis
+### 1. Use accessible locators
 
-Prefira locators que refletem como o usuário interage com a página:
+Prefer locators that reflect how the user interacts with the page:
 
 ```ts
-// ✅ Correto — locators acessíveis (resistentes a mudanças de UI)
+// ✅ Correct — accessible locators (resilient to UI changes)
 page.getByRole('button', { name: 'Salvar' })
 page.getByLabel('Email')
 page.getByText('Bem-vindo')
 page.getByPlaceholder('Digite seu nome')
-page.getByTestId('user-avatar')  // quando não há alternativa acessível
+page.getByTestId('user-avatar')  // when there is no accessible alternative
 
-// ❌ Incorreto — seletores frágeis
+// ❌ Incorrect — fragile selectors
 page.locator('.btn-primary')
 page.locator('#submit-btn')
 page.locator('div > form > button:nth-child(2)')
 ```
 
-**Ordem de preferência:**
-1. `getByRole()` — botões, links, headings, inputs
-2. `getByLabel()` — campos de formulário
-3. `getByText()` — texto visível
-4. `getByPlaceholder()` — inputs com placeholder
-5. `getByTestId()` — último recurso, adicionar `data-testid` no componente
+**Order of preference:**
+1. `getByRole()` — buttons, links, headings, inputs
+2. `getByLabel()` — form fields
+3. `getByText()` — visible text
+4. `getByPlaceholder()` — inputs with a placeholder
+5. `getByTestId()` — last resort, add `data-testid` to the component
 
 ### 2. Use web-first assertions
 
-Assertions do Playwright fazem auto-retry até o timeout. Nunca extraia valores manualmente.
+Playwright assertions retry automatically until the timeout. Never extract values by hand.
 
 ```ts
 // ✅ Web-first assertions (auto-retry, async)
@@ -99,28 +99,28 @@ await expect(page.getByRole('button')).toBeEnabled()
 await expect(page).toHaveURL('/dashboard')
 await expect(page.getByText('Carregando')).not.toBeVisible()
 
-// ❌ Assertions manuais (sem retry, flaky)
+// ❌ Manual assertions (no retry, flaky)
 const text = await page.textContent('h1')
 expect(text).toBe('Dashboard')
 ```
 
-### 3. Isole os testes
+### 3. Isolate the tests
 
-Cada teste deve ser independente. Não dependa de estado deixado por testes anteriores.
+Each test must be independent. Do not rely on state left by earlier tests.
 
 ```ts
-// ✅ Cada teste configura seu próprio estado
+// ✅ Each test sets up its own state
 test('should display user profile', async ({ page }) => {
-  // Setup: navegar e logar
+  // Setup: navigate and sign in
   const email = await signIn(page)
 
-  // Test: verificar perfil
+  // Test: check the profile
   await page.goto('/profile')
   await expect(page.getByText(email)).toBeVisible()
 })
 ```
 
-### 4. Use `test.describe` para agrupar
+### 4. Use `test.describe` to group
 
 ```ts
 test.describe('User Profile', () => {
@@ -135,27 +135,27 @@ test.describe('User Profile', () => {
 })
 ```
 
-### 5. Evite `waitForTimeout`
+### 5. Avoid `waitForTimeout`
 
-Nunca use waits fixos. Use locators e assertions que fazem auto-retry.
+Never use fixed waits. Use locators and assertions that retry automatically.
 
 ```ts
-// ✅ Espera inteligente via assertion
+// ✅ Smart wait through an assertion
 await expect(page.getByRole('table')).toBeVisible()
 
-// ✅ Espera por navegação
+// ✅ Wait for navigation
 await page.waitForURL('/dashboard')
 
-// ❌ Wait fixo (flaky, lento)
+// ❌ Fixed wait (flaky, slow)
 await page.waitForTimeout(3000)
 ```
 
-### 6. Use `beforeEach` para setup repetitivo
+### 6. Use `beforeEach` for repeated setup
 
 ```ts
 test.describe('Dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    // Login antes de cada teste
+    // Sign in before each test
     await signIn(page)
   })
 
@@ -171,13 +171,13 @@ test.describe('Dashboard', () => {
 
 ---
 
-## Padrões Avançados
+## Advanced Patterns
 
-### Interceptar e mockar API
+### Intercepting and mocking the API
 
 ```ts
 test('should display users from API', async ({ page }) => {
-  // Interceptar chamada à API
+  // Intercept the API call
   await page.route('**/api/users', (route) =>
     route.fulfill({
       status: 200,
@@ -193,7 +193,7 @@ test('should display users from API', async ({ page }) => {
 })
 ```
 
-### Testar navegação e redirects
+### Testing navigation and redirects
 
 ```ts
 test('should redirect unauthenticated user to sign-in', async ({ page }) => {
@@ -202,7 +202,7 @@ test('should redirect unauthenticated user to sign-in', async ({ page }) => {
 })
 ```
 
-### Testar responsividade
+### Testing responsiveness
 
 ```ts
 test('should show mobile menu on small screens', async ({ page }) => {
@@ -223,7 +223,7 @@ test('should show mobile menu on small screens', async ({ page }) => {
 
 ### UI Mode
 
-O modo mais poderoso para debugging. Permite ver o teste rodando, inspecionar o DOM, e fazer time travel entre steps.
+The most powerful mode for debugging. It lets you watch the test run, inspect the DOM and time travel between steps.
 
 ```bash
 pnpm test:e2e:ui
@@ -231,7 +231,7 @@ pnpm test:e2e:ui
 
 ### Headed Mode
 
-Ver o navegador durante a execução:
+Watch the browser during the run:
 
 ```bash
 npx playwright test --headed
@@ -239,7 +239,7 @@ npx playwright test --headed
 
 ### Debug Mode
 
-Pausar em cada step e inspecionar:
+Pause at each step and inspect:
 
 ```bash
 npx playwright test --debug
@@ -247,39 +247,39 @@ npx playwright test --debug
 
 ### Trace Viewer
 
-Após falha, o Playwright gera traces automaticamente (em CI com retries). Para abrir:
+After a failure, Playwright generates traces automatically (in CI with retries). To open them:
 
 ```bash
 npx playwright show-report
 ```
 
-### Adicionar pause no código
+### Adding a pause in the code
 
 ```ts
 test('debug this', async ({ page }) => {
   await page.goto('/')
-  await page.pause()  // Abre o Playwright Inspector
+  await page.pause()  // Opens the Playwright Inspector
   // ...
 })
 ```
 
 ---
 
-## Configuração
+## Configuration
 
-A configuração está em `playwright.config.ts` na raiz do monorepo. Principais opções:
+The configuration is in `playwright.config.ts` at the root of the monorepo. Main options:
 
-| Opção | Valor | Descrição |
+| Option | Value | Description |
 |---|---|---|
-| `fullyParallel` | `true` | Testes rodam em paralelo |
-| `forbidOnly` | `!!process.env.CI` | Falha se `.only` estiver no CI |
-| `retries` | `2` em CI, `0` local | Retentativas automáticas |
-| `workers` | `1` em CI, auto local | Número de workers paralelos |
-| `reporter` | `'html'` | Relatório HTML |
+| `fullyParallel` | `true` | Tests run in parallel |
+| `forbidOnly` | `!!process.env.CI` | Fails if `.only` reaches CI |
+| `retries` | `2` in CI, `0` locally | Automatic retries |
+| `workers` | `1` in CI, auto locally | Number of parallel workers |
+| `reporter` | `'html'` | HTML report |
 
 ---
 
-## Referências
+## References
 
 - [Playwright — Getting Started](https://playwright.dev/docs/intro)
 - [Playwright — Best Practices](https://playwright.dev/docs/best-practices)

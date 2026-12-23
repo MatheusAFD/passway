@@ -1,100 +1,100 @@
-# Passway: design da parte 4 (simulado)
+# Passway: design of part 4 (mock exam)
 
-Status: aprovado.
+Status: approved.
 
-## Por quê
+## Why
 
-Praticar questão por questão não treina o dia da prova. Falta decidir com o relógio correndo, sem ver o gabarito, e saber que nota sairia pela regra do edital.
+Practising question by question does not train for exam day. What is missing is deciding with the clock running, without seeing the answer key, and knowing what score would come out under the exam notice's rule.
 
-## Objetivos
+## Goals
 
-- Escolher entre refazer uma **prova inteira** ou um **simulado curto**.
-- Responder com tempo contado, na ordem que quiser, podendo deixar em branco.
-- Receber a nota pela regra do edital, com os acertos por matéria.
-- Fazer o resultado pesar no plano de estudo.
+- Choose between retaking a **whole exam** or a **short exam**.
+- Answer against the clock, in any order, with the option of leaving questions blank.
+- Get the score by the exam notice's rule, with the right answers per subject.
+- Make the result weigh in the study plan.
 
-## Fora da parte 4
+## Out of part 4
 
-Redação e questões discursivas, comparação com outros candidatos, nota de corte de concursos passados, cotas, pausa no relógio, impressão, marcar simulado na agenda do plano, IA.
+Essays and written-answer questions, comparison with other candidates, cut-off scores of past exams, quotas, pausing the clock, printing, scheduling a mock exam in the plan, AI.
 
-**Seria fracasso mesmo funcionando:** a pessoa perder respostas porque a página fechou, ou achar que passaria no concurso porque o app prometeu isso.
+**It would be a failure even if it worked:** the person losing answers because the page closed, or thinking they would pass the exam because the app promised it.
 
-## Abordagens consideradas
+## Approaches considered
 
-| Abordagem | Troca |
+| Approach | Trade-off |
 |---|---|
-| **Os dois formatos, à escolha (escolhida)** | Mesmo relógio, mesma correção e mesma nota. Muda só de onde vêm as questões |
-| Só prova inteira | Mais fiel, mas exige horas seguidas e só há três provas |
-| Só simulado curto | Cabe num dia comum, mas nunca treina a prova completa |
+| **Both formats, the person chooses (chosen)** | Same clock, same marking and same score. Only where the questions come from changes |
+| Whole exam only | More faithful, but takes hours in a row and there are only three exams |
+| Short exam only | Fits an ordinary day, but never trains the complete exam |
 
-Matheus escolheu os dois.
+Matheus chose both.
 
-## O que os editais dizem
+## What the exam notices say
 
 | | STM 2025 | TRT 10 2024 | Anatel 2024 |
 |---|---|---|---|
-| Itens | 50 + 70 | 50 + 70 | 50 + 70 |
-| Duração oficial | 3h30 | 4h30, com discursiva | 5h, com discursiva |
-| Mínimo na primeira parte | 15 | 10 | 10 |
-| Mínimo na segunda parte | 20 | 20 | 21 |
-| Mínimo no total | 40 | 40 | 36 |
+| Items | 50 + 70 | 50 + 70 | 50 + 70 |
+| Official duration | 3h30 | 4h30, with written answers | 5h, with written answers |
+| Minimum in the first part | 15 | 10 | 10 |
+| Minimum in the second part | 20 | 20 | 21 |
+| Minimum in total | 40 | 40 | 36 |
 
-Nas três: certa vale +1, errada vale −1, em branco vale 0, e item anulado dá o ponto a todos. Os mínimos do STM são os da ampla concorrência.
+In all three: right is worth +1, wrong is worth −1, blank is worth 0, and a voided item gives the point to everyone. The STM minimums are those for candidates outside the quotas.
 
-## Os dois formatos
+## The two formats
 
-Os dois pedem um edital escolhido, como a prática. Trocar de edital no meio não altera o simulado aberto.
+Both require a chosen exam notice, like practice does. Switching exam notices halfway does not change the open mock exam.
 
-### Prova inteira
+### Whole exam
 
-As 120 questões, na ordem original. Primeiro aparece a prova do edital escolhido, depois as outras.
+The 120 questions, in the original order. The exam of the chosen exam notice appears first, then the others.
 
-- **Tempo:** 3h30 nas três. É o tempo oficial do STM, o único sem discursiva. Nas outras, a tela explica: "No dia eram 4h30, contando a discursiva, que não está aqui".
-- **Anuladas:** aparecem como no dia, sem aviso. No resultado, valem o ponto e são identificadas.
-- **Já vistas:** antes de começar, a tela diz quantas questões a pessoa já respondeu no treino, porque isso infla a nota.
+- **Time:** 3h30 in all three. It is the official time of the STM, the only one without written answers. In the others, the screen explains: "No dia eram 4h30, contando a discursiva, que não está aqui" (on the day it was 4h30, including the written answers, which are not here).
+- **Voided:** they appear as on the day, without a warning. In the result, they are worth the point and are identified.
+- **Already seen:** before starting, the screen says how many questions the person has already answered in practice, because that inflates the score.
 
-### Simulado curto
+### Short exam
 
-A pessoa escolhe 30 ou 60 questões.
+The person chooses 30 or 60 questions.
 
-- **Quantidade por matéria:** proporcional ao número de questões de cada matéria no edital escolhido.
-- **Assunto em duas matérias do edital:** a questão entra uma vez só, na primeira delas.
-- **Só da banca do edital**, sem anuladas. Misturar bancas misturaria regras de nota.
-- **Quais entram:** primeiro as nunca respondidas, depois as respondidas há mais tempo. Empate é sorteado.
-- **Matéria sem questões suficientes:** entram as que existem, e as vagas vão para as outras matérias. A tela avisa.
-- **Banco pequeno:** se houver menos de 30, a única opção é usar todas. Se não houver nenhuma, a tela explica.
-- **Ordem:** matérias na ordem do edital, com as questões do mesmo texto juntas.
-- **Tempo:** o ritmo da prova do edital. Nos três editais reais, 30 questões dão 53 minutos e 60 dão 1h45.
+- **Number per subject:** proportional to the number of questions of each subject in the chosen exam notice.
+- **Topic in two subjects of the exam notice:** the question goes in only once, in the first of them.
+- **Only from the exam notice's board**, without voided ones. Mixing boards would mix scoring rules.
+- **Which ones go in:** first the ones never answered, then the ones answered longest ago. Ties are drawn.
+- **Subject without enough questions:** the existing ones go in, and the places go to the other subjects. The screen warns about it.
+- **Small question bank:** if there are fewer than 30, the only option is to use them all. If there are none, the screen explains.
+- **Order:** subjects in the order of the exam notice, with the questions of the same passage together.
+- **Time:** the pace of the exam notice's exam. In the three real exam notices, 30 questions give 53 minutes and 60 give 1h45.
 
-## Durante a prova
+## During the exam
 
-- O relógio começa ao tocar em "Começar" e **não para**, nem com o app fechado. O tempo é do servidor, não do aparelho.
-- Cada resposta é salva na hora. Se a gravação falhar, a questão mostra que não foi salva e oferece tentar de novo.
-- Dá para pular, voltar, trocar e limpar a resposta.
-- Nenhum gabarito chega ao navegador antes da entrega.
-- Fechar e voltar continua de onde parou, no mesmo tempo.
-- Faltando 10 minutos, aparece um aviso discreto.
-- No zero, a prova é entregue com o que foi salvo. Se o app estava fechado, o resultado aparece na próxima visita.
-- Só há um simulado aberto por pessoa. Quem quiser sair pode entregar antes ou descartar. Descartar pede confirmação, apaga o simulado e não conta em nada.
-- A prática continua liberada enquanto isso e pode mostrar o gabarito de uma questão do simulado. Não há bloqueio: o app é para treinar, não para fiscalizar.
+- The clock starts when the person taps "Começar" (start) and **does not stop**, not even with the app closed. The time is the server's, not the device's.
+- Each answer is saved right away. If saving fails, the question shows that it was not saved and offers to try again.
+- It is possible to skip, go back, change and clear the answer.
+- No answer key reaches the browser before submission.
+- Closing and coming back continues from where the person stopped, on the same clock.
+- With 10 minutes left, a discreet warning appears.
+- At zero, the exam is submitted with what was saved. If the app was closed, the result appears on the next visit.
+- There is only one open mock exam per person. Whoever wants to leave can submit early or discard. Discarding asks for confirmation, deletes the mock exam and counts for nothing.
+- Practice stays available in the meantime and may show the correct answer of a question in the mock exam. There is no block: the app is for training, not for policing.
 
-## Nota
+## Score
 
-`nota = soma dos pontos das certas e anuladas − penalidade × soma dos pontos das erradas`
+`score = sum of the points of right and voided − penalty × sum of the points of wrong`
 
-- Pontos por questão e penalidade vêm do edital: da parte, na prova inteira, e do peso da matéria, no curto. Nas três provas reais, ambos são 1. Prova sem desconto usa penalidade 0.
-- A nota pode ser negativa, como na prova.
-- **Prova inteira:** mostra nota por parte, nota total e os mínimos. O texto é "acima do mínimo do edital" ou "abaixo do mínimo", nunca "aprovado": passar do mínimo não garante vaga.
-- **Simulado curto:** mostra a nota e a porcentagem do máximo, sem comparar com mínimos. A tela diz que é uma estimativa.
+- Points per question and penalty come from the exam notice: from the part, in the whole exam, and from the subject's weight, in the short one. In the three real exams, both are 1. An exam without a deduction uses penalty 0.
+- The score can be negative, as in the exam.
+- **Whole exam:** shows the score per part, the total score and the minimums. The text is "acima do mínimo do edital" (above the exam notice's minimum) or "abaixo do mínimo" (below the minimum), never "aprovado" (passed): beating the minimum does not guarantee a place.
+- **Short exam:** shows the score and the percentage of the maximum, without comparing with minimums. The screen says it is an estimate.
 
-## O que alimenta o plano
+## What feeds the plan
 
-Na entrega, cada questão marcada vira uma resposta comum, com a hora em que foi marcada. Assim, contam sem regra nova o % por assunto, "Refazer o que errei" e a prioridade do plano.
+On submission, each marked question becomes an ordinary answer, with the time it was marked. So the % per topic, "Refazer o que errei" (redo what I got wrong) and the plan's priority all count it without a new rule.
 
-- Em branco e anulada não viram resposta: aparecem só no resultado.
-- A semana atual não muda. Os acertos valem na próxima montagem, como já é hoje.
+- Blank and voided questions do not become answers: they appear only in the result.
+- The current week does not change. The right answers count the next time the week is built, as already happens today.
 
-## Telas
+## Screens
 
 ```
 Simulado
@@ -141,14 +141,14 @@ Língua Portuguesa           14 certas · 3 erradas · 1 em branco
 Rever questões: [Erradas] [Em branco] [Todas]
 ```
 
-- "Entregar" pede confirmação e diz quantas ficaram em branco.
-- O painel ganha o atalho "Fazer simulado", ou "Continuar simulado" com o tempo restante.
-- Estado de questão nunca depende só de cor. O mapa funciona no celular e no teclado.
-- O leitor de tela não narra o relógio a cada segundo, só os avisos.
+- "Entregar" (submit) asks for confirmation and says how many were left blank.
+- The dashboard gains the shortcut "Fazer simulado" (take a mock exam), or "Continuar simulado" (continue the mock exam) with the time left.
+- A question's state never depends on color alone. The map works on a phone and with the keyboard.
+- The screen reader does not narrate the clock every second, only the warnings.
 
-## Dados do edital
+## Exam notice data
 
-O arquivo do edital ganha as regras da prova:
+The exam notice file gains the exam's rules:
 
 ```json
 "exam": {
@@ -163,56 +163,56 @@ O arquivo do edital ganha as regras da prova:
 }
 ```
 
-- `officialDurationMinutes` só aparece quando difere, para a tela explicar a diferença.
-- `parts` vazio: ainda não há prova para refazer, mas o simulado curto funciona.
-- A importação recusa parte que aponte para prova inexistente, duração zerada e penalidade negativa.
-- Se uma questão da prova depender de figura, ela fica de fora, o máximo diminui e a tela avisa. Hoje não há nenhuma.
-- Os editais reais continuam só em `data/private/`. Os exemplos do repositório ganham regras inventadas.
+- `officialDurationMinutes` only appears when it differs, so that the screen can explain the difference.
+- Empty `parts`: there is no exam to retake yet, but the short exam works.
+- The import refuses a part that points to an exam that does not exist, a zero duration and a negative penalty.
+- If a question of the exam depends on a figure, it is left out, the maximum goes down and the screen warns about it. Today there are none.
+- The real exam notices stay only in `data/private/`. The repository's examples gain made-up rules.
 
-## Modelo
+## Model
 
-- **ExamNotice** ganha duração, duração oficial, penalidade e mínimo. **ExamNoticePart:** edital, ordem, nome, prova, pontos por questão e mínimo.
-- **MockExam:** pessoa, edital, tipo (`FullExam` ou `ShortExam`), início, fim previsto, entrega (vazia enquanto aberto) e penalidade usada. O banco garante um aberto por pessoa.
-- **MockExamQuestion:** simulado, questão, posição, pontos, resposta (vazia = em branco) e quando foi marcada.
+- **ExamNotice** gains duration, official duration, penalty and minimum. **ExamNoticePart:** exam notice, order, name, exam, points per question and minimum.
+- **MockExam:** person, exam notice, kind (`FullExam` or `ShortExam`), start, expected end, submission (empty while open) and penalty used. The database guarantees one open per person.
+- **MockExamQuestion:** mock exam, question, position, points, answer (empty = blank) and when it was marked.
 
-A nota é calculada na leitura, não gravada. Se um gabarito for corrigido na importação, o resultado acompanha, como já acontece com o % de acertos.
+The score is computed when read, not stored. If an answer key is corrected in the import, the result follows, as already happens with the accuracy %.
 
-A importação passa a recusar a retirada de questão que esteja em algum simulado, como já faz com questão respondida.
+The import now refuses to remove a question that is in some mock exam, as it already does with an answered question.
 
 ## API
 
-| Rota | Faz |
+| Route | Does |
 |---|---|
-| `GET /api/mock-exams` | Provas e tamanhos disponíveis, simulado aberto e anteriores |
-| `POST /api/mock-exams` | Começa. 409 se já houver um aberto |
-| `GET /api/mock-exams/{id}` | Questões, respostas e segundos restantes, sem gabarito |
-| `PUT /api/mock-exams/{id}/questions/{position}/choice` | Marca |
-| `DELETE /api/mock-exams/{id}/questions/{position}/choice` | Deixa em branco |
-| `PUT /api/mock-exams/{id}/submission` | Entrega. Repetir não muda nada |
-| `GET /api/mock-exams/{id}/result` | Nota e correção. 409 antes da entrega |
-| `DELETE /api/mock-exams/{id}` | Descarta. Só enquanto aberto e dentro do tempo |
+| `GET /api/mock-exams` | Available exams and sizes, open mock exam and earlier ones |
+| `POST /api/mock-exams` | Starts. 409 if one is already open |
+| `GET /api/mock-exams/{id}` | Questions, answers and seconds left, without the answer key |
+| `PUT /api/mock-exams/{id}/questions/{position}/choice` | Marks |
+| `DELETE /api/mock-exams/{id}/questions/{position}/choice` | Leaves blank |
+| `PUT /api/mock-exams/{id}/submission` | Submits. Repeating changes nothing |
+| `GET /api/mock-exams/{id}/result` | Score and marking. 409 before submission |
+| `DELETE /api/mock-exams/{id}` | Discards. Only while open and within the time |
 
-Todas exigem login, e simulado de outra pessoa responde 404. Marcar depois do fim do tempo responde 409, e a tela segue para a entrega. Começar um novo entrega antes o que tiver vencido.
+All of them require sign in, and someone else's mock exam answers 404. Marking after the time is up answers 409, and the screen moves on to submission. Starting a new one first submits any that has expired.
 
-## Código
+## Code
 
-- `libs/domain/MockExams/`: sorteio por matéria e cálculo da nota, sem banco nem relógio. O sorteio recebe o gerador aleatório de fora.
-- `apps/api/MockExams/`: endpoints, contratos e serviço.
-- `libs/data`: três entidades e uma migration.
-- `apps/web/src/modules/mock-exam/`: escolha, prova e resultado, reaproveitando os componentes da prática.
-- Nenhuma dependência nova.
+- `libs/domain/MockExams/`: draw by subject and score calculation, without a database or a clock. The draw receives the random generator from outside.
+- `apps/api/MockExams/`: endpoints, contracts and service.
+- `libs/data`: three entities and one migration.
+- `apps/web/src/modules/mock-exam/`: choice, exam and result, reusing the practice components.
+- No new dependency.
 
-## Testes
+## Tests
 
-- Domínio: nota com branco, anulada, penalidade 0 e nota negativa; divisão que não fecha certo; matéria sem questões suficientes; nunca vistas primeiro; banco menor que o pedido.
-- API: gabarito nunca sai antes da entrega; marcar depois do tempo; entregar duas vezes não duplica respostas; duas abas começando juntas; simulado vencido com o app fechado; uma pessoa não vê o de outra; acertos aparecem no progresso.
-- Navegador: fazer um curto, recarregar no meio, entregar com questão em branco e ver a nota; prova inteira com mínimo; tempo acabando com a tela aberta.
+- Domain: score with blank, voided, penalty 0 and negative score; a split that does not come out even; a subject without enough questions; never seen first; a question bank smaller than requested.
+- API: the answer key never leaves before submission; marking after the time; submitting twice does not duplicate answers; two tabs starting together; mock exam expired with the app closed; one person does not see another's; right answers show up in progress.
+- Browser: take a short one, reload in the middle, submit with a blank question and see the score; whole exam with a minimum; time running out with the screen open.
 
-## Decisões minhas, para você conferir
+## Decisions I made, for you to check
 
-- 3h30 também para TRT 10 e Anatel, já que a discursiva não está no app.
-- Relógio sem pausa.
-- Tamanhos 30 e 60.
-- Simulado curto só com questões da banca do edital.
-- Em branco não conta como erro no % de acertos.
-- Descartar apaga tudo daquele simulado.
+- 3h30 for TRT 10 and Anatel too, since the written answers are not in the app.
+- Clock without a pause.
+- Sizes 30 and 60.
+- Short exam only with questions from the exam notice's board.
+- Blank does not count as wrong in the accuracy %.
+- Discarding deletes everything from that mock exam.

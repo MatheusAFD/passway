@@ -1,96 +1,96 @@
-# Passway: design da parte 2 (questões)
+# Passway: design of part 2 (questions)
 
-Status: aguardando aprovação.
+Status: awaiting approval.
 
-## Por quê
+## Why
 
-A pessoa escolheu um edital na parte 1. Agora ela precisa treinar com questões reais e descobrir em que assunto está fraca. Esse dado por assunto é o que a parte 3 vai usar para montar o plano de estudo.
+The person chose an exam notice in part 1. Now they need to train with real questions and find out which topic they are weak in. This data per topic is what part 3 will use to build the study plan.
 
-## Objetivos
+## Goals
 
-- Resolver questões reais dos assuntos do edital escolhido, sem importar nada.
-- Saber na hora se acertou.
-- Ver a % de acerto por matéria e por assunto.
-- Refazer o que errou.
-- Carregar uma prova nova com um comando e uma conferência, sem mexer em código.
+- Answer real questions on the topics of the chosen exam notice, without importing anything.
+- Know right away whether the answer was right.
+- See the accuracy % per subject and per topic.
+- Redo what they got wrong.
+- Load a new exam with one command and one check, without touching code.
 
-## Fora da parte 2
+## Out of part 2
 
-Cronômetro e nota de prova (parte 4), plano e calendário (parte 3), comentários de professor, questões discursivas, questões que dependem de figura, IA dentro do app, tela de administração.
+Timer and exam score (part 4), plan and calendar (part 3), teacher comments, written-answer questions, questions that depend on a figure, AI inside the app, admin screen.
 
-**Seria fracasso mesmo funcionando:** gabarito errado, questão no assunto errado, ou questão sem o texto de que ela depende. Também seria: questão real indo parar no repositório público. Um banco pequeno e certo vale mais que um grande e duvidoso.
+**It would be a failure even if it worked:** a wrong answer key, a question under the wrong topic, or a question without the text it depends on. Also: a real question ending up in the public repository. A small and correct question bank is worth more than a large and doubtful one.
 
-## Fontes
+## Sources
 
-Uso pessoal, sem fins lucrativos. O código é público; as questões não.
+Personal use, non-profit. The code is public; the questions are not.
 
-| O quê | Onde fica | No Git |
+| What | Where it lives | In Git |
 |---|---|---|
-| Código, catálogo de assuntos, exemplos inventados | `data/` | Sim |
-| PDFs, JSONs das provas e editais reais | `data/private/` | **Não** (`.gitignore`) |
-| Questões, com a fonte de cada uma | Banco local | **Não** |
+| Code, topic catalog, made-up examples | `data/` | Yes |
+| PDFs, exam JSON files and real exam notices | `data/private/` | **No** (`.gitignore`) |
+| Questions, with the source of each one | Local database | **No** |
 
-- **Cebraspe:** os PDFs são baixados do site oficial, que é aberto e não bloqueia robôs.
-- **FGV:** os PDFs são públicos para leitura, mas os termos do site vedam acesso automatizado. Então a pessoa baixa no navegador e o resto do caminho é igual.
+- **Cebraspe:** the PDFs are downloaded from the official site, which is open and does not block robots.
+- **FGV:** the PDFs are public to read, but the site's terms forbid automated access. So the person downloads them in the browser and the rest of the path is the same.
 
-O repositório traz uma prova de exemplo com questões inventadas. Assim, quem clonar consegue rodar o app e os testes sem nenhuma questão real.
+The repository brings an example exam with made-up questions. That way, whoever clones it can run the app and the tests without any real question.
 
-Toda questão mostra banca, órgão, cargo e ano, e guarda no banco o endereço de onde veio. Se um dia o app for aberto a outras pessoas, os direitos sobre as questões precisam ser revistos antes.
+Every question shows board, organization, position and year, and stores in the database the address it came from. If the app is ever opened to other people, the rights over the questions need to be reviewed first.
 
-## Abordagens consideradas
+## Approaches considered
 
-| Abordagem | Troca |
+| Approach | Trade-off |
 |---|---|
-| **PDF oficial → JSON conferido → banco (escolhida)** | Mais trabalho por prova, mas a origem é oficial e cada erro pode ser corrigido no arquivo |
-| PDF direto para o banco | Menos passos, mas erro de leitura chega à pessoa sem ninguém ver |
-| Base pronta de terceiros | Rápida, mas não achei uma de concurso com licença clara |
+| **Official PDF → checked JSON → database (chosen)** | More work per exam, but the origin is official and each error can be fixed in the file |
+| PDF straight to the database | Fewer steps, but a reading error reaches the person without anyone seeing it |
+| Ready-made third-party database | Fast, but I did not find one for public service exams with a clear license |
 
-Entre as bancas, a recomendação era só Cebraspe. Matheus escolheu Cebraspe e FGV.
+Among the boards, the recommendation was Cebraspe only. Matheus chose Cebraspe and FGV.
 
-## Como uma prova entra
+## How an exam gets in
 
-1. `pnpm exam:extract <prova.pdf> <gabarito.pdf>` lê os dois PDFs e grava um JSON de rascunho em `data/private/drafts/`. O leitor é escolhido pela banca.
-2. A classificação preenche o assunto de cada questão no JSON, usando `data/catalog.json`, e o arquivo pronto vai para `data/private/exams/`. Faço isso aqui, com uma segunda passada de conferência. Questão que depende de figura, fórmula ou trecho sublinhado que o PDF não preservou é marcada com o motivo e não aparece no app.
-3. `pnpm db:seed` carrega `data/private/`, se tiver conteúdo, ou os exemplos de `data/`. Valida tudo antes de gravar. Uma questão sem assunto, sem gabarito, com número repetido ou fora de sequência derruba a carga inteira, com uma mensagem por erro.
+1. `pnpm exam:extract <exam.pdf> <answer-key.pdf>` reads the two PDFs and writes a draft JSON in `data/private/drafts/`. The reader is chosen by the board.
+2. Classification fills in the topic of each question in the JSON, using `data/catalog.json`, and the finished file goes to `data/private/exams/`. I do this here, with a second checking pass. A question that depends on a figure, formula or underlined passage that the PDF did not preserve is marked with the reason and does not appear in the app.
+3. `pnpm db:seed` loads `data/private/`, if it has content, or the examples in `data/`. It validates everything before writing. A question without a topic, without a correct answer, with a repeated number or out of sequence stops the whole load, with one message per error.
 
-Rodar de novo atualiza a questão no lugar, pela prova e pelo número. As respostas das pessoas continuam ligadas a ela.
+Running it again updates the question in place, by exam and number. People's answers stay linked to it.
 
-Testei a leitura em C# com a prova de conhecimentos básicos da Anatel 2024: os 50 itens e o gabarito saíram do PDF. A FGV ainda não foi testada: preciso de uma prova e um gabarito baixados por você.
+I tested the reading in C# with the basic knowledge exam of Anatel 2024: the 50 items and the answer key came out of the PDF. FGV has not been tested yet: I need an exam and an answer key downloaded by you.
 
-**Primeira carga:** três concursos da Cebraspe, com o edital e a prova objetiva de cada um. Depois, uma prova da FGV. Os dois editais de exemplo continuam, ligados à prova inventada.
+**First load:** three Cebraspe public service exams, with the exam notice and the objective exam of each. After that, one FGV exam. The two example exam notices stay, linked to the made-up exam.
 
-## Modelo
+## Model
 
-- **Exam** (prova): banca, órgão, cargo, ano, endereço da fonte.
-- **Passage** (texto de apoio): pertence a uma prova e serve a várias questões.
-- **Question**: prova, número, tipo (`TrueFalse` ou `MultipleChoice`), comando ("Julgue os itens a seguir…"), enunciado, resposta certa, se foi anulada, texto de apoio opcional e **um** assunto (`Topic`).
-- **QuestionOption**: letra e texto, só para múltipla escolha.
-- **Answer**: pessoa, questão, opção marcada e quando. Só acrescenta, nunca altera.
+- **Exam**: board, organization, position, year, address of the source.
+- **Passage**: belongs to an exam and serves several questions.
+- **Question**: exam, number, type (`TrueFalse` or `MultipleChoice`), command ("Julgue os itens a seguir…", judge the following items), statement, right answer, whether it was voided, optional passage and **one** topic (`Topic`).
+- **QuestionOption**: letter and text, only for multiple choice.
+- **Answer**: person, question, option marked and when. Only appended, never changed.
 
-Um assunto por questão deixa a % sem ambiguidade. Se a questão tocar em dois, vale o que decide a resposta.
+One topic per question leaves the % unambiguous. If the question touches two, the one that decides the answer counts.
 
-O acerto não é gravado: é calculado comparando a resposta com o gabarito. Se um gabarito for corrigido, o histórico se corrige sozinho.
+Whether an answer is right is not stored: it is computed by comparing the answer with the answer key. If an answer key is corrected, the history corrects itself.
 
-## Regras
+## Rules
 
-- **% de acerto:** conta a última resposta de cada questão. Refazer um erro e acertar melhora o número. A tela mostra também o total ("7 de 10"), para ninguém confiar demais em 100% de uma questão só.
-- **Errei:** questões cuja última resposta está errada.
-- **Ordem:** primeiro as nunca respondidas, da prova mais recente para a mais antiga e na ordem do caderno, para manter juntas as do mesmo texto.
-- **Pular:** passa para a próxima e não conta como erro.
-- **Anuladas:** ficam no banco e não aparecem.
-- **Gabarito:** só sai da API depois da resposta.
+- **Accuracy %:** counts the last answer to each question. Redoing a mistake and getting it right improves the number. The screen also shows the total ("7 de 10", 7 out of 10), so that nobody trusts 100% of a single question too much.
+- **Got wrong:** questions whose last answer is wrong.
+- **Order:** first the ones never answered, from the most recent exam to the oldest and in the order of the exam booklet, to keep those of the same passage together.
+- **Skipping:** moves on to the next one and does not count as a mistake.
+- **Voided:** they stay in the database and do not appear.
+- **Correct answer:** only leaves the API after the person answers.
 
 ## API
 
-| Rota | Faz |
+| Route | Does |
 |---|---|
-| `GET /api/practice/questions/next` | Próxima questão. Filtros: `subject`, `topic`, `mode` (`new` ou `wrong`), `after` (a questão pulada). 204 quando acabou |
-| `POST /api/practice/answers` | Grava a resposta e devolve se acertou e qual era a certa |
-| `GET /api/practice/progress` | Por matéria e assunto do edital escolhido: disponíveis, respondidas e certas |
+| `GET /api/practice/questions/next` | Next question. Filters: `subject`, `topic`, `mode` (`new` or `wrong`), `after` (the skipped question). 204 when there are no more |
+| `POST /api/practice/answers` | Stores the answer and returns whether it was right and which one was correct |
+| `GET /api/practice/progress` | Per subject and topic of the chosen exam notice: available, answered and right |
 
-Todas exigem login e só consideram os assuntos do edital escolhido. Sem edital escolhido, respondem 409 e a tela leva à escolha.
+All of them require sign in and only consider the topics of the chosen exam notice. Without a chosen exam notice, they answer 409 and the screen leads to the choice.
 
-## Telas
+## Screens
 
 ```
 Praticar                                  Exemplo de edital
@@ -111,30 +111,30 @@ A crase em “à tarde” é obrigatória.
 Não foi dessa vez. O gabarito é Certo.       [Próxima]
 ```
 
-- O painel ganha o atalho "Praticar" e a % geral.
-- Certo e errado nunca dependem só de cor.
-- Dá para responder só com o teclado.
-- O tom é acolhedor: nada de "Errou!". Fim da lista: "Você passou por todas as questões daqui."
+- The dashboard gains the shortcut "Praticar" (practise) and the overall %.
+- Right and wrong never depend on color alone.
+- It is possible to answer with the keyboard only.
+- The tone is welcoming: no "Errou!" (wrong!). End of the list: "Você passou por todas as questões daqui." (You have gone through all the questions here.)
 
-## Código
+## Code
 
-- `apps/api/Practice/`: um módulo, com `PracticeEndpoints.cs` e `PracticeContracts.cs`.
-- `libs/domain/Exams/`: regras puras que transformam texto em questões, uma classe por banca, e a validação do JSON.
-- `apps/importer/`: comandos `extract` e `seed`.
-- `libs/data`: entidades novas, uma migration e a carga das provas.
-- **Dependência nova:** `PdfPig` 0.1.16, biblioteca .NET que lê PDF. Só o importador usa; a API não.
+- `apps/api/Practice/`: one module, with `PracticeEndpoints.cs` and `PracticeContracts.cs`.
+- `libs/domain/Exams/`: pure rules that turn text into questions, one class per board, and the validation of the JSON.
+- `apps/importer/`: `extract` and `seed` commands.
+- `libs/data`: new entities, one migration and the loading of the exams.
+- **New dependency:** `PdfPig` 0.1.16, a .NET library that reads PDF. Only the importer uses it; the API does not.
 
-## Testes
+## Tests
 
-- Leitores: textos inventados no formato de cada banca, cobrindo item em várias linhas, número solto dentro do texto, duas colunas e item anulado. Nenhuma questão real entra nos testes nem no repositório.
-- Carga: repetir não duplica, corrigir gabarito muda a %, respostas sobrevivem à recarga.
-- API: gabarito nunca aparece antes da resposta, uma pessoa não vê o progresso de outra, filtros e fim da lista.
-- Navegador: praticar, errar, ver a %, refazer o erro e acertar.
+- Readers: made-up texts in the format of each board, covering an item over several lines, a loose number inside the text, two columns and a voided item. No real question enters the tests or the repository.
+- Loading: repeating does not duplicate, correcting an answer key changes the %, answers survive a reload.
+- API: the correct answer never appears before the person answers, one person does not see another's progress, filters and end of the list.
+- Browser: practise, get one wrong, see the %, redo the mistake and get it right.
 
-## Decisões minhas, para você conferir
+## Decisions I made, for you to check
 
-- Um assunto por questão.
-- A % usa a última resposta, não a primeira.
-- Exemplos inventados ficam no repositório, para o código público rodar sozinho.
-- `data/private/` só existe na sua máquina: apagar a pasta perde a classificação feita. Vale um backup.
-- Questão com figura fica de fora por enquanto.
+- One topic per question.
+- The % uses the last answer, not the first.
+- Made-up examples stay in the repository, so that the public code runs by itself.
+- `data/private/` only exists on your machine: deleting the folder loses the classification work. A backup is worth it.
+- Questions with a figure are left out for now.

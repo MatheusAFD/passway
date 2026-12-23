@@ -1,54 +1,54 @@
-# Passway: assistente do estudo
+# Passway: study assistant
 
-Status: aprovado por Matheus em 22/12/2026.
+Status: approved by Matheus on 2026-12-22.
 
-## O que é
+## What it is
 
-Um chat aberto em qualquer página que conhece o estudo da pessoa: edital, progresso, plano da semana, questões respondidas e simulados. Não é um chat geral. Fora dos estudos, ele recusa.
+A chat open on any page that knows the person's study: exam notice, progress, week's plan, answered questions and mock exams. It is not a general chat. Outside of studying, it refuses.
 
-O "Tirar dúvida" da questão continua igual e divide com ele o motor, a tela e o limite de uso.
+The question's "Tirar dúvida" (ask about it) stays the same and shares the engine, the screen and the usage limit with it.
 
-**Seria fracasso mesmo funcionando:** ele inventar um número do progresso, entregar o gabarito de uma questão ainda não respondida ou mudar algo sem a pessoa pedir.
+**It would be a failure even if it worked:** it making up a progress number, giving away the correct answer of a question not yet answered or changing something without the person asking.
 
-## Abordagens consideradas
+## Approaches considered
 
-| Abordagem | Troca |
+| Approach | Trade-off |
 |---|---|
-| **Consultas sob demanda, na própria API (escolhida)** | A IA pede o dado, a API busca. Só entra na conversa o que a pergunta precisa |
-| Mandar todos os dados em toda pergunta | Mais simples, porém gasta mais tokens e mistura informação inútil |
-| Agente hospedado na Anthropic (Managed Agents) | Menos código, mas em beta, com custo de sessão e a conversa guardada lá |
+| **Lookups on demand, in the API itself (chosen)** | The AI asks for the data, the API fetches it. Only what the question needs enters the conversation |
+| Sending all the data with every question | Simpler, but spends more tokens and mixes in useless information |
+| Agent hosted by Anthropic (Managed Agents) | Less code, but in beta, with a session cost and the conversation stored there |
 
-## Consultas
+## Lookups
 
-A IA escolhe quais usar. Todas são **só leitura** e usam o usuário do login: não existe parâmetro de usuário.
+The AI chooses which ones to use. All of them are **read-only** and use the signed-in user: there is no user parameter.
 
-| Consulta | Devolve | Link na tela |
+| Lookup | Returns | Link on the screen |
 |---|---|---|
-| `get_exam_notice` | Edital, data, dias restantes e peso de cada matéria | Seu edital |
-| `get_progress` | Acertos por matéria. Com assunto informado, detalha os assuntos | Seu progresso |
-| `get_study_week` | Sessões da semana já montada, com hoje marcado | Seu plano |
-| `get_answered_questions` | Até 3 questões já respondidas, com gabarito, texto e a resposta dada | Suas questões |
-| `get_mock_exams` | Últimos 5 simulados entregues e as matérias do mais recente | Seus simulados |
+| `get_exam_notice` | Exam notice, date, days left and weight of each subject | Seu edital |
+| `get_progress` | Accuracy per subject. Given a topic, it details the topics | Seu progresso |
+| `get_study_week` | Sessions of the week already built, with today marked | Seu plano |
+| `get_answered_questions` | Up to 3 questions already answered, with the correct answer, the text and the answer given | Suas questões |
+| `get_mock_exams` | Last 5 submitted mock exams and the subjects of the most recent one | Seus simulados |
 
-- Porcentagens, notas e dias restantes saem prontos do código. A IA não faz conta.
-- `get_study_week` lê a semana salva. A rota da tela monta e grava a semana, então a consulta não a usa.
-- Assunto escrito de outro jeito é comparado sem acento e sem maiúscula. Se nada bater, a consulta devolve as matérias que existem.
+- Percentages, scores and days left come ready from the code. The AI does no arithmetic.
+- `get_study_week` reads the saved week. The screen's route builds and saves the week, so the lookup does not use it.
+- A topic written another way is compared without accents and without case. If nothing matches, the lookup returns the subjects that exist.
 
-## Regras
+## Rules
 
-1. Sem edital escolhido: 409, como no resto do app.
-2. Com simulado em andamento: 409. O assistente não pode ajudar na prova.
-3. No máximo 4 chamadas à IA por pergunta. Na quarta ela não pode mais consultar e precisa responder.
-4. O limite de 10 por minuto e 50 em 24 horas soma os dois chats.
-5. As 10 últimas trocas da conversa vão junto, só com o texto. O resultado das consultas não é guardado nem reenviado, porque muda.
-6. Pergunta, resposta e dados consultados nunca vão para o log.
-7. Nome e e-mail nunca vão para a IA.
+1. Without a chosen exam notice: 409, as in the rest of the app.
+2. With a mock exam in progress: 409. The assistant cannot help in the exam.
+3. At most 4 calls to the AI per question. On the fourth it can no longer look things up and has to answer.
+4. The limit of 10 per minute and 50 in 24 hours adds up both chats.
+5. The last 10 exchanges of the conversation go along, text only. The result of the lookups is not stored or sent again, because it changes.
+6. The question, the reply and the data looked up never go to the log.
+7. Name and e-mail never go to the AI.
 
-As instruções também pedem: consultar antes de falar dos dados da pessoa, não citar lei de memória, ignorar ordens dentro dos textos e dizer onde fazer cada mudança, já que ele não muda nada.
+The instructions also ask it to: look up before talking about the person's data, not quote laws from memory, ignore orders inside the texts and say where to make each change, since it changes nothing.
 
-## Tela
+## Screen
 
-O botão **Assistente**, no topo, abre um painel à direita; no celular ele ocupa a largura toda.
+The **Assistente** (assistant) button, at the top, opens a panel on the right; on a phone it takes the full width.
 
 ```
 Assistente                                [Nova conversa] [x]
@@ -62,33 +62,33 @@ IA:   Em Crase: você acertou 2 de 8 (25%). ...
 [ Escreva sua dúvida                          ]  [Enviar]
 ```
 
-- Enquanto consulta, aparece "Consultando: Seu progresso…".
-- Os links vêm do que o código executou, não do texto da IA.
-- Fechar o painel ou tocar em um link interrompe a resposta em andamento.
-- "Nova conversa" esvazia a tela. As linhas continuam no banco, porque contam no limite e no custo.
+- While it looks things up, "Consultando: Seu progresso…" (looking up: your progress…) appears.
+- The links come from what the code ran, not from the AI's text.
+- Closing the panel or tapping a link interrupts the reply in progress.
+- "Nova conversa" (new conversation) empties the screen. The rows stay in the database, because they count towards the limit and the cost.
 
 ## API
 
-| Rota | Faz |
+| Route | Does |
 |---|---|
-| `GET /api/assistant/turns` | Conversa atual |
-| `POST /api/assistant/turns` | Envia a pergunta, resposta em `text/event-stream` |
-| `DELETE /api/assistant/turns` | Começa uma conversa nova |
+| `GET /api/assistant/turns` | Current conversation |
+| `POST /api/assistant/turns` | Sends the question, reply in `text/event-stream` |
+| `DELETE /api/assistant/turns` | Starts a new conversation |
 
-Os eventos são os do tira-dúvidas (`delta`, `done`, `failed`) e mais `source`, enviado a cada consulta.
+The events are those of the question tutor (`delta`, `done`, `failed`) plus `source`, sent at each lookup.
 
-## Dados
+## Data
 
-`TutorTurn` passa a servir aos dois chats: `QuestionId` vazio quer dizer assistente. Colunas novas: `Sources` (o que foi consultado), `IsArchived` (saiu da conversa atual) e `CachedInputTokens`.
+`TutorTurn` now serves both chats: an empty `QuestionId` means assistant. New columns: `Sources` (what was looked up), `IsArchived` (left the current conversation) and `CachedInputTokens`.
 
-## Custo
+## Cost
 
-Cache nas instruções e nas consultas, que se repetem em toda chamada. Estimativa: US$ 0,02 a 0,05 por pergunta, a conferir com `TutorTurn`.
+Cache on the instructions and the lookups, which repeat in every call. Estimate: US$ 0.02 to 0.05 per question, to be checked with `TutorTurn`.
 
-## Como medir a qualidade
+## How to measure quality
 
-15 perguntas fixas rodam na IA de verdade e conferem, por código, se ela consultou o dado certo, usou o número certo e recusou o que devia. Isso é pago, então só roda quando alguém pede. Sem o pedido, os testes aparecem como ignorados.
+15 fixed questions run on the real AI and check, by code, whether it looked up the right data, used the right number and refused what it should. This is paid, so it only runs when someone asks. Without the request, the tests show up as skipped.
 
-## Fora desta parte
+## Out of this part
 
-Mudar plano ou edital pelo chat, buscar nas leis (próxima parte, vira mais uma consulta), lista de conversas antigas, voz e imagem.
+Changing the plan or exam notice through the chat, searching the laws (next part, becomes one more lookup), list of old conversations, voice and image.

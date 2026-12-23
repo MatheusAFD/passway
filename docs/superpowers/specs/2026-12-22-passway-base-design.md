@@ -1,108 +1,108 @@
-# Passway: design da parte 1 (base)
+# Passway: design of part 1 (base)
 
-`Passway` é nome provisório. Status: aprovado em 2026-12-22, com login por magic link.
+`Passway` is a provisional name. Status: approved on 2026-12-22, with sign in by magic link.
 
-## Por quê
+## Why
 
-Projeto pessoal para aprender C# e .NET construindo algo útil: um app de estudo para qualquer prova com edital publicado (concurso, OAB, residência, vestibular). O diferencial é partir da rotina da pessoa e propor um ritmo de estudo adaptado e acolhedor. O usuário já encontra editais e questões carregados; preparar esses dados é trabalho nosso.
+A personal project to learn C# and .NET by building something useful: a study app for any exam with a published exam notice (public service, the OAB bar exam, medical residency, university entrance). What sets it apart is starting from the person's routine and proposing a study pace that is adapted and welcoming. The user finds exam notices and questions already loaded; preparing that data is our job.
 
-O agente de compras com IA é outro projeto e fica para depois.
+The AI shopping agent is another project and is left for later.
 
-## As quatro partes
+## The four parts
 
-1. **Base (este documento):** monorepo Nx, login, editais com matérias e assuntos, escolha do edital.
-2. **Questões:** carga das provas de Cebraspe e FGV, resolver, % de acerto por assunto, refazer erros.
-3. **Plano:** conversa inicial sobre rotina, calendário, ajuste semanal sem acumular atraso.
-4. **Simulado:** tempo, regra de nota por prova, resultado alimentando o plano.
+1. **Base (this document):** Nx monorepo, sign in, exam notices with subjects and topics, choosing the exam notice.
+2. **Questions:** loading Cebraspe and FGV exams, answering, accuracy % per topic, redoing mistakes.
+3. **Plan:** initial conversation about the routine, calendar, weekly adjustment without piling up delays.
+4. **Mock exam:** time, scoring rule per exam, result feeding the plan.
 
-Cada parte tem design e plano próprios.
+Each part has its own design and plan.
 
-## Objetivos da parte 1
+## Goals of part 1
 
-- `pnpm dev` sobe front e API; `pnpm build`, `pnpm test`, `pnpm lint` e `pnpm typecheck` cobrem as duas stacks pelo Nx.
-- A pessoa entra com um link enviado por e-mail, sai e continua logada ao recarregar. O primeiro acesso cria a conta.
-- Ela vê a lista de editais, abre um, vê matérias, tópicos e quanto cada matéria pesa na prova, e escolhe aquele edital.
-- Mudar um DTO em C# quebra o typecheck do front.
-- Trocar de edital não perde vínculo com os assuntos: dois editais podem apontar para o mesmo assunto.
+- `pnpm dev` starts the front end and the API; `pnpm build`, `pnpm test`, `pnpm lint` and `pnpm typecheck` cover both stacks through Nx.
+- The person signs in with a link sent by e-mail, signs out, and stays signed in after reloading. The first access creates the account.
+- They see the list of exam notices, open one, see subjects, items and how much each subject weighs in the exam, and choose that exam notice.
+- Changing a DTO in C# breaks the front end's typecheck.
+- Switching exam notices does not lose the link to the topics: two exam notices can point to the same topic.
 
-## Fora da parte 1
+## Out of part 1
 
-Questões, plano, calendário, simulado, backoffice, papéis de usuário, senha, 2FA, login social, deploy, leitura de PDF e IA.
+Questions, plan, calendar, mock exam, back office, user roles, password, 2FA, social login, deploy, PDF reading and AI.
 
-**Seria fracasso mesmo funcionando:** estrutura tão pesada que o estudo vire configuração, ou modelo preso a concurso público.
+**It would be a failure even if it worked:** a structure so heavy that studying turns into configuration, or a model tied to public service exams.
 
-## Abordagens consideradas
+## Approaches considered
 
-| Abordagem | Troca |
+| Approach | Trade-off |
 |---|---|
-| **Monólito por módulos (escolhida)** | Uma pasta por assunto, parecido com Nest. Exige disciplina entre módulos |
-| Camadas (Clean Architecture) | Padrão conhecido em .NET, mas uma feature simples atravessa 4 projetos |
-| Microsserviços | Descartada: complexidade sem ganho nesse tamanho |
+| **Modular monolith (chosen)** | One folder per subject area, similar to Nest. Requires discipline between modules |
+| Layers (Clean Architecture) | A known pattern in .NET, but a simple feature crosses 4 projects |
+| Microservices | Ruled out: complexity with no gain at this size |
 
-## Estrutura
+## Structure
 
 ```
-apps/web          TanStack Start (o portal do starter)      :3000
+apps/web          TanStack Start (the starter's portal)     :3000
 apps/api          Passway.Api: Auth/ ExamNotices/ StudyGoals/      :4000
-apps/importer     Passway.Importer: console que carrega dados
-libs/domain       Passway.Domain: regras puras, sem banco nem HTTP
-libs/data         Passway.Data: EF Core, migrations, importação
-packages/ui, shared, typescript-config                      do starter
-packages/api-types   tipos TS gerados do OpenAPI
-data/             catálogo de assuntos e editais em JSON
+apps/importer     Passway.Importer: console app that loads data
+libs/domain       Passway.Domain: pure rules, no database or HTTP
+libs/data         Passway.Data: EF Core, migrations, import
+packages/ui, shared, typescript-config                      from the starter
+packages/api-types   TS types generated from OpenAPI
+data/             catalog of topics and exam notices in JSON
 tests/domain, tests/integration
 e2e/web
 ```
 
-Dependências: `Api` e `Importer` usam `Data`, que usa `Domain`. `Domain` não depende de ninguém.
+Dependencies: `Api` and `Importer` use `Data`, which uses `Domain`. `Domain` depends on nothing.
 
-## Modelo
+## Model
 
-- **Subject** (matéria) e **Topic** (assunto) formam um catálogo próprio, independente de edital. As respostas da parte 2 vão se ligar a `Topic`.
-- **ExamNotice** (edital) tem **ExamNoticeSubject** (nome usado no edital, peso, número de questões) e cada uma tem **ExamNoticeItem** (texto do edital), ligado a um ou mais `Topic`.
-- **StudyGoal** é o edital que a pessoa está estudando: um por usuário, com data da prova opcional.
+- **Subject** and **Topic** form a catalog of their own, independent of any exam notice. The answers of part 2 will be linked to `Topic`.
+- **ExamNotice** has **ExamNoticeSubject** (name used in the exam notice, weight, number of questions) and each one has **ExamNoticeItem** (text of the exam notice), linked to one or more `Topic`s.
+- **StudyGoal** is the exam notice the person is studying for: one per user, with an optional exam date.
 
-**Peso na prova:** `peso × nº de questões` da matéria, dividido pela soma de todas. Se a soma for zero, as matérias dividem igualmente.
+**Share of the exam:** `weight × number of questions` of the subject, divided by the sum of all of them. If the sum is zero, the subjects split it equally.
 
-## Carga de dados
+## Loading data
 
-Arquivos JSON versionados em `data/`. O importador valida tudo antes de gravar, grava em uma transação e pode rodar de novo sem duplicar. O `Id` do edital não muda numa recarga, então a escolha de quem já estuda continua válida.
+JSON files versioned in `data/`. The importer validates everything before writing, writes in one transaction and can run again without duplicating. The exam notice's `Id` does not change on a reload, so the choice of whoever is already studying stays valid.
 
-A parte 1 usa dois editais de exemplo, marcados como "Exemplo" no nome. Editais reais entram na parte 2, junto com a leitura dos PDFs oficiais.
+Part 1 uses two example exam notices, marked with "Exemplo" (example) in the name. Real exam notices come in part 2, together with reading the official PDFs.
 
-## Login
+## Sign in
 
-Magic link com sessão em cookie, sem senha. Substitui o Better Auth do starter, que só roda em TypeScript. Usa a autenticação por cookie do próprio ASP.NET Core; o Identity ficou de fora porque quase tudo nele existe para gerir senha.
+Magic link with a cookie session, no password. It replaces the starter's Better Auth, which only runs in TypeScript. It uses ASP.NET Core's own cookie authentication; Identity was left out because almost everything in it exists to manage passwords.
 
-1. A pessoa informa o e-mail. A API sempre responde 202, exista conta ou não.
-2. A API gera 32 bytes aleatórios, grava só o SHA-256 e envia o link. Vale 15 minutos, uma vez.
-3. O link abre `/auth/verify#token=...`. O token vai no fragmento, que não chega a logs de servidor nem a `Referer`.
-4. A tela tem um botão "Entrar". Só o clique gasta o token, então leitores de e-mail que abrem links sozinhos não o invalidam.
-5. A API gasta o token de forma atômica, cria a conta se for o primeiro acesso e emite o cookie.
+1. The person enters their e-mail. The API always answers 202, whether the account exists or not.
+2. The API generates 32 random bytes, stores only the SHA-256 and sends the link. It is valid for 15 minutes, once.
+3. The link opens `/auth/verify#token=...`. The token goes in the fragment, which does not reach server logs or `Referer`.
+4. The screen has an "Entrar" (sign in) button. Only the click spends the token, so e-mail readers that open links by themselves do not invalidate it.
+5. The API spends the token atomically, creates the account if it is the first access and issues the cookie.
 
-**Cookie:** `__Host-passway`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 14 dias renováveis.
+**Cookie:** `__Host-passway`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 14 days, renewable.
 
-**Limites:** 3 links não usados por e-mail a cada 15 minutos (o excedente é ignorado em silêncio) e limite de requisições por IP nas rotas de login.
+**Limits:** 3 unused links per e-mail every 15 minutes (the excess is silently ignored) and a request limit per IP on the sign-in routes.
 
-**CSRF:** `SameSite=Lax`, corpo JSON obrigatório e CORS só para o front.
+**CSRF:** `SameSite=Lax`, mandatory JSON body and CORS only for the front end.
 
-**Limite conhecido:** sair apaga o cookie do navegador, mas não há lista de sessões no servidor para derrubar outras.
+**Known limit:** signing out deletes the browser's cookie, but there is no list of sessions on the server to end the others.
 
-**Envio:** Resend (`Email:Provider`, `Email:ResendApiKey`). Em desenvolvimento e nos testes, os e-mails caem no Mailpit (`localhost:8025`).
+**Sending:** Resend (`Email:Provider`, `Email:ResendApiKey`). In development and in the tests, e-mails land in Mailpit (`localhost:8025`).
 
-## Decisões minhas, para você conferir
+## Decisions I made, for you to check
 
-- .NET 10 (LTS), não 11, que já saiu mas tem suporte mais curto.
-- EF Core com Npgsql e Postgres 17, o mesmo banco do starter.
-- MSTest em vez do xUnit que citei antes, porque você já tem uma skill de boas práticas dele.
-- Testes de integração em Postgres real, via Testcontainers.
-- Minimal APIs com `TypedResults`: o OpenAPI sai com os tipos certos sem anotação extra.
-- Código, rotas e banco em inglês; `ExamNotice` é o edital. Só o texto das telas fica em português.
-- O front mantém a camada `services/` do starter e só troca os tipos pelos gerados.
-- O repo nasce local. Publicar no GitHub fica para quando você quiser.
+- .NET 10 (LTS), not 11, which is already out but has shorter support.
+- EF Core with Npgsql and Postgres 17, the same database as the starter.
+- MSTest instead of the xUnit I mentioned before, because you already have a best-practices skill for it.
+- Integration tests on a real Postgres, through Testcontainers.
+- Minimal APIs with `TypedResults`: the OpenAPI document comes out with the right types without extra annotations.
+- Code, routes and database in English; `ExamNotice` is the *edital*. Only the text on the screens is in Portuguese.
+- The front end keeps the starter's `services/` layer and only swaps the types for the generated ones.
+- The repo starts out local. Publishing it on GitHub is left for when you want to.
 
-## Pontos de atenção
+## Points of attention
 
-- `apps/portal/src/services/adapters/fetch-adapter.ts` chama `response.json()` sempre. As rotas de login respondem sem corpo, o que hoje viraria erro 500 no front.
-- O starter lê `message` dos erros; o ASP.NET responde `ProblemDetails` (`title`, `detail`, `errors`).
-- A geração do OpenAPI executa a inicialização da API durante o build, então ela não pode acessar o banco ao iniciar.
+- `apps/portal/src/services/adapters/fetch-adapter.ts` always calls `response.json()`. The sign-in routes answer without a body, which today would become a 500 error in the front end.
+- The starter reads `message` from errors; ASP.NET answers with `ProblemDetails` (`title`, `detail`, `errors`).
+- Generating the OpenAPI document runs the API's startup during the build, so it cannot access the database when starting.

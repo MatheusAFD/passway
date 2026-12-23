@@ -16,7 +16,7 @@
 - The correct choice never leaves the API before submission, and neither does the fact that a question is voided.
 - Time is the server's. Nothing pauses it.
 - `score = points of correct and voided − penalty × points of wrong`; it can be negative.
-- Never say "aprovado".
+- Never say "aprovado" (passed).
 - Real notices and questions stay in `data/private/`.
 
 ## Review Focus

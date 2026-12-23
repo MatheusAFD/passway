@@ -1,86 +1,88 @@
-# Passway: design da parte 3 (plano de estudo)
+# Passway: design of part 3 (study plan)
 
-Status: aprovado.
+Status: approved.
 
-## Por quê
+## Why
 
-A pessoa já sabe quanto cada matéria pesa e onde erra. Falta saber **o que estudar hoje**. O ritmo tem que caber na vida dela e continuar de pé quando a semana dá errado.
+The person already knows how much each subject weighs and where they make mistakes. What is missing is knowing **what to study today**. The pace has to fit their life and stay standing when the week goes wrong.
 
-## Objetivos
+## Goals
 
-- Marcar uma vez os dias e horários livres, e o que não dá.
-- Abrir o app e ver o que estudar hoje e no resto da semana.
-- Perder um dia sem criar dívida: a semana se reorganiza e as horas não aumentam.
-- Saber com honestidade o que cabe até a prova.
-- Ver o plano mudar conforme os acertos.
+- Mark the free days and times once, and what does not work.
+- Open the app and see what to study today and in the rest of the week.
+- Miss a day without creating a debt: the week reorganizes itself and the hours do not increase.
+- Know honestly what fits before the exam.
+- See the plan change as accuracy changes.
 
-## Fora da parte 3
+## Out of part 3
 
-Lembretes por e-mail ou celular, integração com Google Agenda, arrastar sessões, escrever a rotina em texto livre, IA, aulas ou material de teoria, simulado (parte 4).
+Reminders by e-mail or phone, Google Calendar integration, dragging sessions, writing the routine as free text, AI, lessons or theory material, mock exam (part 4).
 
-**Seria fracasso mesmo funcionando:** a pessoa abrir o app depois de três dias parada e encontrar uma lista de atrasos. Também seria prometer que tudo cabe quando não cabe.
+**It would be a failure even if it worked:** the person opening the app after three days away and finding a list of overdue items. Also: promising that everything fits when it does not.
 
-## Abordagens consideradas
+## Approaches considered
 
-| Abordagem | Troca |
+| Approach | Trade-off |
 |---|---|
-| **Uma semana por vez, gravada (escolhida)** | A semana fica estável e se ajusta na seguinte. Não mostra o que será estudado daqui a dois meses |
-| Calendário completo até a prova | Visão total desde o primeiro dia, mas muda a cada falta ou erro |
-| Calcular tudo na hora, sem gravar | Menos dados, mas o plano mudaria a cada questão respondida |
+| **One week at a time, stored (chosen)** | The week stays stable and adjusts in the next one. Does not show what will be studied two months from now |
+| Full calendar up to the exam | A total view from day one, but changes with every absence or mistake |
+| Compute everything on the spot, without storing | Less data, but the plan would change with every question answered |
 
-Matheus escolheu uma semana por vez, com restrições de horário.
+Matheus chose one week at a time, with time restrictions.
 
-## Rotina
+## Routine
 
-**Horários livres**, repetidos toda semana. Exemplo: quarta, 19:00 às 20:30; sábado, 14:00 às 16:00. Um dia pode ter mais de um.
+**Free times**, repeated every week. Example: Wednesday, 19:00 to 20:30; Saturday, 14:00 to 16:00. A day can have more than one.
 
-**Restrições**, descontadas dos horários livres:
+**Restrictions**, taken out of the free times:
 
-- toda semana: "quinta e sexta não consigo das 14:00 às 16:00";
-- em uma data: "24/12, o dia todo".
+- every week: "Thursday and Friday I can't from 14:00 to 16:00";
+- on one date: "24/12, all day".
 
-Se a pessoa marcou livre das 13:00 às 18:00 na quinta e não consegue das 14:00 às 16:00, sobram 13:00 às 14:00 e 16:00 às 18:00.
+If the person marked 13:00 to 18:00 on Thursday as free and cannot study from 14:00 to 16:00, what is left is 13:00 to 14:00 and 16:00 to 18:00.
 
-**Data da prova:** vem do edital. Se não existir ou já tiver passado, o app pede uma data-alvo.
+**Exam date:** comes from the exam notice. If there is none or it has already passed, the app asks for a target date.
 
-## Como a semana é montada
+## How the week is built
 
-A semana vai de segunda a domingo. É criada na primeira vez que a pessoa abre o plano naquela semana, sempre de agora para a frente. Não há sessão no dia da prova nem depois.
+The week runs from Monday to Sunday. It is created the first time the person opens the plan in that week, always from now on. There is no session on the exam day or after it.
 
-**Sessões.** Cada tempo livre vira sessões de até 50 minutos, com 10 de pausa entre elas. Sobra menor que 25 minutos não vira sessão. Exemplo: 19:00 às 20:30 dá uma de 50 e uma de 30.
+**Sessions.** Each free time becomes sessions of up to 50 minutes, with a 10-minute break between them. A leftover shorter than 25 minutes does not become a session. Example: 19:00 to 20:30 gives one of 50 and one of 30.
 
-**Dentro da sessão.** Um assunto só. Cerca de 60% do tempo para ler a matéria no material da pessoa e o resto para questões no app, contando 2 minutos por questão. Se o assunto tem menos questões, a sessão mostra as que existem. Se não tem nenhuma, é só leitura.
+**Inside the session.** A single topic. About 60% of the time to read the subject in the person's own material and the rest for questions in the app, counting 2 minutes per question. If the topic has fewer questions, the session shows the ones that exist. If it has none, it is reading only.
 
-**Qual assunto entra.**
+**Which topic goes in.**
 
-1. O peso da matéria na prova é dividido igualmente entre os assuntos dela no edital.
-2. O domínio de cada assunto é `(certas + 1) / (respondidas + 2)`. Sem respostas dá 50%. Uma certa de uma dá 67%, não 100%: poucas questões não convencem.
-3. A necessidade é `peso × (1 − domínio)`.
-4. Cada sessão vai para o assunto com maior `necessidade ÷ (sessões já feitas ou marcadas + 1)`. Assim, o que pesa mais volta mais vezes e o resto também aparece.
-5. Um assunto não se repete no mesmo dia. Sessões seguidas trocam de matéria quando houver outra.
+1. The subject's weight in the exam is split equally among its topics in the exam notice.
+2. The mastery of each topic is `(right + 1) / (answered + 2)`. With no answers it gives 50%. One right out of one gives 67%, not 100%: few questions are not convincing.
+3. The need is `weight × (1 − mastery)`.
+4. Each session goes to the topic with the highest `need ÷ (sessions already done or scheduled + 1)`. That way, what weighs more comes back more often and the rest also appears.
+5. A topic does not repeat on the same day. Consecutive sessions switch subjects when there is another one.
 
-**Revisão.** Em semana com três sessões ou mais, a última é "Refazer o que errei". Se não houver erro, é revisão das anotações da semana.
+**Review.** In a week with three sessions or more, the last one is "Refazer o que errei" (redo what I got wrong). If there are no mistakes, it is a review of the week's notes.
 
-## Quando a vida acontece
+## When life happens
 
-- **Concluir:** a pessoa toca em "Concluí". Dá para desfazer. Responder questões não conclui sozinho (regra trocada em 2026-12-22, ver `2026-12-22-passway-study-now-design.md`).
-- **Perdeu um dia:** no dia seguinte, os assuntos que ficaram para trás entram nos próximos horários da semana e os de menor prioridade saem. O que não couber volta a disputar lugar na semana seguinte. Revisão perdida não é remarcada.
-- **Estudou e esqueceu de marcar:** dá para concluir uma sessão passada da mesma semana. As passadas ficam recolhidas no fim da lista.
-- **Mudou a rotina, a restrição, o edital ou a data da prova:** só as sessões futuras são refeitas. As concluídas ficam e contam para o assunto em qualquer edital.
-- **Fora esses casos, a semana não muda**, mesmo que a pessoa responda questões. Os acertos valem na próxima montagem.
-- **Semanas paradas:** nada se acumula. A nova semana começa limpa.
+- **Completing:** the person taps "Concluí" (done). It can be undone. Answering questions does not complete it by itself (rule replaced on 2026-12-22, see `2026-12-22-passway-study-now-design.md`).
+- **Missed a day:** on the next day, the topics left behind go into the next times of the week and the lower-priority ones leave. What does not fit competes for a place again in the following week. A missed review is not rescheduled.
+- **Studied and forgot to mark it:** a past session of the same week can be completed. The past ones stay collapsed at the end of the list.
+- **Changed the routine, the restriction, the exam notice or the exam date:** only the future sessions are rebuilt. The completed ones stay and count for the topic in any exam notice.
+- **Outside these cases, the week does not change**, even if the person answers questions. The right answers count the next time it is built.
+- **Weeks away:** nothing piles up. The new week starts clean.
 
-Mensagem: "Ontem não rolou, tudo bem. Já reorganizei a semana." Nunca "atrasado", nem contagem de dias perdidos.
+Message: "Ontem não rolou, tudo bem. Já reorganizei a semana." (Yesterday didn't happen, that's fine. I have already reorganized the week.) Never "atrasado" (late), nor a count of missed days.
 
-## Cabe até a prova?
+## Does it fit before the exam?
 
-O app repete as mesmas regras com os horários que restam até a prova e mostra o resultado:
+The app repeats the same rules with the times left until the exam and shows the result:
 
 > Até 20/06/2027 você tem cerca de 90 horas. Cabem 47 dos 53 assuntos, que somam 94% da prova.
 
-"Cabe" quer dizer já ter sido estudado ou ter ao menos uma sessão, e a tela explica isso. Se não couber tudo, oferece mexer nos horários ou na data. É uma estimativa com os dados de hoje e muda com os acertos.
+(Until 20/06/2027 you have about 90 hours. 47 of the 53 topics fit, which add up to 94% of the exam.)
 
-## Telas
+"Fits" means having already been studied or having at least one session, and the screen explains this. If not everything fits, it offers to change the times or the date. It is an estimate with today's data and changes with accuracy.
+
+## Screens
 
 ```
 Quando você consegue estudar?
@@ -116,58 +118,58 @@ Sábado
                                       [Mudar rotina]
 ```
 
-- Ao escolher vários dias de uma vez, o mesmo horário vale para todos.
-- O painel mostra as sessões de hoje, ou a próxima se hoje não houver.
-- Lista por dia, sem grade de horas: funciona no celular e no teclado.
-- Estado da sessão nunca depende só de cor.
+- When several days are chosen at once, the same time applies to all of them.
+- The dashboard shows today's sessions, or the next one if there are none today.
+- A list by day, without an hour grid: works on a phone and with the keyboard.
+- A session's state never depends on color alone.
 
-## Modelo
+## Model
 
-- **StudyAvailability:** pessoa, dia da semana, início, fim.
-- **StudyRestriction:** pessoa, dia da semana **ou** data, início e fim (vazios = o dia todo).
-- **StudyWeek:** pessoa, segunda-feira da semana, edital, data da prova usada e quando foi montada pela última vez. Uma por pessoa e semana. É assim que o app sabe se precisa reorganizar, e é o que impede duas abas de montarem a mesma semana.
-- **StudySession:** semana, data, início, fim, tipo (`Study` ou `Review`), assunto (vazio na revisão) e quando foi concluída.
+- **StudyAvailability:** person, day of the week, start, end.
+- **StudyRestriction:** person, day of the week **or** date, start and end (empty = all day).
+- **StudyWeek:** person, Monday of the week, exam notice, exam date used and when it was last built. One per person and week. This is how the app knows whether it needs to reorganize, and it is what keeps two tabs from building the same week.
+- **StudySession:** week, date, start, end, kind (`Study` or `Review`), topic (empty in a review) and when it was completed.
 
-Uma sessão perdida é uma sessão de um dia anterior sem conclusão: não há estado gravado para isso. A semana é remontada quando há sessão perdida depois da última montagem, ou quando rotina, edital ou data mudaram desde então.
+A missed session is a session from an earlier day that was not completed: there is no stored state for it. The week is rebuilt when there is a missed session after the last build, or when the routine, exam notice or date has changed since then.
 
 ## API
 
-| Rota | Faz |
+| Route | Does |
 |---|---|
-| `GET /api/study-plan/routine` | Horários e restrições |
-| `PUT /api/study-plan/routine` | Substitui horários e restrições |
-| `PUT /api/study-plan/week` | Cria ou reorganiza a semana atual e a devolve, com o resumo até a prova. Repetir não muda nada |
-| `PUT /api/study-plan/sessions/{id}/completion` | Conclui a sessão |
-| `DELETE /api/study-plan/sessions/{id}/completion` | Desfaz |
+| `GET /api/study-plan/routine` | Times and restrictions |
+| `PUT /api/study-plan/routine` | Replaces times and restrictions |
+| `PUT /api/study-plan/week` | Creates or reorganizes the current week and returns it, with the summary up to the exam. Repeating changes nothing |
+| `PUT /api/study-plan/sessions/{id}/completion` | Completes the session |
+| `DELETE /api/study-plan/sessions/{id}/completion` | Undoes it |
 
-Todas exigem login e só tocam nos dados da própria pessoa. `PUT /week` responde 409 quando falta edital, horário ou data, dizendo qual, e a tela leva ao passo que falta. A data-alvo usa a rota que já existe, `PUT /api/study-goal`.
+All of them require sign in and only touch the person's own data. `PUT /week` answers 409 when the exam notice, a time or the date is missing, saying which one, and the screen leads to the missing step. The target date uses the route that already exists, `PUT /api/study-goal`.
 
-## Validação
+## Validation
 
-- Fim depois do início, no mesmo dia. Estudo que passa da meia-noite são dois horários.
-- Horários livres do mesmo dia não podem se sobrepor. Restrições podem.
-- Cada horário livre tem ao menos 25 minutos.
-- Se as restrições eliminarem todo o tempo livre, a rotina é salva e o app avisa que não sobrou horário.
+- End after start, on the same day. Study that goes past midnight is two times.
+- Free times on the same day cannot overlap. Restrictions can.
+- Each free time has at least 25 minutes.
+- If the restrictions remove all the free time, the routine is saved and the app warns that no time was left.
 
-## Código
+## Code
 
-- `libs/domain/StudyPlans/`: regras puras, sem banco nem relógio. Tempo livre, divisão em sessões, prioridade, montagem da semana e estimativa até a prova.
-- `apps/api/StudyPlans/`: endpoints e contratos.
-- `libs/data`: quatro entidades e uma migration.
-- `apps/web/src/modules/study-plan/`: rotina e semana.
-- Horários no fuso de São Paulo, como o resto da API.
-- Nenhuma dependência nova.
+- `libs/domain/StudyPlans/`: pure rules, without a database or a clock. Free time, splitting into sessions, priority, building the week and the estimate up to the exam.
+- `apps/api/StudyPlans/`: endpoints and contracts.
+- `libs/data`: four entities and one migration.
+- `apps/web/src/modules/study-plan/`: routine and week.
+- Times in the São Paulo time zone, like the rest of the API.
+- No new dependency.
 
-## Testes
+## Tests
 
-- Domínio: restrição no meio, na borda e cobrindo tudo; sobras curtas; prioridade sem respostas e com poucas; dia perdido; véspera e dia da prova; edital com mais assuntos do que sessões.
-- API: repetir `PUT /week` não muda nada, nem depois de responder questões; duas abas ao mesmo tempo não duplicam sessões; uma pessoa não vê nem conclui sessão de outra; mudar a rotina preserva as concluídas.
-- Navegador: montar a rotina com restrição, ver a semana, concluir uma sessão e praticar a partir dela.
+- Domain: a restriction in the middle, on the edge and covering everything; short leftovers; priority with no answers and with few; missed day; the day before and the day of the exam; an exam notice with more topics than sessions.
+- API: repeating `PUT /week` changes nothing, not even after answering questions; two tabs at the same time do not duplicate sessions; one person does not see or complete another's session; changing the routine preserves the completed ones.
+- Browser: set up the routine with a restriction, see the week, complete a session and practise from it.
 
-## Decisões minhas, para você conferir
+## Decisions I made, for you to check
 
-- Sessão de 50 minutos com 10 de pausa, e 60% dela para leitura.
-- A última sessão da semana é revisão.
-- Semana de segunda a domingo.
-- Um dia só conta como perdido no dia seguinte.
-- Restrição é preenchida em campos, não em texto livre.
+- A 50-minute session with a 10-minute break, and 60% of it for reading.
+- The last session of the week is a review.
+- Week from Monday to Sunday.
+- A day only counts as missed on the next day.
+- A restriction is filled in through fields, not as free text.
