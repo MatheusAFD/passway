@@ -171,6 +171,30 @@ Run the prompt on two raw notices and compare each with the version prepared by 
 
 It also measures the time of the call, which sets its limit.
 
+### Result, 2026-12-23
+
+Three calls to `claude-sonnet-5-6` at low effort, through the subscription. In all of them every item came back, with no made-up id or slug.
+
+| Call | "Same" that agree with the version by hand | Found, of the topics that are the same | Different new topics | Time |
+|---|---|---|---|---|
+| STM, 67 items | 46 of 46 | 46 of 48 | 8 | 27 s |
+| Anatel, 52 items | 20 of 20 | 20 of 25 | 46 (25 by hand) | 24 s |
+| Anatel, asking for topics of the size of the list | 23 of 24 | 23 of 25 | 16 | 30 s |
+
+**It goes ahead**, with the instructions of the third call. The one that disagrees is debatable: "Agentes públicos: disposições constitucionais" was matched to public administration in the Constitution. Reading the first two calls item by item showed no wrong match; the misses were called similar or new, which costs study time but hides nothing.
+
+What the test does not show:
+
+- The final instructions ran only on Anatel, once, and passed by one topic. The review of the matches by the person stays essential.
+- A detail can disappear inside an item that did come back. In the third call "colocação dos pronomes átonos" was folded into a broader topic. "Ficou de fora" does not catch it, so the screen always shows the whole text of the item next to its topics.
+- Reading the exam rules and any board other than Cebraspe were not tested.
+
+What it changes in the build:
+
+- The instructions ask for topics of the size of the ones in the list, and the same name when several items share a theme. Code joins new topics with the same name in the same subject.
+- Lines with only a page number are removed before splitting; one had ended up inside an item.
+- The reply took up to 4,700 tokens, thinking included, so the 4,096 of the paid API are not enough. The call stops after three minutes, as in the Radar.
+
 ## Tests
 
 - Domain: layouts with made-up notices, "apenas" and "exceto", sub-items, missing ids, excerpts that do not exist, even split.
