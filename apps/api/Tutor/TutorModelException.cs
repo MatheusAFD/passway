@@ -4,6 +4,9 @@ public enum TutorFailure
 {
     Interrupted,
     Declined,
+    AccountNotChosen,
+    AccountNotConnected,
+    UsageLimit,
 }
 
 public sealed class TutorModelException(TutorFailure failure) : Exception($"The tutor stopped: {failure}.")

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
 using Passway.Api;
+using Passway.Api.AiAccounts;
 using Passway.Api.Assistant;
 using Passway.Api.Auth;
 using Passway.Api.Email;
@@ -30,6 +31,7 @@ services.AddWebCors(configuration);
 services.AddEmail(configuration);
 services.AddMagicLinkAuth(configuration);
 services.AddTutor(configuration);
+services.AddAiAccounts(configuration);
 services.AddScoped<StudyPlanService>();
 services.AddScoped<MockExamService>();
 services.AddScoped<AssistantTools>();
@@ -60,6 +62,12 @@ app.MapTutor();
 app.MapStudyPlan();
 app.MapMockExams();
 app.MapAssistant();
+app.MapAiAccounts();
+if (configuration.UsesSubscriptions())
+{
+    app.MapTutorTools();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapApiReference();

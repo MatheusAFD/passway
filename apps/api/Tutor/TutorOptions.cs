@@ -4,6 +4,7 @@ public enum TutorProvider
 {
     Sample,
     Anthropic,
+    Subscription,
 }
 
 public sealed class TutorOptions
@@ -15,6 +16,10 @@ public sealed class TutorOptions
     public string AnthropicApiKey { get; init; } = string.Empty;
 
     public string Model { get; init; } = "claude-sonnet-5-6";
+
+    public string ToolsUrl { get; init; } = "http://localhost:4000/mcp/tutor";
+
+    public Dictionary<string, string> Programs { get; init; } = [];
 
     public int TurnsPerMinute { get; init; } = 10;
 

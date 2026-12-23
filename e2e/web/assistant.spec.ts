@@ -2,7 +2,7 @@ import { type Page, expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
 import { chooseExamNotice } from './support/exam-notice'
 
-const sampleReply = /configure a chave da Anthropic como o README mostra\./
+const sampleReply = /ligue a sua assinatura do Claude ou do ChatGPT como o README mostra\./
 
 async function openAssistant(page: Page) {
   const assistant = page.getByRole('dialog', { name: 'Assistente' })

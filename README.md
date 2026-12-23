@@ -86,7 +86,22 @@ Para carregar uma prova da Cebraspe:
 
 Há duas conversas: o **tira-dúvidas**, em cada questão respondida, e o **assistente**, no topo de qualquer página, que consulta edital, progresso, plano, questões respondidas e simulados da pessoa.
 
-Em desenvolvimento as duas devolvem um texto de exemplo, sem conta e sem custo. Para usar a IA de verdade, crie uma chave no [Console da Anthropic](https://platform.claude.com/) e guarde-a fora do repositório:
+Em desenvolvimento as duas devolvem um texto de exemplo, sem conta e sem custo.
+
+**Com a sua assinatura.** Só em desenvolvimento, o app pode responder pelos programas oficiais `claude` e `codex` já conectados à sua conta neste computador. As perguntas usam o limite da sua assinatura, e nenhuma chave de API é aceita nesse modo:
+
+```bash
+claude auth login --claudeai
+dotnet user-secrets set Tutor:Provider Subscription --project apps/api
+```
+
+Reinicie a API e escolha a conta em **Conectar IA**. Se o `codex` não estiver no `PATH`, diga onde ele está. No macOS, o aplicativo do ChatGPT já traz um:
+
+```bash
+dotnet user-secrets set Tutor:Programs:codex /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --project apps/api
+```
+
+**Com uma chave de API.** Crie uma chave no [Console da Anthropic](https://platform.claude.com/) e guarde-a fora do repositório:
 
 ```bash
 dotnet user-secrets set Tutor:AnthropicApiKey "sua-chave" --project apps/api

@@ -16,7 +16,11 @@ export default defineConfig({
       command:
         'pnpm db:migrate && dotnet run --project apps/importer -- seed data --examples && dotnet run --project apps/api',
       url: 'http://localhost:4000/health',
-      env: { ConnectionStrings__Default: exampleDatabase, Tutor__Provider: 'Sample' },
+      env: {
+        ConnectionStrings__Default: exampleDatabase,
+        Tutor__Provider: 'Sample',
+        Auth__RequestsPerMinute: '1000',
+      },
       reuseExistingServer: false,
       timeout: 120_000,
       name: 'Api',

@@ -9,4 +9,6 @@ public sealed class User
     public required string Email { get; init; }
 
     public required DateTimeOffset CreatedAt { get; init; }
+
+    public AiProvider? AiProvider { get; set; }
 }
