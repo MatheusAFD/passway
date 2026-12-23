@@ -1,7 +1,13 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { fetchEventStream } from '@/services/api-client'
 import { ApiError } from '@/services/error'
-import type { AskTutorRequest, TutorEvent, TutorSource, TutorTurnResponse } from '@repo/api-types'
+import type {
+  AskTutorRequest,
+  TutorEvent,
+  TutorEventTutorProposal,
+  TutorSource,
+  TutorTurnResponse,
+} from '@repo/api-types'
 
 interface AskOptions {
   body: AskTutorRequest
@@ -19,6 +25,7 @@ interface StreamTutorReplyParams {
   signal: AbortSignal
   onText: (text: string) => void
   onSource: (source: TutorSource) => void
+  onProposal?: (proposal: TutorEventTutorProposal) => void
 }
 
 export type TutorOutcome =
@@ -40,6 +47,7 @@ export async function streamTutorReply({
   signal,
   onText,
   onSource,
+  onProposal,
 }: StreamTutorReplyParams): Promise<TutorOutcome> {
   let failure: unknown
   let reply = ''
@@ -64,6 +72,9 @@ export async function streamTutorReply({
       case 'source':
         sources.push(event.source)
         onSource(event.source)
+        break
+      case 'proposal':
+        onProposal?.(event)
         break
       case 'delta':
         reply += event.text

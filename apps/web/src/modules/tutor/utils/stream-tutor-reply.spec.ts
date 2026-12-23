@@ -1,5 +1,5 @@
 import '@/services/api-client'
-import { askAssistant, askTutor } from '@repo/api-types'
+import { type TutorEventTutorProposal, askAssistant, askTutor } from '@repo/api-types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { streamTutorReply } from './stream-tutor-reply'
 
@@ -101,6 +101,31 @@ describe('streamTutorReply', () => {
       },
     })
     expect(fetchMock.mock.calls[0]?.[0].url).toBe('http://localhost:4000/api/assistant/turns')
+  })
+
+  it('gives what the assistant proposes', async () => {
+    respondWith(() =>
+      streamOf(
+        toEvents(
+          { type: 'delta', text: 'Preparei a folga.' },
+          { type: 'proposal', kind: 'DayOff', date: '2026-12-23' },
+          { type: 'done', turnId },
+        ),
+      ),
+    )
+    const proposals: TutorEventTutorProposal[] = []
+
+    const outcome = await streamTutorReply({
+      ask: askAssistant,
+      message: 'Quero folga hoje',
+      signal: new AbortController().signal,
+      onText: () => {},
+      onSource: () => {},
+      onProposal: (proposal) => proposals.push(proposal),
+    })
+
+    expect(proposals).toEqual([{ type: 'proposal', kind: 'DayOff', date: '2026-12-23' }])
+    expect(outcome.status).toBe('done')
   })
 
   it('says why the tutor gave up', async () => {

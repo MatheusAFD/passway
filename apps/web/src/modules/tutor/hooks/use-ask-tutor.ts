@@ -1,4 +1,4 @@
-import type { TutorSource, TutorTurnResponse } from '@repo/api-types'
+import type { TutorEventTutorProposal, TutorSource, TutorTurnResponse } from '@repo/api-types'
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { type AskForReply, streamTutorReply } from '../utils/stream-tutor-reply'
@@ -15,6 +15,7 @@ export function useAskTutor({ turnsQueryKey, ask }: UseAskTutorParams) {
   const controllerRef = useRef<AbortController>(null)
   const [partialReply, setPartialReply] = useState('')
   const [partialSources, setPartialSources] = useState<TutorSource[]>([])
+  const [proposals, setProposals] = useState<TutorEventTutorProposal[]>([])
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
@@ -24,12 +25,14 @@ export function useAskTutor({ turnsQueryKey, ask }: UseAskTutorParams) {
       controllerRef.current = controller
       setPartialReply('')
       setPartialSources([])
+      setProposals([])
       return streamTutorReply({
         ask,
         message,
         signal: controller.signal,
         onText: (text) => setPartialReply((reply) => reply + text),
         onSource: (source) => setPartialSources((sources) => [...sources, source]),
+        onProposal: (proposal) => setProposals((current) => [...current, proposal]),
       })
     },
     onSuccess: async (outcome) => {
@@ -43,5 +46,13 @@ export function useAskTutor({ turnsQueryKey, ask }: UseAskTutorParams) {
     },
   })
 
-  return { askTutor, partialReply, partialSources, stop: () => controllerRef.current?.abort() }
+  return {
+    askTutor,
+    partialReply,
+    partialSources,
+    proposals,
+    dismissProposal: (dismissed: TutorEventTutorProposal) =>
+      setProposals((current) => current.filter((proposal) => proposal !== dismissed)),
+    stop: () => controllerRef.current?.abort(),
+  }
 }
