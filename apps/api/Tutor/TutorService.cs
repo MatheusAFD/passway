@@ -63,7 +63,7 @@ internal sealed class TutorService(AppDbContext db, TutorTurnRunner runner, Time
         Guid userId,
         Guid questionId,
         CancellationToken cancellationToken) =>
-        PracticeQueries.AvailableQuestions(db, notices.GetIds())
+        PracticeQueries.AnswerableQuestions(db, notices.GetIds(), userId)
             .Where(question => question.Id == questionId)
             .WithLastChoice(userId)
             .Select(attempt => new TutorQuestion(

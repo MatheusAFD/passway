@@ -281,6 +281,24 @@ public sealed class StudySessionTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Tutor_QuestionOfASessionWhoseExamNoticeChanged_StillAnswers()
+    {
+        await _ana.StudyForAsync("court");
+        var session = await _ana.StartAsync((await _ana.CreateExtraAsync(15, "atos")).Id);
+        await _ana.StopStudyingAsync("court");
+        await _ana.StudyForAsync("agency");
+        var questionId = session.Questions[0].Question.Id;
+        await _ana.AnswerAsync(session.Questions[..1]);
+
+        var response = await _ana.Client.PostAsJsonAsync(
+            $"/api/practice/questions/{questionId}/tutor-turns",
+            new { message = "Por quê?" },
+            Token);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [TestMethod]
     public async Task Answer_QuestionVoidedMeanwhile_IsNotWaitedFor()
     {
         await _ana.StudyForAsync("court");
