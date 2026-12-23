@@ -7,7 +7,7 @@ internal sealed class SampleTutorModel : ITutorModel
     private const string Reply =
         "Esta é uma resposta de exemplo, sem IA de verdade. "
         + "Ela aparece aos poucos para você ver como a tela funciona.\n\n"
-        + "Para receber respostas de verdade, configure a chave da Anthropic como o README mostra.";
+        + "Para receber respostas de verdade, ligue a sua assinatura do Claude ou do ChatGPT como o README mostra.";
 
     private static readonly TimeSpan PauseBetweenWords = TimeSpan.FromMilliseconds(60);
 
