@@ -132,7 +132,7 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
 
         var session = await db.GetSessionsOf(userId)
             .SingleOrDefaultAsync(session => session.Id == sessionId, cancellationToken);
-        if (session is null || !IsOfThisWeek(session))
+        if (session is null || !CanBeOpened(session))
         {
             return false;
         }

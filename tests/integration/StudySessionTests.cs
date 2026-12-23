@@ -356,6 +356,22 @@ public sealed class StudySessionTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Complete_StartedBeforeTheWeekEnded_IsStillAccepted()
+    {
+        await _ana.StudyForAsync("council");
+        var sunday = Monday.AddDays(6);
+        _ana.MoveTo(sunday, 23, 50);
+        var forgotten = (await _ana.CreateExtraAsync(15, "crimes")).Id;
+        var started = (await _ana.CreateExtraAsync(15, "crimes")).Id;
+        await _ana.StartAsync(started);
+        _ana.MoveTo(sunday.AddDays(1), 0, 5);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, await _ana.CompleteAsync(forgotten));
+        Assert.AreEqual(HttpStatusCode.NoContent, await _ana.CompleteAsync(started));
+        Assert.IsTrue((await _ana.GetSessionAsync(started)).IsCompleted);
+    }
+
+    [TestMethod]
     public async Task Extra_Unfinished_IsNeverMissedNorReplansTheWeek()
     {
         var planned = await _ana.PlanMondayAndWednesdayAsync();
