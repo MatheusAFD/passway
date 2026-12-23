@@ -167,6 +167,19 @@ public sealed class ExamImportTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task ImportAsync_QuestionRemovedWhileInStudySession_RejectsImport()
+    {
+        await ImportAsync(Exam(First, Second));
+        await AddStudySessionAsync(2);
+
+        var exception = await Assert.ThrowsExactlyAsync<ImportValidationException>(() => ImportAsync(Exam(First)));
+
+        Assert.AreEqual(
+            "prova: questão 2 está em uma sessão de estudo e não pode sair do arquivo",
+            Assert.ContainsSingle(exception.Errors));
+    }
+
+    [TestMethod]
     public async Task ImportAsync_ExamWithParts_StoresTheRulesAndReplacesTheParts()
     {
         var rules = Notice.Exam with
@@ -256,6 +269,39 @@ public sealed class ExamImportTests(TestContext testContext)
                     Position = 1,
                     QuestionId = (await db.Questions.SingleAsync(question => question.Number == number, Token)).Id,
                     Points = 1m,
+                },
+            ],
+        });
+        await db.SaveChangesAsync(Token);
+    }
+
+    private async Task AddStudySessionAsync(int number)
+    {
+        await using var db = CreateContext();
+        var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
+        db.Users.Add(user);
+        db.StudyWeeks.Add(new StudyWeek
+        {
+            UserId = user.Id,
+            StartsOn = new DateOnly(2027, 3, 1),
+            ExamNoticeId = (await db.ExamNotices.SingleAsync(Token)).Id,
+            ExamDate = null,
+            Sessions =
+            [
+                new()
+                {
+                    Date = new DateOnly(2027, 3, 1),
+                    StartsAt = new TimeOnly(19, 0),
+                    EndsAt = new TimeOnly(19, 50),
+                    Kind = StudySessionKind.Review,
+                    Questions =
+                    [
+                        new()
+                        {
+                            Position = 1,
+                            QuestionId = (await db.Questions.SingleAsync(question => question.Number == number, Token)).Id,
+                        },
+                    ],
                 },
             ],
         });

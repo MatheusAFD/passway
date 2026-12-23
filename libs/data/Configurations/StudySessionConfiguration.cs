@@ -14,5 +14,9 @@ internal sealed class StudySessionConfiguration : IEntityTypeConfiguration<Study
             .WithMany()
             .HasForeignKey(session => session.TopicId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(session => session.Questions)
+            .WithOne()
+            .HasForeignKey(question => question.StudySessionId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

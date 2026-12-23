@@ -18,5 +18,13 @@ public sealed class StudySession
 
     public Topic? Topic { get; init; }
 
+    public bool IsExtra { get; init; }
+
+    public DateTimeOffset? StartedAt { get; set; }
+
     public DateTimeOffset? CompletedAt { get; set; }
+
+    public DateTimeOffset? ReopenedAt { get; set; }
+
+    public ICollection<StudySessionQuestion> Questions { get; init; } = [];
 }

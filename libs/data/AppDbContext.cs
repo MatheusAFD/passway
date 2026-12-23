@@ -27,6 +27,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<StudySession> StudySessions => Set<StudySession>();
 
+    public DbSet<StudySessionQuestion> StudySessionQuestions => Set<StudySessionQuestion>();
+
     public DbSet<Exam> Exams => Set<Exam>();
 
     public DbSet<Question> Questions => Set<Question>();

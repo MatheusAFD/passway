@@ -60,12 +60,20 @@ internal sealed class ExamWriter(AppDbContext db, Dictionary<string, Topic> topi
             .OrderBy(question => question.Number)
             .Select(question => question.Number)
             .ToListAsync(cancellationToken);
+        var sessionNumbers = await db.Questions
+            .Where(question => missingIds.Contains(question.Id)
+                && db.StudySessionQuestions.Any(chosenQuestion => chosenQuestion.QuestionId == question.Id))
+            .OrderBy(question => question.Number)
+            .Select(question => question.Number)
+            .ToListAsync(cancellationToken);
         string[] errors =
         [
             .. answeredNumbers.Select(number =>
                 $"{file.Slug}: questão {number} já foi respondida e não pode sair do arquivo"),
             .. mockExamNumbers.Except(answeredNumbers).Select(number =>
                 $"{file.Slug}: questão {number} está em um simulado e não pode sair do arquivo"),
+            .. sessionNumbers.Except(answeredNumbers).Except(mockExamNumbers).Select(number =>
+                $"{file.Slug}: questão {number} está em uma sessão de estudo e não pode sair do arquivo"),
         ];
         if (errors.Length > 0)
         {
