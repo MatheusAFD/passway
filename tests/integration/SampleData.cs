@@ -44,10 +44,29 @@ internal static class SampleData
             Parts: []),
         [new("portugues", "Português", Weight: 1m, QuestionCount: 10, [new("Crase", ["crase"])])]);
 
+    public static readonly ExamNoticeFile Council = new(
+        "council",
+        "Conselho",
+        "CN",
+        "FGV",
+        2027,
+        new DateOnly(2027, 9, 12),
+        new(
+            DurationMinutes: 60,
+            OfficialDurationMinutes: null,
+            WrongAnswerPenalty: 0m,
+            MinimumScore: null,
+            Parts: []),
+        [
+            new("direito", "Direito", Weight: 1m, QuestionCount: 10, [new("Atos", ["atos"])]),
+            new("penal", "Penal", Weight: 1m, QuestionCount: 10, [new("Crimes", ["crimes"])]),
+        ]);
+
     private static readonly IReadOnlyList<CatalogSubject> Catalog =
     [
         new("portugues", "Língua Portuguesa", [new("crase", "Crase"), new("sintaxe", "Sintaxe")]),
         new("direito", "Direito Administrativo", [new("atos", "Atos administrativos")]),
+        new("penal", "Direito Penal", [new("crimes", "Crimes")]),
     ];
 
     public static Task LoadAsync(ApiFactory api, CancellationToken cancellationToken, params ExamFile[] exams) =>

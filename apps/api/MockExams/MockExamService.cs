@@ -23,15 +23,17 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             return (null, error);
         }
 
+        var studiedIds = db.StudyGoals.Where(goal => goal.UserId == userId).Select(goal => goal.ExamNoticeId);
         var fullExams = await db.ExamNotices
             .Where(notice => notice.Parts.Count > 0)
             .OrderByDescending(notice => notice.Id == chosenNotice.Id)
+            .ThenByDescending(notice => studiedIds.Contains(notice.Id))
             .ThenByDescending(notice => notice.Year)
             .ThenBy(notice => notice.Name)
             .Select(notice => new FullExamOptionResponse(
                 notice.Slug,
                 notice.Name,
-                notice.Id == chosenNotice.Id,
+                studiedIds.Contains(notice.Id),
                 notice.Parts.SelectMany(part => part.Exam.Questions).Count(question => question.UnusableReason == null),
                 notice.Parts.SelectMany(part => part.Exam.Questions).Count(question => question.UnusableReason != null),
                 notice.ExamDurationMinutes,
