@@ -43,6 +43,7 @@ services.AddScoped<AssistantTools>();
 services.AddScoped<PastConversations>();
 services.AddScoped<AssistantProposalTools>();
 services.AddScoped<AssistantService>();
+services.AddScoped<AssistantConversationService>();
 
 services.ConfigureHttpJsonOptions(options =>
 {
@@ -72,6 +73,7 @@ app.MapStudySessions();
 app.MapDaysOff();
 app.MapMockExams();
 app.MapAssistant();
+app.MapAssistantConversations();
 app.MapAiAccounts();
 if (configuration.UsesSubscriptions())
 {
