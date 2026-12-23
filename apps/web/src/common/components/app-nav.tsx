@@ -1,25 +1,42 @@
 import { places } from '@/common/utils/places'
-import { Link } from '@tanstack/react-router'
+import { cn } from '@repo/ui/lib/utils'
+import { Link, useRouterState } from '@tanstack/react-router'
+import type { CSSProperties } from 'react'
 
 export function AppNav() {
+  const activeIndex = useRouterState({
+    select: ({ location }) => places.findIndex(({ to }) => location.pathname.startsWith(to)),
+  })
+
   return (
     <nav
       aria-label="Principal"
-      className="z-30 grid grid-cols-5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:bg-card max-lg:px-1 max-lg:pb-[env(safe-area-inset-bottom)] lg:flex lg:flex-col lg:gap-0.5"
+      className="surface-deep z-30 grid grid-cols-5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:px-1 max-lg:pb-[env(safe-area-inset-bottom)] lg:relative lg:flex lg:flex-col lg:gap-1 lg:bg-transparent"
     >
+      <span
+        aria-hidden="true"
+        style={{ '--place': activeIndex } as CSSProperties}
+        className={cn(
+          'absolute transition-[translate,opacity] duration-300 ease-out-soft motion-reduce:transition-none',
+          'max-lg:top-1 max-lg:left-1 max-lg:h-12 max-lg:w-[calc((100%-0.5rem)/5)] max-lg:translate-x-[calc(var(--place)*100%)]',
+          'lg:inset-x-0 lg:top-0 lg:h-10 lg:translate-y-[calc(var(--place)*(100%+0.25rem))]',
+          activeIndex < 0 && 'opacity-0',
+        )}
+      >
+        <span className="mx-auto block size-full rounded-xl bg-accent max-lg:max-w-18" />
+      </span>
       {places.map(({ to, name, icon: Icon }) => (
         <Link
           key={to}
           to={to}
-          className="flex items-center rounded-lg font-medium transition-colors max-lg:min-h-14 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:text-xs lg:h-9 lg:gap-2.5 lg:px-2.5 lg:text-sm"
-          activeProps={{
-            className: 'text-primary lg:bg-primary-soft lg:text-primary-soft-foreground',
-          }}
-          inactiveProps={{
-            className: 'text-muted-foreground hover:text-foreground lg:hover:bg-accent',
-          }}
+          className="group relative flex items-center rounded-xl font-medium transition-colors max-lg:min-h-14 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:text-xs lg:h-10 lg:gap-3 lg:px-3 lg:text-sm"
+          activeProps={{ className: 'text-foreground' }}
+          inactiveProps={{ className: 'text-muted-foreground hover:text-foreground' }}
         >
-          <Icon aria-hidden="true" className="size-5 lg:size-[18px]" />
+          <Icon
+            aria-hidden="true"
+            className="size-5 transition-colors group-aria-[current=page]:text-light lg:size-[18px]"
+          />
           {name}
         </Link>
       ))}

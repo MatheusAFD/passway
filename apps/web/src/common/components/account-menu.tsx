@@ -32,11 +32,11 @@ export function AccountMenu({ email, onSignOut }: AccountMenuProps) {
     <Menu>
       <MenuTrigger
         aria-label="Sua conta"
-        className="flex h-11 items-center gap-2.5 rounded-lg px-1.5 text-left hover:bg-accent lg:w-full"
+        className="flex h-11 items-center gap-2.5 rounded-xl px-1.5 text-left hover:bg-accent lg:w-full"
       >
         <span
           aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary-soft-foreground uppercase"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-light text-sm font-semibold text-light-foreground uppercase"
         >
           {email.charAt(0)}
         </span>

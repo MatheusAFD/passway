@@ -33,7 +33,7 @@ export function StudyWeek({ week }: StudyWeekProps) {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-7 lg:gap-0 lg:divide-x lg:overflow-hidden lg:rounded-xl lg:border lg:bg-muted/60">
+      <div className="grid gap-6 lg:grid-cols-7 lg:gap-0 lg:divide-x lg:overflow-hidden lg:rounded-2xl lg:border lg:bg-card/70 lg:shadow-card">
         {groupByWeekDay(sessions, week).map((day) => (
           <StudyDay key={day.date} today={today} isDayOff={daysOff.includes(day.date)} {...day} />
         ))}

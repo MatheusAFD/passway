@@ -28,7 +28,7 @@ export function StudyDay({ date, today, isDayOff, sessions }: StudyDayProps) {
       aria-label={heading}
       className={cn(
         'min-w-0 lg:p-2',
-        isToday && 'lg:bg-primary-soft/50',
+        isToday && 'lg:bg-light-soft',
         isEmpty && !isDayOff && 'max-lg:hidden',
       )}
     >
@@ -38,7 +38,15 @@ export function StudyDay({ date, today, isDayOff, sessions }: StudyDayProps) {
           tabIndex={-1}
           className="flex items-baseline gap-2 text-sm font-semibold outline-none lg:flex-col lg:gap-0"
         >
-          <span className={cn(isToday && 'text-primary')}>{weekDay}</span>
+          <span className="flex items-center gap-1.5">
+            {isToday && (
+              <span
+                aria-hidden="true"
+                className="h-3 w-2.5 rounded-t-full rounded-b-[1px] bg-light"
+              />
+            )}
+            {weekDay}
+          </span>
           <span className="text-xs font-normal text-muted-foreground">{day}</span>
         </h2>
         {canTakeDayOff && (

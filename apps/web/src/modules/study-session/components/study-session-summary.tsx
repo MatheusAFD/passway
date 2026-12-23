@@ -1,7 +1,9 @@
 import { useSetSessionCompleted } from '@/modules/study-plan/hooks/use-set-session-completed'
 import type { StudySessionDetailsResponse } from '@repo/api-types'
+import { Arches } from '@repo/ui/components/arches'
 import { Button, buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
+import { cn } from '@repo/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { describeResult, summarizeAnswers } from '../utils/progress'
@@ -22,14 +24,26 @@ export function StudySessionSummary({ session, onAnswerRest }: StudySessionSumma
   }, [])
 
   return (
-    <Card>
-      <CardHeader>
-        <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
+    <Card
+      className={cn('relative overflow-clip', isCompleted && 'surface-deep border-transparent')}
+    >
+      {isCompleted && (
+        <Arches
+          isLit
+          className="absolute -bottom-px right-4 w-56 text-primary opacity-90 max-sm:-right-16 max-sm:opacity-30"
+        />
+      )}
+      <CardHeader className="relative sm:p-8 sm:pb-6">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-semibold tracking-tight outline-none"
+        >
           {isCompleted ? 'Sessão concluída' : 'Você chegou ao fim'}
         </h2>
         <p className="text-muted-foreground">{describeResult(summary)}</p>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="relative space-y-3 sm:px-8 sm:pb-8">
         <div className="flex flex-wrap gap-2">
           {isCompleted ? (
             <Link to="/dashboard" className={buttonVariants()}>

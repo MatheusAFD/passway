@@ -1,5 +1,5 @@
+import { TutorMark } from '@/modules/tutor/components/tutor-mark'
 import { Button } from '@repo/ui/components/button'
-import { MessageCircle } from '@repo/ui/components/icons'
 import {
   Sheet,
   SheetContent,
@@ -34,9 +34,9 @@ export function AssistantSheet() {
           variant="outline"
           size="sm"
           aria-keyshortcuts="Meta+K Control+K"
-          className="lg:justify-start lg:px-2.5"
+          className="relative rounded-xl lg:h-11 lg:justify-start lg:gap-3 lg:px-3"
         >
-          <MessageCircle aria-hidden="true" className="size-[18px] text-primary" />
+          <TutorMark className="size-[18px]" />
           Assistente
           {hydrated && (
             <span
@@ -56,7 +56,10 @@ export function AssistantSheet() {
         }}
       >
         <SheetHeader>
-          <SheetTitle>Assistente</SheetTitle>
+          <SheetTitle className="flex items-center gap-2.5">
+            <TutorMark className="size-6 text-primary" />
+            Assistente
+          </SheetTitle>
           <SheetDescription>
             Pergunte sobre a sua prova, o seu plano ou a matéria. Feito por IA, sem fonte conferida.
             Pode errar.

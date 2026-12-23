@@ -1,34 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  --background: oklch(0.982 0.002 165);
-  --foreground: oklch(0.22 0.008 170);
+  --background: oklch(0.973 0.008 160);
+  --foreground: oklch(0.23 0.022 168);
   --card: oklch(1 0 0);
-  --muted: oklch(0.962 0.003 165);
-  --muted-foreground: oklch(0.49 0.01 170);
-  --accent: oklch(0.945 0.004 165);
-  --border: oklch(0.915 0.004 165);
-  --input: oklch(0.86 0.006 165);
-  --primary: oklch(0.46 0.088 163);
+  --muted: oklch(0.962 0.009 160);
+  --muted-foreground: oklch(0.47 0.02 168);
+  --accent: oklch(0.935 0.016 160);
+  --border: oklch(0.905 0.012 162);
+  --input: oklch(0.84 0.016 162);
+  --primary: oklch(0.44 0.088 163);
   --primary-foreground: oklch(0.99 0.004 163);
   --primary-soft: oklch(0.95 0.028 163);
   --primary-soft-foreground: oklch(0.38 0.075 163);
   --destructive: oklch(0.53 0.19 27);
   --destructive-foreground: oklch(0.99 0 0);
   --destructive-soft: oklch(0.955 0.022 27);
-  --overlay: oklch(0.2 0.01 170 / 0.4);
+  --overlay: oklch(0.2 0.03 168 / 0.45);
+  --light: oklch(0.86 0.135 88);
+  --light-foreground: oklch(0.29 0.05 80);
+  --light-soft: oklch(0.98 0.024 92);
+  --deep: oklch(0.275 0.05 166);
+  --glow: oklch(0.93 0.055 152 / 0.42);
+  --card-shadow: 0 1px 2px oklch(0.3 0.05 165 / 0.05), 0 10px 28px -16px oklch(0.3 0.05 165 / 0.18);
   color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.178 0.005 170);
+  --background: oklch(0.18 0.016 168);
   --foreground: oklch(0.945 0.003 165);
-  --card: oklch(0.216 0.006 170);
-  --muted: oklch(0.256 0.007 170);
-  --muted-foreground: oklch(0.72 0.01 168);
-  --accent: oklch(0.276 0.008 170);
-  --border: oklch(0.295 0.008 170);
-  --input: oklch(0.38 0.01 170);
+  --card: oklch(0.22 0.019 168);
+  --muted: oklch(0.255 0.021 168);
+  --muted-foreground: oklch(0.74 0.02 165);
+  --accent: oklch(0.285 0.023 168);
+  --border: oklch(0.305 0.022 168);
+  --input: oklch(0.4 0.026 168);
   --primary: oklch(0.76 0.115 163);
   --primary-foreground: oklch(0.2 0.03 165);
   --primary-soft: oklch(0.31 0.045 164);
@@ -36,8 +42,40 @@
   --destructive: oklch(0.74 0.14 25);
   --destructive-foreground: oklch(0.2 0.03 25);
   --destructive-soft: oklch(0.31 0.055 25);
-  --overlay: oklch(0.1 0.005 170 / 0.6);
+  --overlay: oklch(0.1 0.015 170 / 0.65);
+  --light: oklch(0.84 0.125 88);
+  --light-foreground: oklch(0.27 0.05 80);
+  --light-soft: oklch(0.262 0.03 105);
+  --deep: oklch(0.225 0.038 167);
+  --glow: oklch(0.34 0.06 160 / 0.4);
+  --card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.03);
   color-scheme: dark;
+}
+
+@layer components {
+  .surface-deep {
+    --foreground: oklch(0.965 0.012 155);
+    --card: oklch(0.32 0.052 166);
+    --muted: oklch(0.34 0.05 166);
+    --muted-foreground: oklch(0.8 0.032 160);
+    --accent: oklch(0.36 0.052 166);
+    --border: oklch(0.38 0.048 166);
+    --input: oklch(0.44 0.05 166);
+    --primary: oklch(0.85 0.1 160);
+    --primary-foreground: oklch(0.24 0.045 166);
+    --primary-soft: oklch(0.38 0.056 166);
+    --primary-soft-foreground: oklch(0.95 0.035 158);
+    --destructive: oklch(0.8 0.1 28);
+    background-color: var(--deep);
+    color: var(--foreground);
+  }
+
+  .dark .surface-deep {
+    --card: oklch(0.262 0.04 167);
+    --muted: oklch(0.285 0.04 167);
+    --accent: oklch(0.3 0.042 167);
+    --border: oklch(0.32 0.04 167);
+  }
 }
 
 @theme inline {
@@ -64,9 +102,19 @@
   --color-input: var(--input);
   --color-ring: var(--primary);
   --color-overlay: var(--overlay);
+  --color-light: var(--light);
+  --color-light-foreground: var(--light-foreground);
+  --color-light-soft: var(--light-soft);
+  --color-deep: var(--deep);
+  --color-glow: var(--glow);
+  --shadow-card: var(--card-shadow);
 }
 
 @theme {
+  --font-sans: "Encode Sans", "Encode Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --radius-lg: 0.625rem;
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
 
@@ -75,6 +123,10 @@
   --animate-pop-in: pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-sheet-in: sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-sheet-out: sheet-out 180ms ease-in both;
+  --animate-rise: rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-draw: draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-stamp: stamp 320ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  --animate-listen: listen 1500ms ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -90,6 +142,32 @@
     from {
       opacity: 0;
       scale: 0.97;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes stamp {
+    from {
+      scale: 0.4;
+    }
+  }
+  @keyframes listen {
+    0%,
+    70%,
+    100% {
+      opacity: 0.25;
+    }
+    30% {
+      opacity: 1;
     }
   }
   @keyframes sheet-in {
@@ -109,6 +187,9 @@
     --animate-pop-in: fade-in 120ms ease-out both;
     --animate-sheet-in: fade-in 120ms ease-out both;
     --animate-sheet-out: fade-out 120ms ease-in both;
+    --animate-rise: none;
+    --animate-draw: none;
+    --animate-stamp: none;
   }
 }
 
@@ -129,6 +210,7 @@
   h2,
   h3 {
     text-wrap: balance;
+    font-stretch: 108%;
   }
   button:not(:disabled),
   summary {

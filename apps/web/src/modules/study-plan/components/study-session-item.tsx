@@ -19,7 +19,15 @@ export function StudySessionItem({ session, isUpcoming, isNext }: StudySessionIt
   const details = [subjectName, kind === 'Study' && formatSessionSteps(session)].filter(Boolean)
 
   return (
-    <li className="flex gap-3.5 py-4">
+    <li
+      className={cn(
+        'relative flex gap-3.5 rounded-xl px-3 py-4 transition-colors duration-300',
+        !isUpcoming &&
+          'before:absolute before:top-11 before:-bottom-3 before:left-6 before:w-0.5 before:-translate-x-1/2 last:before:hidden',
+        isCompleted ? 'before:bg-primary' : 'before:bg-border',
+        isNext && !isUpcoming && 'bg-light-soft',
+      )}
+    >
       {!isUpcoming && <SessionToggle id={id} title={title} isCompleted={isCompleted} />}
       <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 space-y-0.5">

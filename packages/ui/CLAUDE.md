@@ -17,6 +17,14 @@
 | Select | `@repo/ui/components/select` | `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, etc. |
 | Checkbox | `@repo/ui/components/checkbox` | `Checkbox` |
 | Table | `@repo/ui/components/table` | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, etc. |
+| Badge | `@repo/ui/components/badge` | `Badge` |
+| Menu | `@repo/ui/components/menu` | `Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuRadioItem`, `MenuGroup` |
+| ProgressBar | `@repo/ui/components/progress-bar` | `ProgressBar` |
+| Skeleton | `@repo/ui/components/skeleton` | `Skeleton` |
+| ArchGauge | `@repo/ui/components/arch-gauge` | `ArchGauge`, a share from 0 to 1 drawn along an arch |
+| Arches | `@repo/ui/components/arches` | `Arches`, the brand drawing for backgrounds |
+
+`.surface-deep` paints a dark green area and swaps the color tokens inside it, so the components above work there unchanged. The `light` color marks what comes now; do not use it for anything else.
 
 Or import everything from `@repo/ui` (barrel export).
 

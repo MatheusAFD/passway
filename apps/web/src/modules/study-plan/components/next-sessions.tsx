@@ -1,9 +1,9 @@
 import { HttpStatusCodes } from '@/common/constants/http-status-code'
 import { useFocusAfterChange } from '@/common/hooks/use-focus-after-change'
 import { ensureStudyWeekOptions } from '@repo/api-types/react-query'
+import { Arches } from '@repo/ui/components/arches'
 import { Button, buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
-import { ProgressBar } from '@repo/ui/components/progress-bar'
 import { Skeleton } from '@repo/ui/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -12,6 +12,7 @@ import { formatDayHeading, formatMissedDay } from '../utils/format'
 import { countSessionsDone, groupByDay } from '../utils/sessions'
 import { CancelDayOff } from './cancel-day-off'
 import { DayOffDialog } from './day-off-dialog'
+import { DayPath } from './day-path'
 import { StudySessionItem } from './study-session-item'
 
 function describeDay(date: string | undefined, today: string): string {
@@ -39,7 +40,7 @@ export function NextSessions() {
       </Card>
     )
   }
-  if (isPending) return <Skeleton className="h-64 rounded-xl" />
+  if (isPending) return <Skeleton className="h-64 rounded-2xl" />
   if (!week) {
     return (
       <Card>
@@ -64,23 +65,26 @@ export function NextSessions() {
   return (
     <section aria-labelledby={headingId}>
       <Card>
-        <CardHeader className="border-b">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2
-              id={headingId}
-              ref={headingRef}
-              tabIndex={-1}
-              className="font-semibold outline-none"
-            >
-              {isDayOff ? 'Hoje é folga' : describeDay(nextDay?.date, today)}
-            </h2>
-            {hasProgress && (
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {`${done} de ${total} feitas`}
-              </p>
-            )}
+        <CardHeader className="surface-deep relative gap-2 overflow-clip rounded-t-2xl sm:p-6">
+          <Arches className="absolute -top-8 -right-16 w-80 text-primary opacity-15" />
+          <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <div className="space-y-1">
+              <h2
+                id={headingId}
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-xl font-semibold tracking-tight outline-none"
+              >
+                {isDayOff ? 'Hoje é folga' : describeDay(nextDay?.date, today)}
+              </h2>
+              {hasProgress && (
+                <p className="text-sm text-muted-foreground tabular-nums">
+                  {`${done} de ${total} feitas`}
+                </p>
+              )}
+            </div>
+            {hasProgress && <DayPath sessions={nextDay.sessions} nextSessionId={nextSessionId} />}
           </div>
-          {hasProgress && <ProgressBar share={done / total} className="mt-2" />}
           {isExamDay && <CardDescription>Hoje é o dia da prova. Boa prova!</CardDescription>}
           {isDayOff && !isExamDay && (
             <CardDescription>
@@ -97,9 +101,9 @@ export function NextSessions() {
           )}
         </CardHeader>
         {(nextDay || !isDayOff) && (
-          <CardContent className="pb-1">
+          <CardContent className="px-2 py-2 sm:px-3">
             {nextDay ? (
-              <ul className="divide-y">
+              <ul>
                 {nextDay.sessions.map((session) => (
                   <StudySessionItem
                     key={session.id}
@@ -110,7 +114,7 @@ export function NextSessions() {
                 ))}
               </ul>
             ) : (
-              <p className="py-5 text-sm text-muted-foreground">
+              <p className="px-3 py-4 text-sm text-muted-foreground">
                 Nada marcado até domingo. Aproveite para descansar.
               </p>
             )}

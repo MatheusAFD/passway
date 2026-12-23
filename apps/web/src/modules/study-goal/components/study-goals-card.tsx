@@ -2,8 +2,8 @@ import { formatScoreShare } from '@/common/utils/format'
 import { formatDaysLeft } from '@/modules/exam-notices/utils/format'
 import type { StudyGoalResponse } from '@repo/api-types'
 import { getStudyGoalsProgressOptions } from '@repo/api-types/react-query'
+import { ArchGauge } from '@repo/ui/components/arch-gauge'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
-import { ProgressBar } from '@repo/ui/components/progress-bar'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
@@ -39,13 +39,17 @@ export function StudyGoalsCard({ studyGoals, today }: StudyGoalsCardProps) {
                   <Link
                     to="/exam-notices/$slug"
                     params={{ slug: examNoticeSlug }}
-                    className="block space-y-2 rounded-lg p-3 hover:bg-muted"
+                    className="flex items-center gap-4 rounded-xl p-3 transition-colors hover:bg-muted"
                   >
-                    <span className="block text-sm font-medium">{examNoticeName}</span>
-                    <ProgressBar share={share} />
-                    <span className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
-                      <span>{formatDaysLeft(examDate, today)}</span>
-                      <span>{`${formatScoreShare(share, 1)} estudado`}</span>
+                    <ArchGauge share={share} className="h-13 w-10.5" />
+                    <span className="min-w-0 space-y-1">
+                      <span className="block text-sm leading-snug font-medium">
+                        {examNoticeName}
+                      </span>
+                      <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
+                        <span>{formatDaysLeft(examDate, today)}</span>
+                        <span>{`${formatScoreShare(share, 1)} estudado`}</span>
+                      </span>
                     </span>
                   </Link>
                 </li>

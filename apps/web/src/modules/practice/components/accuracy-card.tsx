@@ -1,5 +1,6 @@
 import { formatScoreShare } from '@/common/utils/format'
 import type { PracticeProgressResponse } from '@repo/api-types'
+import { ArchGauge } from '@repo/ui/components/arch-gauge'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
 import { Link } from '@tanstack/react-router'
@@ -22,16 +23,21 @@ export function AccuracyCard({ progress }: AccuracyCardProps) {
           </h2>
         </CardHeader>
         <CardContent className="space-y-4">
-          {answered > 0 && (
-            <p aria-hidden="true" className="text-3xl font-semibold tracking-tight tabular-nums">
-              {formatScoreShare(correct, answered)}
+          <div className="flex items-end gap-4">
+            {answered > 0 && (
+              <div aria-hidden="true" className="relative">
+                <ArchGauge share={correct / answered} className="h-25 w-20" />
+                <p className="absolute inset-x-0 bottom-2 text-center text-xl font-semibold tracking-tight tabular-nums">
+                  {formatScoreShare(correct, answered)}
+                </p>
+              </div>
+            )}
+            <p className="pb-1 text-sm text-muted-foreground">
+              {answered > 0
+                ? formatCorrectCount(progress)
+                : 'Aparecem aqui quando você responder questões.'}
             </p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            {answered > 0
-              ? formatCorrectCount(progress)
-              : 'Aparecem aqui quando você responder questões.'}
-          </p>
+          </div>
           {wrongCount > 0 ? (
             <Link
               to="/practice/questions"

@@ -6,7 +6,10 @@ interface CardProps extends ComponentProps<'div'> {}
 export function Card(props: CardProps) {
   const { className, ...rest } = props
   return (
-    <div className={cn('rounded-xl border bg-card text-card-foreground', className)} {...rest} />
+    <div
+      className={cn('rounded-2xl border bg-card shadow-card text-card-foreground', className)}
+      {...rest}
+    />
   )
 }
 

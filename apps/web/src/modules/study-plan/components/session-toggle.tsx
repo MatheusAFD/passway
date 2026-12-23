@@ -18,18 +18,22 @@ export function SessionToggle({ id, title, isCompleted }: SessionToggleProps) {
       title={isCompleted ? 'Desfazer' : 'Marcar como concluída'}
       disabled={setCompleted.isPending}
       onClick={() => setCompleted.mutate({ id, isCompleted: !isCompleted })}
-      className="group -m-2.5 flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-60"
+      className="group relative -m-2.5 flex size-11 shrink-0 items-center justify-center rounded-xl disabled:opacity-60"
     >
       <span
         className={cn(
-          'flex size-6 items-center justify-center rounded-full border-2 transition-colors',
+          'flex h-7 w-6 items-center justify-center rounded-t-full rounded-b-sm border-2 bg-card transition-colors duration-300',
           isCompleted
             ? 'border-primary bg-primary text-primary-foreground'
-            : 'border-muted-foreground/50 text-transparent group-hover:border-primary group-hover:text-primary',
+            : 'border-muted-foreground/60 text-transparent group-hover:border-primary group-hover:text-primary',
           setCompleted.isError && 'border-destructive',
         )}
       >
-        <Check aria-hidden="true" strokeWidth={3} className="size-3.5" />
+        <Check
+          aria-hidden="true"
+          strokeWidth={3}
+          className={cn('size-3.5', isCompleted && 'animate-stamp')}
+        />
       </span>
       {setCompleted.isError && (
         <span role="alert" className="sr-only">

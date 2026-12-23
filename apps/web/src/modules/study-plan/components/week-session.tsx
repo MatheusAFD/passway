@@ -15,7 +15,12 @@ export function WeekSession({ session, isUpcoming }: WeekSessionProps) {
   const title = describeSessionTitle(session)
 
   return (
-    <li className="space-y-0.5 rounded-lg border bg-card p-2.5">
+    <li
+      className={cn(
+        'space-y-0.5 rounded-xl border bg-card p-2.5 transition-colors duration-300',
+        isCompleted && 'border-transparent bg-primary-soft/60',
+      )}
+    >
       <div className="flex items-start justify-between gap-1">
         <p className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {`${formatTime(session.startsAt)} · ${formatDuration(countSessionMinutes(session))}`}

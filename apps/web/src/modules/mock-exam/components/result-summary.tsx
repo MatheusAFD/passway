@@ -1,5 +1,6 @@
 import { formatScoreShare } from '@/common/utils/format'
 import type { MockExamResultResponse } from '@repo/api-types'
+import { ArchGauge } from '@repo/ui/components/arch-gauge'
 import { Card, CardContent } from '@repo/ui/components/card'
 import { formatMinimum, formatNumber, formatPenalty, formatPoints } from '../utils/format'
 
@@ -13,18 +14,21 @@ export function ResultSummary({ result }: ResultSummaryProps) {
   return (
     <Card>
       <CardContent className="space-y-4 pt-5">
-        <div className="space-y-1">
-          <p className="text-2xl font-semibold tracking-tight">
-            {`${formatPoints(points)} de ${formatNumber(maxPoints)} (${formatScoreShare(points, maxPoints)})`}
-          </p>
-          {reachedMinimum !== null && (
-            <p>
-              {`${formatMinimum({ points, minimumPoints, reachedMinimum })} O mínimo não garante vaga.`}
+        <div className="flex items-end gap-5">
+          <ArchGauge share={points / maxPoints} className="h-20 w-16" />
+          <div className="space-y-1">
+            <p className="text-2xl font-semibold tracking-tight">
+              {`${formatPoints(points)} de ${formatNumber(maxPoints)} (${formatScoreShare(points, maxPoints)})`}
             </p>
-          )}
-          {result.kind === 'ShortExam' && (
-            <p>É uma estimativa: com poucas questões, a nota oscila bastante.</p>
-          )}
+            {reachedMinimum !== null && (
+              <p>
+                {`${formatMinimum({ points, minimumPoints, reachedMinimum })} O mínimo não garante vaga.`}
+              </p>
+            )}
+            {result.kind === 'ShortExam' && (
+              <p>É uma estimativa: com poucas questões, a nota oscila bastante.</p>
+            )}
+          </div>
         </div>
         <p>
           {`Certas ${result.correct} · Erradas ${result.wrong} · Em branco ${result.blank}`}

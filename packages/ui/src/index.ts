@@ -1,3 +1,5 @@
+export { ArchGauge } from './components/arch-gauge'
+export { Arches } from './components/arches'
 export { Button, buttonVariants } from './components/button'
 export { Badge } from './components/badge'
 export { ProgressBar } from './components/progress-bar'

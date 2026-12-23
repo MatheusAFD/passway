@@ -1,3 +1,35 @@
 @import "tailwindcss";
 @import "@repo/ui/styles";
 @source "../../../packages/ui/src";
+
+@font-face {
+  font-family: "Encode Sans";
+  font-style: normal;
+  font-weight: 400 650;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url("/fonts/encode-sans-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Encode Sans Fallback";
+  src: local("Arial");
+  size-adjust: 101%;
+  ascent-override: 96%;
+  descent-override: 26%;
+}
+
+@layer components {
+  .page-content > * > * {
+    animation: var(--animate-rise);
+  }
+  .page-content > * > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .page-content > * > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .page-content > * > :nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
+}
