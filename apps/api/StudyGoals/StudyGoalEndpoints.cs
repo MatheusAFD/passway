@@ -14,6 +14,10 @@ internal static class StudyGoalEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/", ListAsync).WithName("ListStudyGoals");
+        group.MapGet("/progress", GetProgressAsync).WithName("GetStudyGoalsProgress");
+        group.MapGet("/{slug}/impact", GetImpactAsync)
+            .WithName("GetStudyGoalImpact")
+            .ProducesProblem(StatusCodes.Status404NotFound);
         group.MapPut("/{slug}", SaveAsync)
             .WithName("SaveStudyGoal")
             .ProducesValidationProblem()
@@ -29,6 +33,21 @@ internal static class StudyGoalEndpoints
         StudyGoalService goals,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await goals.ListAsync(user.GetUserId(), cancellationToken));
+
+    private static async Task<Ok<IReadOnlyList<StudyGoalProgressResponse>>> GetProgressAsync(
+        ClaimsPrincipal user,
+        StudyGoalProgressService progress,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await progress.GetProgressAsync(user.GetUserId(), cancellationToken));
+
+    private static async Task<Results<Ok<StudyGoalImpactResponse>, NotFound>> GetImpactAsync(
+        string slug,
+        ClaimsPrincipal user,
+        StudyGoalProgressService progress,
+        CancellationToken cancellationToken) =>
+        await progress.GetImpactAsync(user.GetUserId(), slug, cancellationToken) is { } impact
+            ? TypedResults.Ok(impact)
+            : TypedResults.NotFound();
 
     private static async Task<Results<Ok<StudyGoalResponse>, NotFound, ProblemHttpResult>> SaveAsync(
         string slug,

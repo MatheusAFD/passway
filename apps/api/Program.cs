@@ -33,6 +33,7 @@ services.AddMagicLinkAuth(configuration);
 services.AddTutor(configuration);
 services.AddAiAccounts(configuration);
 services.AddScoped<StudyGoalService>();
+services.AddScoped<StudyGoalProgressService>();
 services.AddScoped<StudyPlanService>();
 services.AddScoped<DayOffService>();
 services.AddScoped<StudySessionService>();
