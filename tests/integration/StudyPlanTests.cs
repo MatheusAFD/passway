@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Passway.Domain.Exams;
 
@@ -17,6 +18,15 @@ public sealed class StudyPlanTests(TestContext testContext)
     private static readonly DateOnly Wednesday = Monday.AddDays(2);
     private static readonly Time[] MondayAndWednesday =
         [new("Monday", "19:00:00", "20:30:00"), new("Wednesday", "19:00:00", "19:50:00")];
+
+    private static readonly Time[] WeekNights =
+    [
+        new("Monday", "19:00:00", "19:50:00"),
+        new("Tuesday", "19:00:00", "19:50:00"),
+        new("Wednesday", "19:00:00", "19:50:00"),
+        new("Thursday", "19:00:00", "19:50:00"),
+        new("Friday", "19:00:00", "19:50:00"),
+    ];
 
     private static readonly ExamFile Exam = new(
         "exam",
@@ -402,7 +412,7 @@ public sealed class StudyPlanTests(TestContext testContext)
             new WeekNotice("court", "Tribunal", new DateOnly(2027, 6, 14), week.Forecast),
             Assert.ContainsSingle(week.ExamNotices));
         CollectionAssert.AreEqual(
-            new[] { "court", "court", "" },
+            new[] { "court", "court", "court" },
             week.Sessions.Select(session => string.Join(' ', session.ExamNoticeSlugs)).ToArray());
     }
 
@@ -424,6 +434,178 @@ public sealed class StudyPlanTests(TestContext testContext)
         CollectionAssert.AreEqual(
             new[] { "agency", "court" },
             week.Sessions.First(session => session.TopicSlug == "crase").ExamNoticeSlugs);
+    }
+
+    [TestMethod]
+    public async Task Week_TwoGoals_StudiesASharedTopicOnceForBoth()
+    {
+        await PrepareAsync();
+        await SaveGoalAsync("agency", Monday.AddDays(8));
+
+        Assert.AreEqual(
+            "03-01 19:00 crase [agency court], 03-01 20:00 atos [court], 03-03 19:00 Review [agency court]",
+            DescribeWithNotices(await GetWeekAsync()));
+    }
+
+    [TestMethod]
+    [DataRow("Normal", "crase")]
+    [DataRow("High", "atos")]
+    public async Task Week_HighGoal_WeighsMore(string courtPriority, string firstTopic)
+    {
+        await PrepareAsync();
+        await SaveGoalAsync("agency", examDate: null);
+        await SaveGoalAsync("court", examDate: null, courtPriority);
+
+        Assert.AreEqual(firstTopic, (await GetWeekAsync()).Sessions[0].TopicSlug);
+    }
+
+    [TestMethod]
+    public async Task Week_ExamInTheMiddle_BlocksThatDayAndGoesOnWithTheOther()
+    {
+        await PrepareCourtOnWednesdayAsync();
+
+        Assert.AreEqual(
+            "03-01 19:00 atos [court], 03-02 19:00 crase [court agency], "
+                + "03-04 19:00 crase [agency], 03-05 19:00 Review [agency]",
+            DescribeWithNotices(await GetWeekAsync()));
+    }
+
+    [TestMethod]
+    public async Task Week_ExamHappened_KeepsTheWeekAsItWasPlanned()
+    {
+        await PrepareCourtOnWednesdayAsync();
+        var before = await GetWeekAsync();
+        await CompleteAsync(before.Sessions[0].Id);
+        await CompleteAsync(before.Sessions[1].Id);
+        var plannedAt = await GetPlannedAtAsync();
+        MoveTo(Wednesday.AddDays(1), 8);
+
+        var after = await GetWeekAsync();
+
+        Assert.AreEqual(plannedAt, await GetPlannedAtAsync());
+        Assert.AreEqual(DescribeWithNotices(before), DescribeWithNotices(after));
+        CollectionAssert.AreEqual(Ids(before), Ids(after));
+        Assert.AreEqual(3, before.Sessions[0].QuestionCount);
+        Assert.AreEqual(3, after.Sessions[0].QuestionCount);
+        Assert.AreEqual("agency", Assert.ContainsSingle(after.ExamNotices).Slug);
+    }
+
+    [TestMethod]
+    public async Task Week_PlannedAgainAfterAnExam_StillNamesItInWhatWasStudied()
+    {
+        await PrepareCourtOnWednesdayAsync();
+        var before = await GetWeekAsync();
+        await CompleteAsync(before.Sessions[0].Id);
+        var plannedAt = await GetPlannedAtAsync();
+        MoveTo(Wednesday.AddDays(1), 8);
+
+        var after = await GetWeekAsync();
+
+        Assert.AreNotEqual(plannedAt, await GetPlannedAtAsync());
+        Assert.AreEqual(before.Sessions[0].Id, after.Sessions[0].Id);
+        Assert.AreEqual(DescribeWithNotices(before), DescribeWithNotices(after));
+        CollectionAssert.AreEqual(Ids(after), Ids(await GetWeekAsync()));
+    }
+
+    [TestMethod]
+    public async Task Week_GoalOfAPastExamRemoved_StaysTheSameAndReadableByTheAssistant()
+    {
+        await PrepareCourtOnWednesdayAsync();
+        var before = await GetWeekAsync();
+        await CompleteAsync(before.Sessions[0].Id);
+        await CompleteAsync(before.Sessions[1].Id);
+        MoveTo(Wednesday.AddDays(1), 8);
+        await RemoveGoalAsync("court");
+
+        var after = await GetWeekAsync();
+
+        CollectionAssert.AreEqual(Ids(before), Ids(after));
+        Assert.AreEqual(
+            "03-01 19:00 atos [], 03-02 19:00 crase [agency], 03-04 19:00 crase [agency], 03-05 19:00 Review [agency]",
+            DescribeWithNotices(after));
+        Assert.AreEqual(4, await CountSessionsSeenByTheAssistantAsync());
+    }
+
+    [TestMethod]
+    public async Task Week_GoalAdded_ReplansOnlyTheFuture()
+    {
+        await SetGoalAsync("court", Monday.AddDays(60));
+        await SetRoutineAsync(WeekNights);
+        var before = await GetWeekAsync();
+        await CompleteAsync(before.Sessions[0].Id);
+        MoveTo(Tuesday, 19, 10);
+        await SaveGoalAsync("agency", Monday.AddDays(20));
+
+        var after = await GetWeekAsync();
+
+        CollectionAssert.AreEqual(Ids(before)[..2], Ids(after)[..2]);
+        Assert.IsTrue(after.Sessions[0].IsCompleted);
+        Assert.IsEmpty(Ids(before)[2..].Intersect(Ids(after)));
+        Assert.Contains("agency", after.Sessions[2].ExamNoticeSlugs);
+    }
+
+    [TestMethod]
+    public async Task Week_GoalRemoved_DropsItsTopicsFromTheFuture()
+    {
+        await PrepareAsync();
+        await SaveGoalAsync("agency", Monday.AddDays(8));
+        await SetRoutineAsync(WeekNights);
+        await CompleteAsync((await GetWeekAsync()).Sessions[0].Id);
+        await RemoveGoalAsync("court");
+
+        var week = await GetWeekAsync();
+
+        Assert.IsTrue(week.Sessions[0].IsCompleted);
+        Assert.IsTrue(week.Sessions.Skip(1).All(session => session.TopicSlug is "crase" or null));
+        Assert.IsTrue(week.Sessions.All(session => session.ExamNoticeSlugs is ["agency"]));
+    }
+
+    [TestMethod]
+    public async Task Week_OfficialDateChanged_IsPlannedAgain()
+    {
+        await PrepareAsync();
+        await GetWeekAsync();
+        await using (var db = _api.CreateContext())
+        {
+            await db.ExamNotices
+                .Where(notice => notice.Slug == "court")
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(notice => notice.ExamDate, (DateOnly?)Wednesday),
+                    Token);
+        }
+
+        var week = await GetWeekAsync();
+
+        Assert.AreEqual("03-01 19:00 atos, 03-01 20:00 crase", Describe(week));
+        Assert.AreEqual(Wednesday, week.ExamDate);
+    }
+
+    [TestMethod]
+    public async Task Week_Forecasts_ShareTheHoursAndStopAtEachExam()
+    {
+        await SetGoalAsync("court", Monday.AddDays(7));
+        await SaveGoalAsync("agency", Monday.AddDays(60));
+        await SetRoutineAsync([MondayAndWednesday[1]]);
+
+        var week = await GetWeekAsync();
+
+        Assert.AreEqual("03-03 19:00 atos", Describe(week));
+        Assert.AreEqual(new Forecast(50, CoveredTopics: 1, TotalTopics: 3, 0.75m), week.ExamNotices[0].Forecast);
+        Assert.AreEqual(new Forecast(450, CoveredTopics: 1, TotalTopics: 1, 1m), week.ExamNotices[1].Forecast);
+    }
+
+    [TestMethod]
+    public async Task Week_TopicStudiedAfterTheFirstExam_CountsOnlyForTheOther()
+    {
+        await SetGoalAsync("court", Tuesday);
+        await SaveGoalAsync("agency", Monday.AddDays(8));
+        await SetRoutineAsync([MondayAndWednesday[1]]);
+
+        var week = await GetWeekAsync();
+
+        Assert.AreEqual("03-03 19:00 crase [agency]", DescribeWithNotices(week));
+        Assert.AreEqual(new Forecast(0, CoveredTopics: 0, TotalTopics: 3, 0m), week.ExamNotices[0].Forecast);
+        Assert.AreEqual(new Forecast(50, CoveredTopics: 1, TotalTopics: 1, 1m), week.ExamNotices[1].Forecast);
     }
 
     [TestMethod]
@@ -497,7 +679,7 @@ public sealed class StudyPlanTests(TestContext testContext)
         await SaveGoalAsync("agency", Monday.AddDays(8));
         var completedId = (await GetWeekAsync()).Sessions[0].Id;
         await CompleteAsync(completedId);
-        (await _client.DeleteAsync("/api/study-goals/agency", Token)).EnsureSuccessStatusCode();
+        await RemoveGoalAsync("agency");
 
         var week = await GetWeekAsync();
 
@@ -593,6 +775,11 @@ public sealed class StudyPlanTests(TestContext testContext)
     private static string Describe(Week week) => string.Join(
         ", ", week.Sessions.Select(session => $"{session.Date:MM-dd} {session.StartsAt[..5]} {session.TopicSlug ?? session.Kind}"));
 
+    private static string DescribeWithNotices(Week week) => string.Join(
+        ", ",
+        week.Sessions.Select(session =>
+            $"{session.Date:MM-dd} {session.StartsAt[..5]} {session.TopicSlug ?? session.Kind} [{string.Join(' ', session.ExamNoticeSlugs)}]"));
+
     private static Guid[] Ids(Week week) => [.. week.Sessions.Select(session => session.Id)];
 
     private void MoveTo(DateOnly date, int hour, int minute = 0) =>
@@ -606,6 +793,16 @@ public sealed class StudyPlanTests(TestContext testContext)
         await SetGoalAsync("court", examDate);
         await SetRoutineAsync(MondayAndWednesday);
     }
+
+    private async Task PrepareCourtOnWednesdayAsync()
+    {
+        await SetGoalAsync("court", Wednesday);
+        await SaveGoalAsync("agency", examDate: null);
+        await SetRoutineAsync(WeekNights);
+    }
+
+    private async Task RemoveGoalAsync(string slug) =>
+        (await _client.DeleteAsync($"/api/study-goals/{slug}", Token)).EnsureSuccessStatusCode();
 
     private async Task SetGoalAsync(string slug, DateOnly? examDate = null)
     {
@@ -654,6 +851,16 @@ public sealed class StudyPlanTests(TestContext testContext)
         var response = await _client.PostAsJsonAsync(
             "/api/practice/answers", new { questionId = question!.Id, choice }, Token);
         response.EnsureSuccessStatusCode();
+    }
+
+    private async Task<int> CountSessionsSeenByTheAssistantAsync()
+    {
+        _api.Tutor.ToolCalls = [new("get_study_week")];
+        var response = await _client.PostAsJsonAsync("/api/assistant/turns", new { message = "Como está minha semana?" }, Token);
+        response.EnsureSuccessStatusCode();
+        await response.Content.ReadAsStringAsync(Token);
+        using var week = JsonDocument.Parse(_api.Tutor.ToolResults[^1]);
+        return week.RootElement.GetProperty("sessions").GetArrayLength();
     }
 
     private async Task<HttpStatusCode> CompleteAsync(Guid id) =>
