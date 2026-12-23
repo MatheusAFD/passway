@@ -12,6 +12,7 @@ using Passway.Api.Tutor;
 using Passway.Data;
 using Passway.Data.Entities;
 using Passway.Domain;
+using Passway.Domain.Exams;
 
 namespace Passway.Api.Assistant;
 
@@ -21,6 +22,8 @@ internal sealed class AssistantTools(
     MockExamService mockExams,
     TimeProvider clock)
 {
+    private const string ExamNoticeParameter = "exam_notice";
+
     private const string TopicParameter = "topic";
 
     private const string OnlyWrongParameter = "only_wrong";
@@ -33,6 +36,11 @@ internal sealed class AssistantTools(
 
     private const int MaxWeakTopics = 5;
 
+    private static readonly TutorToolParameter ExamNotice = new(
+        ExamNoticeParameter,
+        "string",
+        "Nome do edital, como a pessoa disse. Sem isso, a consulta vale para todos os editais dela.");
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -44,50 +52,95 @@ internal sealed class AssistantTools(
     [
         new(
             "get_exam_notice",
-            "Edital que a pessoa escolheu: nome, banca, data da prova, dias que faltam, nota mínima e o peso de "
-                + "cada matéria. Use para falar da prova ou do que mais vale pontos.",
+            "Editais para os quais a pessoa estuda: nome, banca, data da prova, dias que faltam, nota mínima e o peso "
+                + "de cada matéria. Use para falar da prova ou do que mais vale pontos.",
             TutorSource.ExamNotice,
-            Parameters: [],
-            (_, cancellationToken) => GetExamNoticeAsync(notices[0], cancellationToken)),
+            [ExamNotice],
+            (input, cancellationToken) => AnswerAboutAsync(
+                notices,
+                input,
+                asked => GetExamNoticesAsync(asked, cancellationToken))),
         new(
             "get_progress",
             "Acertos da pessoa nas questões de prática e de simulado, pela última resposta em cada questão. Sem "
-                + "topic, traz o total por matéria e os assuntos mais fracos. Com topic, detalha os assuntos.",
+                + "topic, traz o total geral, em que uma questão de dois editais conta uma vez, o total e as matérias "
+                + "de cada edital e os assuntos mais fracos. Com topic, detalha os assuntos.",
             TutorSource.Progress,
-            [new(TopicParameter, "string", "Matéria ou assunto, como \"Direito Administrativo\" ou \"crase\".")],
-            (input, cancellationToken) => GetProgressAsync(userId, notices[0].Id, input, cancellationToken)),
+            [
+                ExamNotice,
+                new(TopicParameter, "string", "Matéria ou assunto, como \"Direito Administrativo\" ou \"crase\"."),
+            ],
+            (input, cancellationToken) => AnswerAboutAsync(
+                notices,
+                input,
+                asked => GetProgressAsync(userId, asked, input, cancellationToken))),
         new(
             "get_study_week",
-            "Sessões de estudo desta semana, com dia, horário, assunto e se já foram feitas. Diz também a data de "
-                + "hoje. Use para \"o que estudo hoje\" e para falar do plano.",
+            "Sessões de estudo desta semana, que é uma só para todos os editais, com dia, horário, assunto, os "
+                + "editais em que ele cai e se já foram feitas. Diz também a data de hoje. Use para \"o que estudo "
+                + "hoje\" e para falar do plano. Com exam_notice, ficam de fora as revisões, que valem para todos.",
             TutorSource.StudyWeek,
-            Parameters: [],
-            (_, cancellationToken) => GetStudyWeekAsync(userId, cancellationToken)),
+            [ExamNotice],
+            (input, cancellationToken) => AnswerAboutAsync(
+                notices,
+                input,
+                asked => GetStudyWeekAsync(userId, notices, asked, cancellationToken))),
         new(
             "get_answered_questions",
             $"Questões que a pessoa já respondeu, da mais recente para a mais antiga, até {MaxQuestions} por vez, com "
-                + "enunciado, gabarito oficial e a resposta dela. Use para explicar erros.",
+                + "enunciado, gabarito oficial, a resposta dela e os editais em que o assunto cai. Use para explicar "
+                + "erros.",
             TutorSource.Questions,
             [
+                ExamNotice,
                 new(TopicParameter, "string", "Matéria ou assunto. Sem isso, traz de todos."),
                 new(OnlyWrongParameter, "boolean", "true traz só as erradas e é o padrão. false traz todas."),
                 new(SkipParameter, "integer", "Quantas pular, para ver as seguintes."),
             ],
-            (input, cancellationToken) => GetAnsweredQuestionsAsync(userId, notices[0].Id, input, cancellationToken)),
+            (input, cancellationToken) => AnswerAboutAsync(
+                notices,
+                input,
+                asked => GetAnsweredQuestionsAsync(userId, asked, input, cancellationToken))),
         new(
             "get_mock_exams",
-            $"Últimos {MaxMockExams} simulados entregues, com nota, e o desempenho por matéria do mais recente.",
+            $"Últimos {MaxMockExams} simulados entregues, com o edital e a nota de cada um, e o desempenho por matéria "
+                + "do mais recente. Sem exam_notice, inclui os de editais que a pessoa deixou de estudar.",
             TutorSource.MockExams,
-            Parameters: [],
-            (_, cancellationToken) => GetMockExamsAsync(userId, cancellationToken)),
+            [ExamNotice],
+            (input, cancellationToken) => AnswerAboutAsync(
+                notices,
+                input,
+                asked => GetMockExamsAsync(
+                    userId,
+                    input.GetString(ExamNoticeParameter) is null ? null : asked,
+                    cancellationToken))),
     ];
+
+    private static Task<string> AnswerAboutAsync(
+        IReadOnlyList<StudiedNotice> notices,
+        TutorToolInput input,
+        Func<IReadOnlyList<StudiedNotice>, Task<string>> answerAsync)
+    {
+        var wanted = input.GetString(ExamNoticeParameter);
+        IReadOnlyList<StudiedNotice> asked =
+            wanted is null ? notices : [.. notices.Where(notice => IsAbout(notice.Name, wanted))];
+        return asked.Count == 0 ? Task.FromResult(ExplainUnknownNotice(notices)) : answerAsync(asked);
+    }
+
+    private static string ExplainUnknownNotice(IReadOnlyList<StudiedNotice> notices) => Serialize(new
+    {
+        message = "A pessoa não estuda para esse edital.",
+        examNotices = GetNames(notices),
+    });
+
+    private static IReadOnlyList<string> GetNames(IEnumerable<StudiedNotice> notices) =>
+        [.. notices.Select(notice => notice.Name)];
+
+    private static string JoinNames(IEnumerable<StudiedNotice> notices) => string.Join(", ", GetNames(notices));
 
     private static string Serialize(object value) => JsonSerializer.Serialize(value, JsonOptions);
 
     private static string Explain(string message) => Serialize(new { message });
-
-    private static decimal? GetPercent(decimal part, decimal total) =>
-        total == 0 ? null : Math.Round(part / total * 100, MidpointRounding.AwayFromZero);
 
     private static bool IsAbout(string name, string wanted)
     {
@@ -103,51 +156,55 @@ internal sealed class AssistantTools(
         .Normalize(NormalizationForm.FormD)
         .Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark));
 
-    private static List<TopicProgress> FindTopics(IReadOnlyList<SubjectProgressResponse> subjects, string? wanted)
-    {
-        var topics = subjects.SelectMany(
-            subject => subject.Topics,
-            (subject, topic) => new TopicProgress(
-                topic.Slug,
-                subject.Name,
-                topic.Name,
-                topic.Available,
-                topic.Answered,
-                topic.Correct,
-                GetPercent(topic.Correct, topic.Answered)));
+    private static List<TopicProgress> FindTopics(IReadOnlyList<NoticeProgress> progress, string? wanted) =>
+    [
+        .. TopicProgress.Merge(progress).Where(topic => wanted is null
+            || IsAbout(topic.SubjectName, wanted)
+            || IsAbout(topic.Name, wanted)),
+    ];
 
-        return
-        [
-            .. topics.Where(topic => wanted is null
-                || IsAbout(topic.SubjectName, wanted)
-                || IsAbout(topic.Name, wanted)),
-        ];
-    }
-
-    private static string ExplainUnknownTopic(IReadOnlyList<SubjectProgressResponse> subjects) => Serialize(new
+    private static string ExplainUnknownTopic(IReadOnlyList<NoticeProgress> progress) => Serialize(new
     {
-        message = "Esse assunto não está no edital escolhido.",
-        subjects = subjects.Select(subject => subject.Name),
+        message = "Esse assunto não está nestes editais.",
+        examNotices = progress.Select(notice => new
+        {
+            name = notice.ExamNotice,
+            subjects = notice.Subjects.Select(subject => subject.Name),
+        }),
     });
 
-    private async Task<string> GetExamNoticeAsync(StudiedNotice studied, CancellationToken cancellationToken)
+    private async Task<string> GetExamNoticesAsync(
+        IReadOnlyList<StudiedNotice> asked,
+        CancellationToken cancellationToken)
     {
-        var notice = await db.ExamNotices
+        var ids = asked.GetIds();
+        var notices = await db.ExamNotices
             .AsNoTracking()
             .Include(notice => notice.Subjects.OrderBy(subject => subject.Position))
-            .SingleAsync(notice => notice.Id == studied.Id, cancellationToken);
+            .Where(notice => ids.Contains(notice.Id))
+            .ToDictionaryAsync(notice => notice.Id, cancellationToken);
         var today = clock.GetSaoPauloToday();
+
+        return Serialize(new
+        {
+            today,
+            examNotices = asked.Select(studied => Describe(notices[studied.Id], studied, today)),
+        });
+    }
+
+    private static object Describe(ExamNotice notice, StudiedNotice studied, DateOnly today)
+    {
         var shares = ExamShare.Calculate(
             [.. notice.Subjects.Select(subject => new SubjectWeight(subject.Weight, subject.QuestionCount))]);
 
-        return Serialize(new
+        return new
         {
             notice.Name,
             notice.Organization,
             notice.Board,
-            today,
             studied.ExamDate,
-            daysLeft = studied.ExamDate?.DayNumber - today.DayNumber,
+            studied.HasExamPassed,
+            daysLeft = studied.UpcomingExamDate?.DayNumber - today.DayNumber,
             notice.ExamDurationMinutes,
             notice.WrongAnswerPenalty,
             notice.MinimumScore,
@@ -158,57 +215,112 @@ internal sealed class AssistantTools(
                 subject.Weight,
                 examSharePercent = Math.Round(share * 100, 1, MidpointRounding.AwayFromZero),
             }),
-        });
+        };
+    }
+
+    private async Task<List<NoticeProgress>> GetNoticeProgressAsync(
+        Guid userId,
+        IReadOnlyList<StudiedNotice> asked,
+        CancellationToken cancellationToken)
+    {
+        List<NoticeProgress> progress = [];
+        foreach (var notice in asked)
+        {
+            progress.Add(new NoticeProgress(
+                notice.Name,
+                await PracticeQueries.GetProgressAsync(db, [notice.Id], userId, cancellationToken)));
+        }
+
+        return progress;
     }
 
     private async Task<string> GetProgressAsync(
         Guid userId,
-        Guid examNoticeId,
+        IReadOnlyList<StudiedNotice> asked,
         TutorToolInput input,
         CancellationToken cancellationToken)
     {
-        var subjects = await PracticeQueries.GetProgressAsync(db, [examNoticeId], userId, cancellationToken);
+        var progress = await GetNoticeProgressAsync(userId, asked, cancellationToken);
         var wanted = input.GetString(TopicParameter);
-        var topics = FindTopics(subjects, wanted);
+        var topics = FindTopics(progress, wanted);
         if (wanted is not null)
         {
-            return topics.Count == 0 ? ExplainUnknownTopic(subjects) : Serialize(new { topics });
+            return topics.Count == 0 ? ExplainUnknownTopic(progress) : Serialize(new { topics });
         }
 
-        var answered = subjects.Sum(subject => subject.Answered);
-        var correct = subjects.Sum(subject => subject.Correct);
         return Serialize(new
         {
-            available = subjects.Sum(subject => subject.Available),
-            answered,
-            correct,
-            accuracyPercent = GetPercent(correct, answered),
-            subjects = subjects.Select(subject => new
-            {
-                subject.Name,
-                subject.Available,
-                subject.Answered,
-                subject.Correct,
-                accuracyPercent = GetPercent(subject.Correct, subject.Answered),
-            }),
+            overall = DescribeOverall(asked, topics),
+            byExamNotice = progress.Select(DescribeNotice),
             weakestTopics = topics
                 .Where(topic => topic.Correct < topic.Answered)
                 .OrderBy(topic => topic.AccuracyPercent)
                 .ThenByDescending(topic => topic.Answered)
                 .Take(MaxWeakTopics),
-            topicsNotStarted = topics.Count(topic => topic is { Available: > 0, Answered: 0 }),
         });
     }
 
-    private async Task<string> GetStudyWeekAsync(Guid userId, CancellationToken cancellationToken)
+    private static object DescribeOverall(IReadOnlyList<StudiedNotice> asked, List<TopicProgress> topics)
     {
-        var sessions = await studyPlans.GetPlannedSessionsAsync(userId, cancellationToken);
-        var today = clock.GetSaoPauloToday();
-        if (sessions.Count == 0)
+        var answered = topics.Sum(topic => topic.Answered);
+        var correct = topics.Sum(topic => topic.Correct);
+        return new
         {
-            return Explain("Não há sessões montadas para esta semana. A página Sua semana monta o plano ao ser aberta.");
+            examNotices = GetNames(asked),
+            available = topics.Sum(topic => topic.Available),
+            answered,
+            correct,
+            accuracyPercent = Percent.Of(correct, answered),
+            topicsNotStarted = topics.Count(topic => topic is { Available: > 0, Answered: 0 }),
+        };
+    }
+
+    private static object DescribeNotice(NoticeProgress notice)
+    {
+        var answered = notice.Subjects.Sum(subject => subject.Answered);
+        var correct = notice.Subjects.Sum(subject => subject.Correct);
+        return new
+        {
+            notice.ExamNotice,
+            available = notice.Subjects.Sum(subject => subject.Available),
+            answered,
+            correct,
+            accuracyPercent = Percent.Of(correct, answered),
+            subjects = notice.Subjects.Select(subject => new
+            {
+                subject.Name,
+                subject.Available,
+                subject.Answered,
+                subject.Correct,
+                accuracyPercent = Percent.Of(subject.Correct, subject.Answered),
+            }),
+        };
+    }
+
+    private async Task<string> GetStudyWeekAsync(
+        Guid userId,
+        IReadOnlyList<StudiedNotice> notices,
+        IReadOnlyList<StudiedNotice> asked,
+        CancellationToken cancellationToken)
+    {
+        var planned = await studyPlans.GetPlannedSessionsAsync(userId, cancellationToken);
+        if (planned.Count == 0)
+        {
+            return Explain(
+                "Não há sessões montadas para esta semana. "
+                    + "A página Sua semana monta o plano ao ser aberta.");
         }
 
+        List<StudySessionResponse> sessions =
+        [
+            .. planned.Where(session => asked.Count == notices.Count || FindNoticesOf(session, asked).Count > 0),
+        ];
+        if (sessions.Count == 0)
+        {
+            return Explain($"Nenhuma sessão desta semana é de: {JoinNames(asked)}.");
+        }
+
+        var today = clock.GetSaoPauloToday();
         return Serialize(new
         {
             today,
@@ -220,6 +332,7 @@ internal sealed class AssistantTools(
                 session.StartsAt,
                 session.EndsAt,
                 session.Kind,
+                examNotices = GetNames(FindNoticesOf(session, notices)),
                 session.SubjectName,
                 session.TopicName,
                 session.ReadingMinutes,
@@ -228,6 +341,11 @@ internal sealed class AssistantTools(
             }),
         });
     }
+
+    private static List<StudiedNotice> FindNoticesOf(
+        StudySessionResponse session,
+        IReadOnlyList<StudiedNotice> notices) =>
+        [.. notices.Where(notice => session.ExamNoticeSlugs.Contains(notice.Slug))];
 
     private static string GetStatus(StudySessionResponse session, DateOnly today)
     {
@@ -241,28 +359,27 @@ internal sealed class AssistantTools(
 
     private async Task<string> GetAnsweredQuestionsAsync(
         Guid userId,
-        Guid examNoticeId,
+        IReadOnlyList<StudiedNotice> asked,
         TutorToolInput input,
         CancellationToken cancellationToken)
     {
-        var attempts = PracticeQueries.AvailableQuestions(db, [examNoticeId])
+        var progress = await GetNoticeProgressAsync(userId, asked, cancellationToken);
+        var wanted = input.GetString(TopicParameter);
+        var topics = FindTopics(progress, wanted);
+        if (wanted is not null && topics.Count == 0)
+        {
+            return ExplainUnknownTopic(progress);
+        }
+
+        var noticesByTopic = topics.ToDictionary(topic => topic.Slug, topic => topic.ExamNotices);
+        var slugs = noticesByTopic.Keys.ToList();
+        var attempts = PracticeQueries.AvailableQuestions(db, asked.GetIds())
+            .Where(question => slugs.Contains(question.Topic.Slug))
             .WithLastChoice(userId)
             .Where(attempt => attempt.LastChoice != null);
         if (input.GetBoolean(OnlyWrongParameter) ?? true)
         {
             attempts = attempts.Where(attempt => attempt.LastChoice != attempt.Question.CorrectChoice);
-        }
-
-        if (input.GetString(TopicParameter) is { } wanted)
-        {
-            var subjects = await PracticeQueries.GetProgressAsync(db, [examNoticeId], userId, cancellationToken);
-            var slugs = FindTopics(subjects, wanted).Select(topic => topic.Slug).ToList();
-            if (slugs.Count == 0)
-            {
-                return ExplainUnknownTopic(subjects);
-            }
-
-            attempts = attempts.Where(attempt => slugs.Contains(attempt.Question.Topic.Slug));
         }
 
         var total = await attempts.CountAsync(cancellationToken);
@@ -273,53 +390,70 @@ internal sealed class AssistantTools(
             .ThenBy(attempt => attempt.Question.Id)
             .Skip(Math.Max(0, input.GetInt32(SkipParameter) ?? 0))
             .Take(MaxQuestions)
-            .Select(attempt => new
-            {
-                Subject = attempt.Question.Topic.Subject.Name,
-                Topic = attempt.Question.Topic.Name,
+            .Select(attempt => new AnsweredQuestion(
+                attempt.Question.Topic.Slug,
+                attempt.Question.Topic.Subject.Name,
+                attempt.Question.Topic.Name,
                 attempt.Question.Exam.Board,
                 attempt.Question.Exam.Year,
                 attempt.Question.Type,
-                Passage = attempt.Question.Passage!.Text,
+                attempt.Question.Passage!.Text,
                 attempt.Question.Command,
                 attempt.Question.Statement,
-                Options = attempt.Question.Options
+                attempt.Question.Options
                     .OrderBy(option => option.Letter)
-                    .Select(option => new { option.Letter, option.Text })
+                    .Select(option => new PracticeOptionResponse(option.Letter, option.Text))
                     .ToList(),
-                attempt.Question.CorrectChoice,
-                PersonChoice = attempt.LastChoice,
-            })
+                attempt.Question.CorrectChoice!,
+                attempt.LastChoice!))
             .ToListAsync(cancellationToken);
 
-        return Serialize(new { total, choices = "C = Certo, E = Errado", questions });
+        return Serialize(new
+        {
+            examNotices = GetNames(asked),
+            total,
+            choices = "C = Certo, E = Errado",
+            questions = questions.Select(question => question with
+            {
+                ExamNotices = noticesByTopic[question.TopicSlug],
+            }),
+        });
     }
 
-    private async Task<string> GetMockExamsAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task<string> GetMockExamsAsync(
+        Guid userId,
+        IReadOnlyList<StudiedNotice>? asked,
+        CancellationToken cancellationToken)
     {
-        var past = await mockExams.GetPastAsync(userId, cancellationToken);
+        var past = await mockExams.GetPastAsync(userId, asked?.GetIds(), cancellationToken);
         if (past.Count == 0)
         {
-            return Explain("A pessoa ainda não entregou nenhum simulado.");
+            return Explain(asked is null
+                ? "A pessoa ainda não entregou nenhum simulado."
+                : $"A pessoa ainda não entregou nenhum simulado de: {JoinNames(asked)}.");
         }
 
         var (latest, _) = await mockExams.GetResultAsync(userId, past[0].Id, cancellationToken);
         return Serialize(new
         {
             total = past.Count,
+            totalByExamNotice = past
+                .GroupBy(mockExam => mockExam.Name)
+                .Select(sameNotice => new { examNotice = sameNotice.Key, total = sameNotice.Count() }),
             mockExams = past.Take(MaxMockExams).Select(mockExam => new
             {
-                mockExam.Name,
+                examNotice = mockExam.Name,
                 mockExam.Kind,
                 date = DateOnly.FromDateTime(mockExam.StartedAt.ToSaoPaulo()),
                 mockExam.QuestionCount,
                 mockExam.Points,
                 mockExam.MaxPoints,
-                scorePercent = GetPercent(mockExam.Points, mockExam.MaxPoints),
+                scorePercent = Percent.Of(mockExam.Points, mockExam.MaxPoints),
             }),
             latest = new
             {
-                latest!.MinutesSpent,
+                examNotice = latest!.Name,
+                latest.MinutesSpent,
                 latest.MinimumPoints,
                 latest.ReachedMinimum,
                 latest.Correct,
@@ -331,12 +465,20 @@ internal sealed class AssistantTools(
         });
     }
 
-    private sealed record TopicProgress(
-        [property: JsonIgnore] string Slug,
-        string SubjectName,
-        string Name,
-        int Available,
-        int Answered,
-        int Correct,
-        decimal? AccuracyPercent);
+    private sealed record AnsweredQuestion(
+        [property: JsonIgnore] string TopicSlug,
+        string Subject,
+        string Topic,
+        string Board,
+        int Year,
+        QuestionType Type,
+        string? Passage,
+        string? Command,
+        string Statement,
+        IReadOnlyList<PracticeOptionResponse> Options,
+        string CorrectChoice,
+        string PersonChoice)
+    {
+        public IReadOnlyList<string> ExamNotices { get; init; } = [];
+    }
 }

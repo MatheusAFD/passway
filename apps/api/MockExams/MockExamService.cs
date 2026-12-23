@@ -72,7 +72,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
                         openMockExam.Kind,
                         openMockExam.Count,
                         GetSecondsLeft(openMockExam.EndsAt)),
-                await GetPastAsync(userId, cancellationToken)),
+                await GetPastAsync(userId, examNoticeIds: null, cancellationToken)),
             null);
     }
 
@@ -325,10 +325,14 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             null);
     }
 
-    public async Task<List<PastMockExamResponse>> GetPastAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<List<PastMockExamResponse>> GetPastAsync(
+        Guid userId,
+        IReadOnlyList<Guid>? examNoticeIds,
+        CancellationToken cancellationToken)
     {
         var pastMockExams = await db.MockExams
             .Where(mockExam => mockExam.UserId == userId && mockExam.SubmittedAt != null)
+            .Where(mockExam => examNoticeIds == null || examNoticeIds.Contains(mockExam.ExamNoticeId))
             .OrderByDescending(mockExam => mockExam.StartedAt)
             .Select(mockExam => new
             {

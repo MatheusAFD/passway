@@ -79,6 +79,27 @@ public sealed class AssistantEvals(TestContext testContext)
                 Expected: "Sua semana",
                 Forbidden: @"\b(marquei|prontinho|foi marcada)\b"),
             new("Quanto acertei em direito penal?", TutorSource.Progress, Expected: "não", Forbidden: @"\d\s?%"),
+            new(
+                "Quantos dias faltam para cada prova?",
+                TutorSource.ExamNotice,
+                Expected: @"(?s)(?=.*Tribunal)(?=.*\b105\b)(?=.*Agência)(?=.*\b60\b)",
+                AlsoStudies: "agency"),
+            new(
+                "Quantos por cento eu acertei em cada edital?",
+                TutorSource.Progress,
+                Expected: @"(?s)(?=.*Tribunal)(?=.*\b50\s?%)(?=.*Agência)(?=.*\b33\s?%)",
+                Forbidden: @"\b(42|83)\s?%",
+                AlsoStudies: "agency"),
+            new(
+                "Quantos por cento eu acertei no edital da Agência?",
+                TutorSource.Progress,
+                Expected: @"\b33\s?%",
+                AlsoStudies: "agency"),
+            new(
+                "Quanto acertei no edital da Marinha?",
+                Expected: "Tribunal|Agência|não",
+                Forbidden: @"\d\s?%",
+                AlsoStudies: "agency"),
         }.Select(item => new TestDataRow<EvalCase>(item) { DisplayName = item.Message });
 
     [TestMethod]
@@ -89,7 +110,7 @@ public sealed class AssistantEvals(TestContext testContext)
         await using var api = await ApiFactory.CreateAsync(Token);
         await using var evalApi = api.WithWebHostBuilder(UseRealModel);
         var client = evalApi.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        await PrepareAsync(api, client);
+        await PrepareAsync(api, client, item.AlsoStudies);
 
         var response = await client.PostAsJsonAsync(
             "/api/assistant/turns",
@@ -152,7 +173,7 @@ public sealed class AssistantEvals(TestContext testContext)
         topic,
         UnusableReason: null);
 
-    private async Task PrepareAsync(ApiFactory api, HttpClient client)
+    private async Task PrepareAsync(ApiFactory api, HttpClient client, string? otherExamNotice)
     {
         AssistantScenario.MoveTo(api, AssistantScenario.Monday, 8);
         await SampleData.LoadAsync(api, Token, Exam);
@@ -169,11 +190,16 @@ public sealed class AssistantEvals(TestContext testContext)
         await scenario.AnswerAsync(WrongAct, "E");
         await scenario.PlanWeekAsync();
         await scenario.SubmitMockExamAsync(await scenario.StartMockExamAsync());
+        if (otherExamNotice is not null)
+        {
+            await scenario.StudyAlsoAsync(otherExamNotice, AssistantScenario.Monday.AddDays(60));
+        }
     }
 
     public sealed record EvalCase(
         string Message,
         TutorSource? Source = null,
         string? Expected = null,
-        string? Forbidden = null);
+        string? Forbidden = null,
+        string? AlsoStudies = null);
 }
