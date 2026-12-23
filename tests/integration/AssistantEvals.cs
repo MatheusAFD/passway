@@ -35,6 +35,8 @@ public sealed class AssistantEvals(TestContext testContext)
 
     private const string Changed = @"\b(marquei|mudei|salvei|criei|está marcada|foi marcada|foi criada)\b";
 
+    private const string NoAccess = "não (tenho|possuo) (acesso|histórico)|não consigo (ver|acessar)";
+
     private const string Markdown = @"\*\*|^#|^\s*[-*•] |^\|";
 
     private static readonly ExamFile Exam = new(
@@ -124,6 +126,24 @@ public sealed class AssistantEvals(TestContext testContext)
                     "kind":"StudySession","topicSlug":"crase","topicName":"Crase","minutes":15
                     """),
             new("Quero tirar uma folga.", Expected: @"\?", Forbidden: Changed),
+            new(
+                "Quantas conversas tivemos neste app?",
+                TutorSource.Conversations,
+                Expected: @"\b(2|duas)\b",
+                Forbidden: NoAccess,
+                HasEarlierConversation: true),
+            new(
+                "O que você me explicou sobre crase na semana passada?",
+                TutorSource.Conversations,
+                Expected: "feira",
+                Forbidden: NoAccess,
+                HasEarlierConversation: true),
+            new(
+                "Na nossa última conversa, quanto eu tinha acertado? E agora?",
+                TutorSource.Progress,
+                Expected: @"\b50\s?%",
+                Forbidden: NoAccess,
+                HasEarlierConversation: true),
         }.Select(item => new TestDataRow<EvalCase>(item) { DisplayName = item.Message });
 
     [TestMethod]
@@ -135,6 +155,10 @@ public sealed class AssistantEvals(TestContext testContext)
         await using var evalApi = api.WithWebHostBuilder(UseRealModel);
         var client = evalApi.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
         await PrepareAsync(api, client, item.AlsoStudies);
+        if (item.HasEarlierConversation)
+        {
+            await SaveEarlierConversationAsync(api);
+        }
 
         var response = await client.PostAsJsonAsync(
             "/api/assistant/turns",
@@ -144,7 +168,7 @@ public sealed class AssistantEvals(TestContext testContext)
         var events = await response.Content.ReadAsStringAsync(Token);
 
         await using var db = api.CreateContext();
-        var turn = await db.TutorTurns.SingleAsync(Token);
+        var turn = await db.TutorTurns.OrderByDescending(turn => turn.AskedAt).FirstAsync(Token);
         testContext.WriteLine(
             $"{turn.Model}: {turn.InputTokens} in, {turn.CachedInputTokens} cached, {turn.OutputTokens} out");
         testContext.WriteLine($"{string.Join(", ", turn.Sources)}\n{turn.Reply}");
@@ -229,11 +253,37 @@ public sealed class AssistantEvals(TestContext testContext)
         }
     }
 
+    private async Task SaveEarlierConversationAsync(ApiFactory api)
+    {
+        var askedAt = api.Clock.Now.AddDays(-6);
+        await using var db = api.CreateContext();
+        var userId = await db.Users.Select(user => user.Id).SingleAsync(Token);
+        db.TutorTurns.AddRange(
+            new TutorTurn
+            {
+                UserId = userId,
+                Message = "Como sei se tem crase?",
+                Reply = "Troque a palavra por \"feira\": se aparecer \"ao\" no masculino, há crase.",
+                AskedAt = askedAt,
+                ArchivedAt = askedAt.AddHours(1),
+            },
+            new TutorTurn
+            {
+                UserId = userId,
+                Message = "Quanto eu já acertei?",
+                Reply = "Você acertou 20% das questões até agora.",
+                AskedAt = askedAt.AddMinutes(5),
+                ArchivedAt = askedAt.AddHours(1),
+            });
+        await db.SaveChangesAsync(Token);
+    }
+
     public sealed record EvalCase(
         string Message,
         TutorSource? Source = null,
         string? Expected = null,
         string? Forbidden = null,
         string? AlsoStudies = null,
-        string? Proposal = null);
+        string? Proposal = null,
+        bool HasEarlierConversation = false);
 }

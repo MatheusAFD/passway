@@ -1,9 +1,10 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Passway.Api.Assistant;
 
-internal static class TextSearch
+internal static partial class TextSearch
 {
     public static bool IsAbout(this string name, string wanted)
     {
@@ -14,6 +15,12 @@ internal static class TextSearch
     }
 
     public static bool IsSameAs(this string name, string wanted) => Normalize(name) == Normalize(wanted);
+
+    public static string[] GetWords(string? text) =>
+        text is null ? [] : [.. WordPattern().Matches(Normalize(text)).Select(word => word.Value).Distinct()];
+
+    [GeneratedRegex(@"[\p{L}\p{N}]+")]
+    private static partial Regex WordPattern();
 
     private static string Normalize(string text) => string.Concat(text
         .Trim()

@@ -63,8 +63,10 @@ public sealed class AssistantTests(TestContext testContext)
     private HttpClient _client = null!;
     private AssistantScenario _scenario = null!;
 
-    public static IEnumerable<string> ToolNames =>
+    public static IEnumerable<string> ExamNoticeToolNames =>
         ["get_exam_notice", "get_progress", "get_study_week", "get_answered_questions", "get_mock_exams"];
+
+    private static IEnumerable<string> ToolNames => ExamNoticeToolNames.Append("get_past_conversations");
 
     private CancellationToken Token => testContext.CancellationToken;
 
@@ -270,6 +272,7 @@ public sealed class AssistantTests(TestContext testContext)
         Assert.Contains("Não há sessões montadas para esta semana.", results[2]);
         Assert.AreEqual(0, Parse(results[3]).GetProperty("total").GetInt32());
         Assert.Contains("A pessoa ainda não entregou nenhum simulado.", results[4]);
+        Assert.Contains("Esta é a primeira conversa", results[5]);
     }
 
     [TestMethod]
@@ -310,7 +313,18 @@ public sealed class AssistantTests(TestContext testContext)
     }
 
     [TestMethod]
-    [DynamicData(nameof(ToolNames))]
+    public async Task Instructions_TellToLookUpEarlierConversationsAsMaterial()
+    {
+        await AskAsync();
+
+        var instructions = _api.Tutor.Prompts.Last().Instructions;
+        Assert.Contains("Nunca diga que não tem acesso", instructions);
+        Assert.Contains("e das conversas de vocês neste app", instructions);
+        Assert.Contains("as conversas anteriores", instructions);
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(ExamNoticeToolNames))]
     public async Task Tool_UnknownExamNotice_NamesTheOnesThePersonStudies(string tool)
     {
         await StudyForThreeAsync();
@@ -322,7 +336,7 @@ public sealed class AssistantTests(TestContext testContext)
     }
 
     [TestMethod]
-    [DynamicData(nameof(ToolNames))]
+    [DynamicData(nameof(ExamNoticeToolNames))]
     public async Task Tool_ExamNoticeOfTheWrongType_IsIgnored(string tool)
     {
         var result = await RunAsync(tool, new { exam_notice = 5 });

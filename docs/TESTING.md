@@ -25,7 +25,7 @@ npx playwright show-report
 
 ### Medição do assistente
 
-`AssistantEvals` faz 23 perguntas à IA de verdade e confere por código se ela consultou o dado certo, usou os números certos, recusou o que devia e propôs só o que foi pedido. **Cada execução é cobrada**, então ela fica pulada até você pedir. Usa a chave guardada em `user-secrets`:
+`AssistantEvals` faz 26 perguntas à IA de verdade e confere por código se ela consultou o dado certo, usou os números certos, lembrou de conversas anteriores, recusou o que devia e propôs só o que foi pedido. **Cada execução é cobrada**, então ela fica pulada até você pedir. Usa a chave guardada em `user-secrets`:
 
 ```bash
 PASSWAY_RUN_PAID_EVALS=1 dotnet test --project tests/integration/Passway.Integration.Tests.csproj --filter "FullyQualifiedName~AssistantEvals" --output Detailed
