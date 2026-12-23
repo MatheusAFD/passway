@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatImpact } from './format'
+import { formatImpact, formatServedNotices, formatSharedTopics } from './format'
 
 describe('formatImpact', () => {
   it.each([
@@ -8,5 +8,51 @@ describe('formatImpact', () => {
     [{ newTopics: 3, sharedTopics: 0 }, '3 assuntos novos'],
   ])('describes %o', (impact, expected) => {
     expect(formatImpact(impact)).toBe(expected)
+  })
+})
+
+describe('formatServedNotices', () => {
+  const stm = { examNoticeSlug: 'stm', examNoticeName: 'STM 2025: Técnico' }
+  const trt = { examNoticeSlug: 'trt', examNoticeName: 'TRT 10 2024: Técnico' }
+  const anatel = { examNoticeSlug: 'anatel', examNoticeName: 'ANATEL 2024: Especialista' }
+
+  it.each([
+    [['stm'], 'Serve para STM 2025'],
+    [['stm', 'trt'], 'Serve para STM 2025 e TRT 10 2024'],
+    [['stm', 'trt', 'anatel'], 'Serve para STM 2025, TRT 10 2024 e ANATEL 2024'],
+  ])('names the notices of %o', (slugs, expected) => {
+    expect(formatServedNotices(slugs, [stm, trt, anatel])).toBe(expected)
+  })
+
+  it('keeps the whole name when two notices start the same way', () => {
+    const analyst = { examNoticeSlug: 'analyst', examNoticeName: 'STM 2025: Analista' }
+
+    expect(formatServedNotices(['stm', 'trt'], [stm, analyst, trt])).toBe(
+      'Serve para STM 2025: Técnico e TRT 10 2024',
+    )
+  })
+
+  it('says nothing to who studies for one notice', () => {
+    expect(formatServedNotices(['stm'], [stm])).toBeNull()
+  })
+
+  it('says nothing about a notice the person does not study', () => {
+    expect(formatServedNotices(['other'], [stm, trt])).toBeNull()
+  })
+})
+
+describe('formatSharedTopics', () => {
+  const crase = { slug: 'crase', otherExamNoticeSlugs: ['trt'] }
+  const syntax = { slug: 'syntax', otherExamNoticeSlugs: [] }
+
+  it.each([
+    [[{ topics: [crase, syntax] }], '1 de 2 assuntos serve para outra prova sua'],
+    [
+      [{ topics: [crase] }, { topics: [crase, { ...syntax, otherExamNoticeSlugs: ['trt'] }] }],
+      '2 de 2 assuntos servem para outra prova sua',
+    ],
+    [[{ topics: [syntax] }], null],
+  ])('counts each topic of %o once', (subjects, expected) => {
+    expect(formatSharedTopics({ subjects })).toBe(expected)
   })
 })

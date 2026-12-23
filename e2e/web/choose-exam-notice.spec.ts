@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
+import { chooseExamNotice } from './support/exam-notice'
+import { planWholeWeek } from './support/routine'
 
 test('studies for two exam notices and stops one of them', async ({ page }) => {
   await signIn(page)
@@ -42,6 +44,40 @@ test('studies for two exam notices and stops one of them', async ({ page }) => {
   await page.getByRole('link', { name: 'Passway' }).click()
   await expect(goals.getByRole('listitem')).toHaveCount(1)
   await expect(analyst).toBeVisible()
+})
+
+test('says which exam notices each topic serves', async ({ page }) => {
+  const technician = 'Exemplo: Técnico Administrativo'
+  const analyst = 'Exemplo: Analista Judiciário'
+  const both = new RegExp(`^Serve para (${technician} e ${analyst}|${analyst} e ${technician})$`)
+  const served = page.getByText(/^Serve para /)
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await planWholeWeek(page)
+  await expect(page.getByRole('button', { name: /^Estudar: / }).first()).toBeVisible()
+  await expect(served).toHaveCount(0)
+
+  await chooseExamNotice(page, /Exemplo: Analista Judiciário/)
+  await expect(page.getByText('6 de 16 assuntos servem para outra prova sua')).toBeVisible()
+
+  await page.goto('/study-plan')
+  await expect(page.getByText('Serve para 2 provas').first()).toBeVisible()
+  await page.goto('/practice')
+  const portuguese = page.getByRole('region', { name: 'Língua Portuguesa' })
+  await portuguese.getByRole('button', { name: 'Língua Portuguesa' }).click()
+  const topic = (name: string) => portuguese.getByRole('listitem').filter({ hasText: name })
+  await expect(topic('Crase').getByText(both)).toBeVisible()
+  await expect(topic('Pontuação').getByText(`Serve para ${technician}`)).toBeVisible()
+
+  await page.goto('/dashboard')
+  const today = page.getByRole('region', { name: 'Sessões de hoje' })
+  await expect(today.getByText(/^Serve para /).first()).toBeVisible()
+  await today
+    .getByRole('button', { name: /^Estudar: / })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/study-plan\/sessions\//)
+  await expect(served).toBeVisible()
 })
 
 test('unknown exam notice is explained', async ({ page }) => {

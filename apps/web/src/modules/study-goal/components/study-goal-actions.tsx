@@ -1,14 +1,18 @@
 import { formatDaysLeft, formatExamDate } from '@/modules/exam-notices/utils/format'
 import { getTodayInSaoPaulo } from '@/modules/study-plan/utils/routine'
 import type { ExamNoticeDetailResponse } from '@repo/api-types'
-import { getStudyGoalImpactOptions, listStudyGoalsOptions } from '@repo/api-types/react-query'
+import {
+  getStudyGoalImpactOptions,
+  getStudyGoalsProgressOptions,
+  listStudyGoalsOptions,
+} from '@repo/api-types/react-query'
 import { Button, buttonVariants } from '@repo/ui/components/button'
 import { Card, CardContent } from '@repo/ui/components/card'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useRemoveStudyGoal } from '../hooks/use-remove-study-goal'
 import { useSaveStudyGoal } from '../hooks/use-save-study-goal'
-import { formatImpact } from '../utils/format'
+import { formatImpact, formatSharedTopics } from '../utils/format'
 import { PriorityField } from './priority-field'
 
 interface StudyGoalActionsProps {
@@ -23,6 +27,12 @@ export function StudyGoalActions({ examNotice: { slug, examDate } }: StudyGoalAc
     ...getStudyGoalImpactOptions({ path: { slug } }),
     enabled: hasOtherGoal && !studyGoal,
   })
+  const { data: progress } = useQuery({
+    ...getStudyGoalsProgressOptions(),
+    enabled: hasOtherGoal && !!studyGoal,
+  })
+  const goalProgress = progress?.find(({ examNoticeSlug }) => examNoticeSlug === slug)
+  const sharedTopics = goalProgress && formatSharedTopics(goalProgress)
   const saveStudyGoal = useSaveStudyGoal()
   const removeStudyGoal = useRemoveStudyGoal()
   const isSaving = saveStudyGoal.isPending || removeStudyGoal.isPending
@@ -45,6 +55,9 @@ export function StudyGoalActions({ examNotice: { slug, examDate } }: StudyGoalAc
             </p>
             {studyGoal && (
               <p className="text-sm text-muted-foreground">Você está estudando este edital</p>
+            )}
+            {studyGoal && sharedTopics && (
+              <p className="text-sm text-muted-foreground">{sharedTopics}</p>
             )}
           </div>
           {studyGoal ? (

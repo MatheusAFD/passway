@@ -11,7 +11,7 @@ interface WeekSessionProps {
 }
 
 export function WeekSession({ session, isUpcoming }: WeekSessionProps) {
-  const { id, subjectName, isCompleted } = session
+  const { id, topicName, subjectName, isCompleted, examNoticeSlugs } = session
   const title = describeSessionTitle(session)
 
   return (
@@ -36,6 +36,11 @@ export function WeekSession({ session, isUpcoming }: WeekSessionProps) {
         {title}
       </p>
       {subjectName && <p className="text-xs text-muted-foreground">{subjectName}</p>}
+      {topicName && examNoticeSlugs.length > 1 && (
+        <p className="text-xs text-muted-foreground">
+          {`Serve para ${examNoticeSlugs.length} provas`}
+        </p>
+      )}
       {!isUpcoming && !isCompleted && (
         <StudySessionAction session={session} title={title} variant="link" className="h-8 px-0" />
       )}

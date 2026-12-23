@@ -1,3 +1,4 @@
+import { ServedNotices } from '@/modules/study-goal/components/served-notices'
 import { StudySessionAction } from '@/modules/study-session/components/study-session-action'
 import type { StudySessionResponse } from '@repo/api-types'
 import { cn } from '@repo/ui/lib/utils'
@@ -12,7 +13,7 @@ interface StudySessionItemProps {
 }
 
 export function StudySessionItem({ session, isUpcoming, isNext }: StudySessionItemProps) {
-  const { id, kind, subjectName, practiceMode, isCompleted } = session
+  const { id, kind, topicName, subjectName, practiceMode, isCompleted, examNoticeSlugs } = session
   const title = describeSessionTitle(session)
   const hasNothingLeft =
     kind === 'Study' && !practiceMode && session.outsideTopicCount < session.questionCount
@@ -35,6 +36,7 @@ export function StudySessionItem({ session, isUpcoming, isNext }: StudySessionIt
           {details.length > 0 && (
             <p className="text-sm text-muted-foreground">{details.join(' · ')}</p>
           )}
+          {topicName && <ServedNotices slugs={examNoticeSlugs} />}
           {!isUpcoming && hasNothingLeft && (
             <p className="text-sm text-muted-foreground">
               Você já acertou todas as questões deste assunto.

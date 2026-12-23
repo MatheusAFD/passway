@@ -1,6 +1,6 @@
 # Passway: adding an exam notice from its PDF
 
-Status: waiting for Matheus's approval.
+Status: approved by Matheus on 2026-12-23.
 
 ## What it is
 
@@ -107,7 +107,7 @@ Adding also starts studying the notice when the person has fewer than three. Wit
 
 ## While studying
 
-With two or more notices, the session, the week and the progress show "Serve para STM e TRT-10" (counts for both), and "Parecido em Anatel: lá cai também controle" (similar there, which also asks for oversight) when there is a link. The page of a notice says how many of its topics the person already studies. This works for the notices that exist today, without AI.
+With two or more notices, the session, the list of today and the progress show "Serve para STM 2025 e TRT 10 2024" (counts for both), the week shows "Serve para 2 provas" (counts for 2 exams) for lack of room, and "Parecido em Anatel: lá cai também controle" (similar there, which also asks for oversight) when there is a link. The page of a notice says how many of its topics the person already studies. This works for the notices that exist today, without AI.
 
 ## Data
 
@@ -140,7 +140,7 @@ Confirmation sends ids and choices, never item text: the text comes from the dra
 ## Limits and safety
 
 - 20 MB, 300 pages and 20 seconds to read. A broken or protected PDF gets 422. The file is read in memory.
-- Five analyses in 24 hours, counting the ones that fail (`ExamNoticeUploads:AnalysesPerDay`), and ten added notices per person.
+- Five analyses in 24 hours, counting the ones that fail (`ExamNoticeUploads:AnalysesPerDay`). There is no limit of added notices: if the list of topics grows too long for the AI, only the topics of the subjects in that notice are sent.
 - The call goes through `ITutorModel` with the person's subscription. It has no tools and no web, and gets nothing about the person. It is never repeated automatically and stops when they leave.
 - `TutorPrompt` gains a maximum reply size, because the current 4,096 tokens of the paid API would cut the answer.
 - The PDF is somebody else's text. The instructions treat it as data, and every answer is checked against ids, slugs and excerpts. The sentence about what changes is shown as plain text, up to 160 characters.

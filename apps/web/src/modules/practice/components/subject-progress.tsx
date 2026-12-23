@@ -1,3 +1,4 @@
+import { ServedNotices } from '@/modules/study-goal/components/served-notices'
 import type { SubjectProgressResponse } from '@repo/api-types'
 import { buttonVariants } from '@repo/ui/components/button'
 import { DisclosureButton, DisclosureContent } from '@repo/ui/components/disclosure'
@@ -55,19 +56,22 @@ export function SubjectProgress({ subject }: SubjectProgressProps) {
               key={topic.slug}
               className="flex flex-col pr-4 pl-10 max-sm:py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
             >
-              {topic.available > 0 ? (
-                <Link
-                  to="/practice/questions"
-                  search={{ topic: topic.slug }}
-                  className="flex items-center underline-offset-4 sm:min-h-9 hover:underline pointer-coarse:min-h-11"
-                >
-                  {topic.name}
-                </Link>
-              ) : (
-                <span className="flex items-center text-muted-foreground sm:min-h-9">
-                  {topic.name}
-                </span>
-              )}
+              <div>
+                {topic.available > 0 ? (
+                  <Link
+                    to="/practice/questions"
+                    search={{ topic: topic.slug }}
+                    className="flex items-center underline-offset-4 sm:min-h-9 hover:underline pointer-coarse:min-h-11"
+                  >
+                    {topic.name}
+                  </Link>
+                ) : (
+                  <span className="flex items-center text-muted-foreground sm:min-h-9">
+                    {topic.name}
+                  </span>
+                )}
+                <ServedNotices slugs={topic.examNoticeSlugs} className="pb-2" />
+              </div>
               <span className="text-muted-foreground tabular-nums">
                 {topic.available > 0 ? formatAccuracy(topic) : 'ainda não temos questões'}
               </span>
