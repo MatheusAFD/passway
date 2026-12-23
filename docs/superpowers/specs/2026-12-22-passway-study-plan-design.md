@@ -63,7 +63,7 @@ A semana vai de segunda a domingo. É criada na primeira vez que a pessoa abre o
 
 ## Quando a vida acontece
 
-- **Concluir:** a pessoa toca em "Concluí". Dá para desfazer. Responder questões não conclui sozinho.
+- **Concluir:** a pessoa toca em "Concluí". Dá para desfazer. Responder questões não conclui sozinho (regra trocada em 2026-12-22, ver `2026-12-22-passway-study-now-design.md`).
 - **Perdeu um dia:** no dia seguinte, os assuntos que ficaram para trás entram nos próximos horários da semana e os de menor prioridade saem. O que não couber volta a disputar lugar na semana seguinte. Revisão perdida não é remarcada.
 - **Estudou e esqueceu de marcar:** dá para concluir uma sessão passada da mesma semana. As passadas ficam recolhidas no fim da lista.
 - **Mudou a rotina, a restrição, o edital ou a data da prova:** só as sessões futuras são refeitas. As concluídas ficam e contam para o assunto em qualquer edital.
