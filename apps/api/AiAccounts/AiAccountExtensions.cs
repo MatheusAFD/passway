@@ -9,10 +9,7 @@ internal static class AiAccountExtensions
     {
         services.AddScoped<AiAccountService>();
         services.AddSingleton<TutorToolSessions>();
-        var provider = configuration
-            .GetSection(TutorOptions.Section)
-            .GetValue(nameof(TutorOptions.Provider), TutorProvider.Anthropic);
-        if (provider != TutorProvider.Subscription)
+        if (!configuration.UsesSubscriptions())
         {
             return services;
         }
@@ -25,4 +22,8 @@ internal static class AiAccountExtensions
         services.AddScoped<ITutorModel, SubscriptionTutorModel>();
         return services;
     }
+
+    public static bool UsesSubscriptions(this IConfiguration configuration) => configuration
+        .GetSection(TutorOptions.Section)
+        .GetValue(nameof(TutorOptions.Provider), TutorProvider.Anthropic) == TutorProvider.Subscription;
 }

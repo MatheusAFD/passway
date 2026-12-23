@@ -63,6 +63,11 @@ app.MapStudyPlan();
 app.MapMockExams();
 app.MapAssistant();
 app.MapAiAccounts();
+if (configuration.UsesSubscriptions())
+{
+    app.MapTutorTools();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapApiReference();
