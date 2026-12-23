@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Passway.Data;
 using Passway.Data.Entities;
+using Passway.Domain.StudyPlans;
 
 namespace Passway.Api.StudyPlans;
 
@@ -60,6 +61,9 @@ internal static class StudySessionQueries
             .ToListAsync(cancellationToken);
 
     public static int GetMinutes(this StudySession session) => (int)(session.EndsAt - session.StartsAt).TotalMinutes;
+
+    public static SessionTopic? GetSessionTopic(this StudySession session) =>
+        session.Topic is { } topic ? new SessionTopic(topic.Id, topic.SubjectId) : null;
 
     public static bool IsMissed(this StudySession session, DateOnly today) =>
         session is { Kind: StudySessionKind.Study, IsExtra: false, CompletedAt: null } && session.Date < today;

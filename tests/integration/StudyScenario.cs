@@ -130,7 +130,17 @@ internal sealed class StudyScenario(ApiFactory api, HttpClient client, Cancellat
             UnusableReason: null));
 
     public sealed record WeekSession(
-        Guid Id, DateOnly Date, string StartsAt, string? TopicSlug, bool IsCompleted, bool IsStarted, bool IsExtra, string[] ExamNoticeSlugs);
+        Guid Id,
+        DateOnly Date,
+        string StartsAt,
+        string? TopicSlug,
+        bool IsCompleted,
+        bool IsStarted,
+        bool IsExtra,
+        string[] ExamNoticeSlugs,
+        int ReadingMinutes,
+        int QuestionCount,
+        int OutsideTopicCount);
 
     public sealed record Week(DateOnly? MissedOn, WeekSession[] Sessions);
 

@@ -25,12 +25,22 @@ internal static class WeekSessionQueries
             .ToListAsync(cancellationToken);
         var plannedNotices = await GetPlannedServedNoticesAsync(db, week, cancellationToken);
         var currentNotices = await db.GetServedNoticesAsync(week.UserId, cancellationToken);
-        var hasMistakes = totals.Values.Any(total => total.Answered > total.Correct);
+        var savedCounts = await CountSavedQuestionsAsync(db, week, cancellationToken);
+        List<TopicSupply> supplies =
+        [
+            .. totals.Values.Select(total => new TopicSupply(
+                new SessionTopic(total.TopicId, total.SubjectId),
+                total.Available,
+                total.Wrong)),
+        ];
+        var hasMistakes = totals.Values.Any(total => total.Wrong > 0);
 
         return [.. sessions.Where(session => !session.IsAbandonedExtra(today)).Select(session =>
         {
             var topicTotal = session.TopicId is { } topicId ? totals.GetValueOrDefault(topicId) : null;
-            var split = SessionSplit.For(session.GetMinutes(), topicTotal?.Available ?? 0);
+            var minutes = session.GetMinutes();
+            var questions = savedCounts.GetValueOrDefault(session.Id)
+                ?? SessionQuestionCount.Estimate(minutes, session.GetSessionTopic(), supplies);
             var notices = session.IsExtra ? currentNotices : plannedNotices;
             PracticeMode? reviewMode = hasMistakes ? PracticeMode.Wrong : null;
 
@@ -43,8 +53,9 @@ internal static class WeekSessionQueries
                 session.Topic?.Slug,
                 session.Topic?.Name,
                 session.Topic?.Subject.Name,
-                split.ReadingMinutes,
-                split.QuestionCount,
+                SessionSplit.For(minutes, questions.Total).ReadingMinutes,
+                questions.Total,
+                questions.OutsideTopic,
                 session.Kind == StudySessionKind.Review ? reviewMode : GetPracticeMode(topicTotal),
                 session.CompletedAt is not null,
                 [
@@ -56,6 +67,28 @@ internal static class WeekSessionQueries
                 session.IsExtra);
         })];
     }
+
+    private static Task<Dictionary<Guid, SessionQuestionCount>> CountSavedQuestionsAsync(
+        AppDbContext db,
+        StudyWeek week,
+        CancellationToken cancellationToken) =>
+        db.StudySessions
+            .Where(session => session.StudyWeekId == week.Id && session.StartedAt != null)
+            .Select(session => new
+            {
+                session.Id,
+                Usable = session.Questions
+                    .Where(chosen => !chosen.Question.IsVoided && chosen.Question.UnusableReason == null)
+                    .Select(chosen => new { IsOutside = session.TopicId != null && chosen.Question.TopicId != session.TopicId }),
+            })
+            .Select(session => new
+            {
+                session.Id,
+                Count = new SessionQuestionCount(
+                    session.Usable.Count(),
+                    session.Usable.Count(question => question.IsOutside)),
+            })
+            .ToDictionaryAsync(saved => saved.Id, saved => saved.Count, cancellationToken);
 
     private static Task<List<ServedNotice>> GetPlannedServedNoticesAsync(
         AppDbContext db,

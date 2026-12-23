@@ -225,7 +225,7 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
 
         return SessionQuestions.Choose(
             session.GetMinutes(),
-            session.Topic is { } topic ? new SessionTopic(topic.Id, topic.SubjectId) : null,
+            session.GetSessionTopic(),
             [
                 .. available.Select(question => new SessionQuestion(
                     question.Id,

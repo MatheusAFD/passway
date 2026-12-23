@@ -337,6 +337,7 @@ internal sealed class AssistantTools(
                 session.TopicName,
                 session.ReadingMinutes,
                 session.QuestionCount,
+                session.OutsideTopicCount,
                 status = GetStatus(session, today),
             }),
         });

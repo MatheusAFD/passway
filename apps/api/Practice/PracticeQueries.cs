@@ -81,9 +81,10 @@ internal static class PracticeQueries
         CancellationToken cancellationToken) =>
         AvailableQuestions(db, examNoticeIds)
             .WithLastChoice(userId)
-            .GroupBy(attempt => attempt.Question.TopicId)
+            .GroupBy(attempt => new { attempt.Question.TopicId, attempt.Question.Topic.SubjectId })
             .Select(group => new TopicTotal(
-                group.Key,
+                group.Key.TopicId,
+                group.Key.SubjectId,
                 group.Count(),
                 group.Count(attempt => attempt.LastChoice != null),
                 group.Count(attempt => attempt.LastChoice == attempt.Question.CorrectChoice)))
@@ -167,7 +168,10 @@ internal static class PracticeQueries
 
     public sealed record QuestionCursor(int Year, string ExamSlug, int Number);
 
-    public sealed record TopicTotal(Guid TopicId, int Available, int Answered, int Correct);
+    public sealed record TopicTotal(Guid TopicId, Guid SubjectId, int Available, int Answered, int Correct)
+    {
+        public int Wrong => Answered - Correct;
+    }
 
     public sealed class Attempt
     {

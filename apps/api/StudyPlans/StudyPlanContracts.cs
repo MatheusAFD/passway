@@ -39,6 +39,7 @@ internal sealed record StudySessionResponse(
     string? SubjectName,
     int ReadingMinutes,
     int QuestionCount,
+    int OutsideTopicCount,
     PracticeMode? PracticeMode,
     bool IsCompleted,
     IReadOnlyList<string> ExamNoticeSlugs,
