@@ -50,6 +50,6 @@ This plan covers steps 1 and 2 of the spec. Steps 3 to 5 get their own plan afte
 
 ### Task 3: Accuracy test
 
-- [ ] Script that cuts position 9 of the raw STM notice, splits it into items and builds the prompt, without calling the AI.
+- [x] Script that cuts STM position 9 and Anatel position 1, splits them into items and builds the prompts, without calling the AI.
 - [ ] Ask Matheus. Run at most three times and compare with the notice prepared by hand.
 - [ ] Write the result in the spec.

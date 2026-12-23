@@ -56,7 +56,7 @@ If code finds no positions or no content section, the screen asks for the name o
 
 ## Who does what
 
-**Code owns the text.** It splits the content into numbered items, each with an id. An item is a first-level number with its sub-items; where a subject has no numbers, each sentence is an item. The AI answers with ids and never sends the text back, so it cannot change what the notice says.
+**Code owns the text.** It splits the content into numbered items, each with an id. An item is a first-level number with its sub-items; where a subject has no numbers, each sentence is an item. A position without subject headings, as in Anatel, is one subject with the name of its speciality. The AI answers with ids and never sends the text back, so it cannot change what the notice says.
 
 **The AI answers three things:**
 
@@ -164,7 +164,7 @@ Confirmation sends ids and choices, never item text: the text comes from the dra
 
 ## Test before building
 
-Run the prompt on the raw STM notice, position 9, and compare it with the version prepared by hand. It uses the subscription, so it needs Matheus's yes: three calls at most.
+Run the prompt on two raw notices and compare each with the version prepared by hand: STM position 9, where nearly every topic already exists, and Anatel position 1, where 25 topics are only its own. Those are hidden from the list sent to the AI, or it would never meet a new topic: STM alone has only 5. It uses the subscription, so it needs Matheus's yes: three calls at most.
 
 - **Goes ahead:** at least 95% of the `Same` matches agree with the version by hand, and every item is accounted for.
 - **Otherwise:** `Same` becomes a suggestion that the person confirms one by one, and the design comes back for approval.
