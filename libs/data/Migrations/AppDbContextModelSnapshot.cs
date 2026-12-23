@@ -465,16 +465,20 @@ namespace Passway.Data.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ExamNoticeId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("ExamDate")
                         .HasColumnType("date");
 
-                    b.Property<Guid>("ExamNoticeId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("UserId");
+                    b.HasKey("UserId", "ExamNoticeId");
 
                     b.HasIndex("ExamNoticeId");
 
@@ -549,7 +553,7 @@ namespace Passway.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<DateOnly>("ExamDate")
+                    b.Property<DateOnly?>("ExamDate")
                         .HasColumnType("date");
 
                     b.Property<Guid>("ExamNoticeId")
@@ -572,6 +576,28 @@ namespace Passway.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("StudyWeeks");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudyWeekExamNotice", b =>
+                {
+                    b.Property<Guid>("StudyWeekId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExamNoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("ExamDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("StudyWeekId", "ExamNoticeId");
+
+                    b.HasIndex("ExamNoticeId");
+
+                    b.ToTable("StudyWeekExamNotices");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.Subject", b =>
@@ -865,8 +891,8 @@ namespace Passway.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("Passway.Data.Entities.User", "User")
-                        .WithOne()
-                        .HasForeignKey("Passway.Data.Entities.StudyGoal", "UserId")
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -913,6 +939,23 @@ namespace Passway.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.StudyWeekExamNotice", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.ExamNotice", "ExamNotice")
+                        .WithMany()
+                        .HasForeignKey("ExamNoticeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Passway.Data.Entities.StudyWeek", null)
+                        .WithMany("ExamNotices")
+                        .HasForeignKey("StudyWeekId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExamNotice");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.Topic", b =>
@@ -973,6 +1016,8 @@ namespace Passway.Data.Migrations
 
             modelBuilder.Entity("Passway.Data.Entities.StudyWeek", b =>
                 {
+                    b.Navigation("ExamNotices");
+
                     b.Navigation("Sessions");
                 });
 #pragma warning restore 612, 618

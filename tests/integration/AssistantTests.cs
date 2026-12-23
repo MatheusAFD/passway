@@ -262,6 +262,18 @@ public sealed class AssistantTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Tools_TwoGoals_AllAnswer()
+    {
+        await _scenario.StudyAlsoAsync("agency", AssistantScenario.Monday.AddDays(60));
+        await _scenario.PlanWeekAsync();
+
+        var results = await RunEveryToolAsync();
+
+        Assert.HasCount(5, results);
+        Assert.AreEqual("Agência", Parse(results[0]).GetProperty("name").GetString());
+    }
+
+    [TestMethod]
     public async Task Tools_OnlyRead()
     {
         await _scenario.AnswerAsync("Crase um", "E");
@@ -432,6 +444,25 @@ public sealed class AssistantTests(TestContext testContext)
     {
         await _scenario.CompleteSessionAsync(await _scenario.PlanWeekAsync());
         await _scenario.ChooseAsync("agency", AssistantScenario.Monday.AddDays(60));
+
+        Assert.IsTrue((await RunAsync("get_study_week")).TryGetProperty("message", out _));
+    }
+
+    [TestMethod]
+    public async Task StudyWeek_GoalAddedAfterPlanning_IsStillShown()
+    {
+        await _scenario.PlanWeekAsync();
+        await _scenario.StudyAlsoAsync("agency", AssistantScenario.Monday.AddDays(60));
+
+        Assert.IsTrue((await RunAsync("get_study_week")).TryGetProperty("sessions", out _));
+    }
+
+    [TestMethod]
+    public async Task StudyWeek_GoalRemovedAfterPlanning_IsNotShown()
+    {
+        await _scenario.StudyAlsoAsync("agency", AssistantScenario.Monday.AddDays(60));
+        await _scenario.PlanWeekAsync();
+        await _scenario.StopStudyingAsync("agency");
 
         Assert.IsTrue((await RunAsync("get_study_week")).TryGetProperty("message", out _));
     }

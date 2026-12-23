@@ -40,6 +40,7 @@ public sealed class PracticeTests(TestContext testContext)
     public async Task StartAsync()
     {
         _api = await ApiFactory.CreateAsync(Token);
+        _api.Clock.Now = new DateTimeOffset(2027, 3, 1, 12, 0, 0, TimeSpan.Zero);
         await SampleData.LoadAsync(_api, Token, Older, Newer);
         _client = await SignInAsync("ana@example.com", "court");
     }
@@ -243,6 +244,85 @@ public sealed class PracticeTests(TestContext testContext)
         Assert.AreEqual("1 0", $"{progress.Answered} {progress.Correct}");
     }
 
+    [TestMethod]
+    [DataRow($"{NextUrl}?examNotice=agency")]
+    [DataRow("/api/practice/progress?examNotice=agency")]
+    public async Task Get_ExamNoticeNotStudied_Returns404(string url)
+    {
+        Assert.AreEqual(HttpStatusCode.NotFound, (await _client.GetAsync(url, Token)).StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow("", "N1 N2 N5 O1")]
+    [DataRow("examNotice=court", "N1 N2 N5 O1")]
+    [DataRow("examNotice=agency", "N1 O1")]
+    public async Task Next_TwoGoals_WalksEachQuestionOnce(string filter, string expected)
+    {
+        await SaveGoalAsync("agency");
+
+        Assert.AreEqual(expected, string.Join(' ', await WalkAsync(filter)));
+    }
+
+    [TestMethod]
+    public async Task Next_ExamAlreadyHappened_KeepsItsQuestions()
+    {
+        var client = await SignInAsync("bia@example.com", "agency");
+        await SaveGoalAsync("court", client);
+        _api.Clock.Now = new DateTimeOffset(2027, 6, 15, 12, 0, 0, TimeSpan.Zero);
+        client = await _api.CreateSignedInClientAsync("bia@example.com", Token);
+
+        CollectionAssert.AreEqual(new[] { "N1", "N2", "N5", "O1" }, await WalkAsync(client: client));
+    }
+
+    [TestMethod]
+    public async Task Answer_QuestionOfTheSecondGoal_IsAccepted()
+    {
+        var client = await SignInAsync("bia@example.com", "agency");
+        await SaveGoalAsync("court", client);
+
+        Assert.AreEqual(HttpStatusCode.OK, (await AnswerAsync("N1", "C", client)).StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, (await AnswerAsync("N2", "C", client)).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Progress_OneGoal_RepeatsTheTotalsUnderItsName()
+    {
+        await AnswerAsync("N1", "C");
+
+        CollectionAssert.AreEqual(
+            new ExamNoticeProgress[] { new("court", "Tribunal", 4, 1, 1) },
+            (await GetProgressAsync(_client)).ExamNotices);
+    }
+
+    [TestMethod]
+    public async Task Progress_TwoGoals_CountsASharedQuestionOnceInTheTotal()
+    {
+        await SaveGoalAsync("agency");
+        await AnswerAsync("N1", "C");
+        await AnswerAsync("N2", "C");
+
+        var progress = await GetProgressAsync(_client);
+
+        Assert.AreEqual("Tribunal", progress.ExamNoticeName);
+        Assert.AreEqual("4 2 1", $"{progress.Available} {progress.Answered} {progress.Correct}");
+        CollectionAssert.AreEqual(
+            new ExamNoticeProgress[] { new("court", "Tribunal", 4, 2, 1), new("agency", "Agência", 2, 1, 1) },
+            progress.ExamNotices);
+    }
+
+    [TestMethod]
+    public async Task Progress_FilteredByExamNotice_HasOnlyItsNumbers()
+    {
+        await SaveGoalAsync("agency");
+        await AnswerAsync("N2", "C");
+
+        var progress = await GetProgressAsync(_client, "?examNotice=agency");
+
+        Assert.AreEqual("Agência", progress.ExamNoticeName);
+        Assert.AreEqual("2 0 0", $"{progress.Available} {progress.Answered} {progress.Correct}");
+        Assert.AreEqual("agency", Assert.ContainsSingle(progress.ExamNotices).Slug);
+    }
+
     private static QuestionFile TrueFalse(int number, string topic, string statement, string? answer) =>
         new(
             number,
@@ -262,6 +342,15 @@ public sealed class PracticeTests(TestContext testContext)
         var response = await client.PutAsJsonAsync("/api/study-goal", new { examNoticeSlug = examNotice }, Token);
         response.EnsureSuccessStatusCode();
         return client;
+    }
+
+    private async Task SaveGoalAsync(string examNotice, HttpClient? client = null)
+    {
+        var response = await (client ?? _client).PutAsJsonAsync(
+            $"/api/study-goals/{examNotice}",
+            new { examDate = (DateOnly?)null, priority = "Normal" },
+            Token);
+        response.EnsureSuccessStatusCode();
     }
 
     private async Task<Question?> NextAsync(string query, HttpClient? client = null)
@@ -297,8 +386,8 @@ public sealed class PracticeTests(TestContext testContext)
         return await (client ?? _client).PostAsJsonAsync("/api/practice/answers", new { questionId, choice }, Token);
     }
 
-    private async Task<Progress> GetProgressAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<Progress>("/api/practice/progress", Token))!;
+    private async Task<Progress> GetProgressAsync(HttpClient client, string filter = "") =>
+        (await client.GetFromJsonAsync<Progress>($"/api/practice/progress{filter}", Token))!;
 
     private sealed record Question(Guid Id, string Statement);
 
@@ -308,10 +397,13 @@ public sealed class PracticeTests(TestContext testContext)
 
     private sealed record Subject(string Slug, int Available, int Answered, int Correct, List<Topic> Topics);
 
+    private sealed record ExamNoticeProgress(string Slug, string Name, int Available, int Answered, int Correct);
+
     private sealed record Progress(
         string ExamNoticeName,
         int Available,
         int Answered,
         int Correct,
-        List<Subject> Subjects);
+        List<Subject> Subjects,
+        List<ExamNoticeProgress> ExamNotices);
 }

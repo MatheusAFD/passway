@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.MockExams;
+using Passway.Api.StudyGoals;
 using Passway.Api.Tutor;
 using Passway.Data;
 using Passway.Data.Entities;
@@ -23,11 +24,8 @@ internal sealed class AssistantService(
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
-        var examNoticeId = await db.StudyGoals
-            .Where(goal => goal.UserId == userId)
-            .Select(goal => (Guid?)goal.ExamNoticeId)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (examNoticeId is null)
+        var notices = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
+        if (notices.Count == 0)
         {
             return (null, TutorError.ExamNoticeRequired);
         }
@@ -51,7 +49,7 @@ internal sealed class AssistantService(
 
         var prompt = new TutorPrompt(AssistantInstructions.Text, QuestionContext: null, history, message)
         {
-            Tools = tools.CreateFor(userId, examNoticeId.Value),
+            Tools = tools.CreateFor(userId, notices),
         };
         return (runner.ReplyAsync(turn, prompt, cancellationToken), null);
     }

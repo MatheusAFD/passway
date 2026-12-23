@@ -59,7 +59,7 @@ export function StudyWeek({ week }: StudyWeekProps) {
         </CardContent>
       </Card>
 
-      {!isExamDay && (
+      {!isExamDay && forecast && examDate && (
         <div className="space-y-1 text-sm">
           <p>{formatForecast(forecast, examDate)}</p>
           <p className="text-muted-foreground">

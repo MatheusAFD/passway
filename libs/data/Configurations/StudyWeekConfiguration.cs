@@ -18,6 +18,10 @@ internal sealed class StudyWeekConfiguration : IEntityTypeConfiguration<StudyWee
             .WithMany()
             .HasForeignKey(week => week.ExamNoticeId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(week => week.ExamNotices)
+            .WithOne()
+            .HasForeignKey(planned => planned.StudyWeekId)
+            .OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(week => week.Sessions)
             .WithOne()
             .HasForeignKey(session => session.StudyWeekId)

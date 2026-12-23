@@ -6,10 +6,10 @@ namespace Passway.Api.Practice;
 
 internal static class PracticeQueries
 {
-    public static IQueryable<Question> AvailableQuestions(AppDbContext db, Guid examNoticeId)
+    public static IQueryable<Question> AvailableQuestions(AppDbContext db, IReadOnlyList<Guid> examNoticeIds)
     {
         var topicIds = db.ExamNotices
-            .Where(notice => notice.Id == examNoticeId)
+            .Where(notice => examNoticeIds.Contains(notice.Id))
             .SelectMany(notice => notice.Subjects)
             .SelectMany(subject => subject.Items)
             .SelectMany(item => item.Topics)
@@ -51,10 +51,10 @@ internal static class PracticeQueries
 
     public static Task<Dictionary<Guid, TopicTotal>> GetTopicTotalsAsync(
         AppDbContext db,
-        Guid examNoticeId,
+        IReadOnlyList<Guid> examNoticeIds,
         Guid userId,
         CancellationToken cancellationToken) =>
-        AvailableQuestions(db, examNoticeId)
+        AvailableQuestions(db, examNoticeIds)
             .WithLastChoice(userId)
             .GroupBy(attempt => attempt.Question.TopicId)
             .Select(group => new TopicTotal(
@@ -66,20 +66,21 @@ internal static class PracticeQueries
 
     public static async Task<IReadOnlyList<SubjectProgressResponse>> GetProgressAsync(
         AppDbContext db,
-        Guid examNoticeId,
+        IReadOnlyList<Guid> examNoticeIds,
         Guid userId,
         CancellationToken cancellationToken)
     {
-        var totals = await GetTopicTotalsAsync(db, examNoticeId, userId, cancellationToken);
+        var totals = await GetTopicTotalsAsync(db, examNoticeIds, userId, cancellationToken);
 
         var topics = await db.ExamNotices
-            .Where(notice => notice.Id == examNoticeId)
+            .Where(notice => examNoticeIds.Contains(notice.Id))
             .SelectMany(notice => notice.Subjects)
             .SelectMany(
                 subject => subject.Items,
-                (subject, item) => new { SubjectPosition = subject.Position, Item = item })
+                (subject, item) => new { subject.ExamNoticeId, SubjectPosition = subject.Position, Item = item })
             .SelectMany(subjectItem => subjectItem.Item.Topics, (subjectItem, topic) => new
             {
+                subjectItem.ExamNoticeId,
                 subjectItem.SubjectPosition,
                 ItemPosition = subjectItem.Item.Position,
                 topic.Id,
@@ -92,10 +93,12 @@ internal static class PracticeQueries
             .ThenBy(topic => topic.ItemPosition)
             .ThenBy(topic => topic.Name)
             .ToListAsync(cancellationToken);
+        var topicsByNotice = topics.ToLookup(topic => topic.ExamNoticeId);
 
         return
         [
-            .. topics
+            .. examNoticeIds
+                .SelectMany(examNoticeId => topicsByNotice[examNoticeId])
                 .DistinctBy(topic => topic.Id)
                 .GroupBy(topic => new { topic.SubjectSlug, topic.SubjectName })
                 .Select(group =>

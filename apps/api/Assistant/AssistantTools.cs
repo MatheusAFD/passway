@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.MockExams;
 using Passway.Api.Practice;
+using Passway.Api.StudyGoals;
 using Passway.Api.StudyPlans;
 using Passway.Api.Tutor;
 using Passway.Data;
@@ -39,7 +40,7 @@ internal sealed class AssistantTools(
         Converters = { new JsonStringEnumConverter() },
     };
 
-    public IReadOnlyList<TutorTool> CreateFor(Guid userId, Guid examNoticeId) =>
+    public IReadOnlyList<TutorTool> CreateFor(Guid userId, IReadOnlyList<StudiedNotice> notices) =>
     [
         new(
             "get_exam_notice",
@@ -47,21 +48,21 @@ internal sealed class AssistantTools(
                 + "cada matéria. Use para falar da prova ou do que mais vale pontos.",
             TutorSource.ExamNotice,
             Parameters: [],
-            (_, cancellationToken) => GetExamNoticeAsync(userId, cancellationToken)),
+            (_, cancellationToken) => GetExamNoticeAsync(notices[0], cancellationToken)),
         new(
             "get_progress",
             "Acertos da pessoa nas questões de prática e de simulado, pela última resposta em cada questão. Sem "
                 + "topic, traz o total por matéria e os assuntos mais fracos. Com topic, detalha os assuntos.",
             TutorSource.Progress,
             [new(TopicParameter, "string", "Matéria ou assunto, como \"Direito Administrativo\" ou \"crase\".")],
-            (input, cancellationToken) => GetProgressAsync(userId, examNoticeId, input, cancellationToken)),
+            (input, cancellationToken) => GetProgressAsync(userId, notices[0].Id, input, cancellationToken)),
         new(
             "get_study_week",
             "Sessões de estudo desta semana, com dia, horário, assunto e se já foram feitas. Diz também a data de "
                 + "hoje. Use para \"o que estudo hoje\" e para falar do plano.",
             TutorSource.StudyWeek,
             Parameters: [],
-            (_, cancellationToken) => GetStudyWeekAsync(userId, examNoticeId, cancellationToken)),
+            (_, cancellationToken) => GetStudyWeekAsync(userId, cancellationToken)),
         new(
             "get_answered_questions",
             $"Questões que a pessoa já respondeu, da mais recente para a mais antiga, até {MaxQuestions} por vez, com "
@@ -72,7 +73,7 @@ internal sealed class AssistantTools(
                 new(OnlyWrongParameter, "boolean", "true traz só as erradas e é o padrão. false traz todas."),
                 new(SkipParameter, "integer", "Quantas pular, para ver as seguintes."),
             ],
-            (input, cancellationToken) => GetAnsweredQuestionsAsync(userId, examNoticeId, input, cancellationToken)),
+            (input, cancellationToken) => GetAnsweredQuestionsAsync(userId, notices[0].Id, input, cancellationToken)),
         new(
             "get_mock_exams",
             $"Últimos {MaxMockExams} simulados entregues, com nota, e o desempenho por matéria do mais recente.",
@@ -129,15 +130,12 @@ internal sealed class AssistantTools(
         subjects = subjects.Select(subject => subject.Name),
     });
 
-    private async Task<string> GetExamNoticeAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task<string> GetExamNoticeAsync(StudiedNotice studied, CancellationToken cancellationToken)
     {
-        var goal = await db.StudyGoals
+        var notice = await db.ExamNotices
             .AsNoTracking()
-            .AsSplitQuery()
-            .Include(goal => goal.ExamNotice.Subjects.OrderBy(subject => subject.Position))
-            .SingleAsync(goal => goal.UserId == userId, cancellationToken);
-        var notice = goal.ExamNotice;
-        var examDate = goal.ExamDate ?? notice.ExamDate;
+            .Include(notice => notice.Subjects.OrderBy(subject => subject.Position))
+            .SingleAsync(notice => notice.Id == studied.Id, cancellationToken);
         var today = clock.GetSaoPauloToday();
         var shares = ExamShare.Calculate(
             [.. notice.Subjects.Select(subject => new SubjectWeight(subject.Weight, subject.QuestionCount))]);
@@ -148,8 +146,8 @@ internal sealed class AssistantTools(
             notice.Organization,
             notice.Board,
             today,
-            examDate,
-            daysLeft = examDate?.DayNumber - today.DayNumber,
+            studied.ExamDate,
+            daysLeft = studied.ExamDate?.DayNumber - today.DayNumber,
             notice.ExamDurationMinutes,
             notice.WrongAnswerPenalty,
             notice.MinimumScore,
@@ -169,7 +167,7 @@ internal sealed class AssistantTools(
         TutorToolInput input,
         CancellationToken cancellationToken)
     {
-        var subjects = await PracticeQueries.GetProgressAsync(db, examNoticeId, userId, cancellationToken);
+        var subjects = await PracticeQueries.GetProgressAsync(db, [examNoticeId], userId, cancellationToken);
         var wanted = input.GetString(TopicParameter);
         var topics = FindTopics(subjects, wanted);
         if (wanted is not null)
@@ -202,12 +200,9 @@ internal sealed class AssistantTools(
         });
     }
 
-    private async Task<string> GetStudyWeekAsync(
-        Guid userId,
-        Guid examNoticeId,
-        CancellationToken cancellationToken)
+    private async Task<string> GetStudyWeekAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var sessions = await studyPlans.GetPlannedSessionsAsync(userId, examNoticeId, cancellationToken);
+        var sessions = await studyPlans.GetPlannedSessionsAsync(userId, cancellationToken);
         var today = clock.GetSaoPauloToday();
         if (sessions.Count == 0)
         {
@@ -250,7 +245,7 @@ internal sealed class AssistantTools(
         TutorToolInput input,
         CancellationToken cancellationToken)
     {
-        var attempts = PracticeQueries.AvailableQuestions(db, examNoticeId)
+        var attempts = PracticeQueries.AvailableQuestions(db, [examNoticeId])
             .WithLastChoice(userId)
             .Where(attempt => attempt.LastChoice != null);
         if (input.GetBoolean(OnlyWrongParameter) ?? true)
@@ -260,7 +255,7 @@ internal sealed class AssistantTools(
 
         if (input.GetString(TopicParameter) is { } wanted)
         {
-            var subjects = await PracticeQueries.GetProgressAsync(db, examNoticeId, userId, cancellationToken);
+            var subjects = await PracticeQueries.GetProgressAsync(db, [examNoticeId], userId, cancellationToken);
             var slugs = FindTopics(subjects, wanted).Select(topic => topic.Slug).ToList();
             if (slugs.Count == 0)
             {

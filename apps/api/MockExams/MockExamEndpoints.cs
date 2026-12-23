@@ -16,6 +16,7 @@ internal static class MockExamEndpoints
 
         group.MapGet("/", GetOptionsAsync)
             .WithName("GetMockExamOverview")
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
         group.MapPost("/", StartAsync)
             .WithName("StartMockExam")
@@ -48,14 +49,17 @@ internal static class MockExamEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<Results<Ok<MockExamOptionsResponse>, ProblemHttpResult>> GetOptionsAsync(
+    private static async Task<Results<Ok<MockExamOptionsResponse>, NotFound, ProblemHttpResult>> GetOptionsAsync(
+        string? examNotice,
         ClaimsPrincipal user,
         MockExamService mockExams,
         CancellationToken cancellationToken)
     {
-        var options = await mockExams.GetOptionsAsync(user.GetUserId(), cancellationToken);
+        var (options, error) = await mockExams.GetOptionsAsync(user.GetUserId(), examNotice, cancellationToken);
 
-        return options is null ? ToProblem(MockExamError.ExamNoticeRequired) : TypedResults.Ok(options);
+        return options is not null ? TypedResults.Ok(options)
+            : error is null or MockExamError.NotFound ? TypedResults.NotFound()
+            : ToProblem(error.Value);
     }
 
     private static async Task<Results<Created<MockExamStartedResponse>, NotFound, ProblemHttpResult>> StartAsync(
@@ -67,7 +71,11 @@ internal static class MockExamEndpoints
         var userId = user.GetUserId();
         var (id, error) = request.Kind == MockExamKind.FullExam
             ? await mockExams.StartFullExamAsync(userId, request.ExamNoticeSlug, cancellationToken)
-            : await mockExams.StartShortExamAsync(userId, request.QuestionCount, cancellationToken);
+            : await mockExams.StartShortExamAsync(
+                userId,
+                request.ExamNoticeSlug,
+                request.QuestionCount,
+                cancellationToken);
 
         return error switch
         {

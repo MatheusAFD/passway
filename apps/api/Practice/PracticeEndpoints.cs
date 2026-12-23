@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.Auth;
+using Passway.Api.StudyGoals;
 using Passway.Api.Validation;
 using Passway.Data;
 using Passway.Data.Entities;
@@ -31,6 +32,7 @@ internal static class PracticeEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetPracticeProgress")
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
@@ -39,18 +41,26 @@ internal static class PracticeEndpoints
         [NoControlCharacters] string? topic,
         [EnumDataType(typeof(PracticeMode))] PracticeMode? mode,
         Guid? after,
+        string? examNotice,
         ClaimsPrincipal user,
         AppDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var userId = user.GetUserId();
-        var examNotice = await GetChosenExamNoticeAsync(db, userId, cancellationToken);
-        if (examNotice is null)
+        var studied = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
+        if (studied.Count == 0)
         {
             return ExamNoticeRequired();
         }
 
-        var questions = PracticeQueries.AvailableQuestions(db, examNotice.Id);
+        var notices = studied.WithSlug(examNotice);
+        if (notices.Count == 0)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var questions = PracticeQueries.AvailableQuestions(db, notices.GetIds());
         if (subject is not null)
         {
             questions = questions.Where(question => question.Topic.Subject.Slug == subject);
@@ -117,13 +127,13 @@ internal static class PracticeEndpoints
         CancellationToken cancellationToken)
     {
         var userId = user.GetUserId();
-        var examNotice = await GetChosenExamNoticeAsync(db, userId, cancellationToken);
-        if (examNotice is null)
+        var studied = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
+        if (studied.Count == 0)
         {
             return ExamNoticeRequired();
         }
 
-        var question = await PracticeQueries.AvailableQuestions(db, examNotice.Id)
+        var question = await PracticeQueries.AvailableQuestions(db, studied.GetIds())
             .Where(question => question.Id == request.QuestionId)
             .Select(question => new
             {
@@ -157,40 +167,59 @@ internal static class PracticeEndpoints
             new AnswerResultResponse(request.Choice == question.CorrectChoice, question.CorrectChoice));
     }
 
-    private static async Task<Results<Ok<PracticeProgressResponse>, ProblemHttpResult>> GetProgressAsync(
+    private static async Task<Results<Ok<PracticeProgressResponse>, NotFound, ProblemHttpResult>> GetProgressAsync(
+        string? examNotice,
         ClaimsPrincipal user,
         AppDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var userId = user.GetUserId();
-        var examNotice = await GetChosenExamNoticeAsync(db, userId, cancellationToken);
-        if (examNotice is null)
+        var studied = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
+        if (studied.Count == 0)
         {
             return ExamNoticeRequired();
         }
 
-        var subjects = await PracticeQueries.GetProgressAsync(db, examNotice.Id, userId, cancellationToken);
+        var notices = studied.WithSlug(examNotice);
+        if (notices.Count == 0)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var subjects = await PracticeQueries.GetProgressAsync(db, notices.GetIds(), userId, cancellationToken);
 
         return TypedResults.Ok(new PracticeProgressResponse(
-            examNotice.Name,
+            notices[0].Name,
             subjects.Sum(subject => subject.Available),
             subjects.Sum(subject => subject.Answered),
             subjects.Sum(subject => subject.Correct),
-            subjects));
+            subjects,
+            await GetProgressByNoticeAsync(db, notices, userId, cancellationToken)));
     }
 
-    private static Task<ChosenExamNotice?> GetChosenExamNoticeAsync(
+    private static async Task<List<ExamNoticeProgressResponse>> GetProgressByNoticeAsync(
         AppDbContext db,
+        IReadOnlyList<StudiedNotice> notices,
         Guid userId,
-        CancellationToken cancellationToken) =>
-        db.StudyGoals
-            .Where(goal => goal.UserId == userId)
-            .Select(goal => new ChosenExamNotice(goal.ExamNoticeId, goal.ExamNotice.Name))
-            .SingleOrDefaultAsync(cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        List<ExamNoticeProgressResponse> progress = [];
+        foreach (var notice in notices)
+        {
+            var totals = await PracticeQueries.GetTopicTotalsAsync(db, [notice.Id], userId, cancellationToken);
+            progress.Add(new ExamNoticeProgressResponse(
+                notice.Slug,
+                notice.Name,
+                totals.Values.Sum(total => total.Available),
+                totals.Values.Sum(total => total.Answered),
+                totals.Values.Sum(total => total.Correct)));
+        }
+
+        return progress;
+    }
 
     private static ProblemHttpResult ExamNoticeRequired() => TypedResults.Problem(
         "Escolha um edital antes de praticar.",
         statusCode: StatusCodes.Status409Conflict);
-
-    private sealed record ChosenExamNotice(Guid Id, string Name);
 }

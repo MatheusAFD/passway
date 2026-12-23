@@ -40,7 +40,8 @@ internal sealed record StudySessionResponse(
     int ReadingMinutes,
     int QuestionCount,
     PracticeMode? PracticeMode,
-    bool IsCompleted);
+    bool IsCompleted,
+    IReadOnlyList<string> ExamNoticeSlugs);
 
 internal sealed record StudyForecastResponse(
     int FreeMinutes,
@@ -48,11 +49,18 @@ internal sealed record StudyForecastResponse(
     int TotalTopics,
     decimal CoveredShare);
 
+internal sealed record StudyWeekExamNoticeResponse(
+    string Slug,
+    string Name,
+    DateOnly? ExamDate,
+    StudyForecastResponse? Forecast);
+
 internal sealed record StudyWeekResponse(
     DateOnly StartsOn,
     DateOnly EndsOn,
     DateOnly Today,
-    DateOnly ExamDate,
+    DateOnly? ExamDate,
     DateOnly? MissedOn,
     IReadOnlyList<StudySessionResponse> Sessions,
-    StudyForecastResponse Forecast);
+    StudyForecastResponse? Forecast,
+    IReadOnlyList<StudyWeekExamNoticeResponse> ExamNotices);

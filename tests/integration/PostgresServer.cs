@@ -26,17 +26,21 @@ public static class PostgresServer
     [AssemblyCleanup]
     public static async Task StopAsync() => await Container.DisposeAsync();
 
-    public static async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
-    {
-        var name = $"test_{Guid.NewGuid():N}";
-        await ExecuteAsync(
-            $"CREATE DATABASE {name} TEMPLATE {TemplateDatabase} STRATEGY FILE_COPY",
-            cancellationToken);
-        return ConnectionStringFor(name, pooling: true);
-    }
+    public static Task<string> CreateDatabaseAsync(CancellationToken cancellationToken) =>
+        CreateDatabaseAsync($"TEMPLATE {TemplateDatabase} STRATEGY FILE_COPY", cancellationToken);
+
+    public static Task<string> CreateEmptyDatabaseAsync(CancellationToken cancellationToken) =>
+        CreateDatabaseAsync(options: "", cancellationToken);
 
     public static AppDbContext CreateContext(string connectionString) =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options);
+
+    private static async Task<string> CreateDatabaseAsync(string options, CancellationToken cancellationToken)
+    {
+        var name = $"test_{Guid.NewGuid():N}";
+        await ExecuteAsync($"CREATE DATABASE {name} {options}", cancellationToken);
+        return ConnectionStringFor(name, pooling: true);
+    }
 
     private static string ConnectionStringFor(string database, bool pooling) =>
         new NpgsqlConnectionStringBuilder(Container.GetConnectionString())

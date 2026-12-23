@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.Practice;
+using Passway.Api.StudyGoals;
 using Passway.Data;
 using Passway.Data.Entities;
 using Passway.Domain.Exams;
@@ -11,12 +12,15 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
 {
     private static readonly int[] ShortExamSizes = [30, 60];
 
-    public async Task<MockExamOptionsResponse?> GetOptionsAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<(MockExamOptionsResponse? Options, MockExamError? Error)> GetOptionsAsync(
+        Guid userId,
+        string? examNoticeSlug,
+        CancellationToken cancellationToken)
     {
-        var chosenNotice = await GetChosenNoticeAsync(userId, cancellationToken);
+        var (chosenNotice, error) = await GetChosenNoticeAsync(userId, examNoticeSlug, cancellationToken);
         if (chosenNotice is null)
         {
-            return null;
+            return (null, error);
         }
 
         var fullExams = await db.ExamNotices
@@ -50,20 +54,24 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             .SingleOrDefaultAsync(cancellationToken);
         var subjects = await GetSubjectsAsync(chosenNotice, userId, cancellationToken);
 
-        return new MockExamOptionsResponse(
-            chosenNotice.Board,
-            chosenNotice.WrongAnswerPenalty,
-            fullExams,
-            GetShortExams(chosenNotice, subjects),
-            openMockExam is null
-                ? null
-                : new OpenMockExamResponse(
-                    openMockExam.Id,
-                    openMockExam.Name,
-                    openMockExam.Kind,
-                    openMockExam.Count,
-                    GetSecondsLeft(openMockExam.EndsAt)),
-            await GetPastAsync(userId, cancellationToken));
+        return (
+            new MockExamOptionsResponse(
+                chosenNotice.Slug,
+                chosenNotice.Name,
+                chosenNotice.Board,
+                chosenNotice.WrongAnswerPenalty,
+                fullExams,
+                GetShortExams(chosenNotice, subjects),
+                openMockExam is null
+                    ? null
+                    : new OpenMockExamResponse(
+                        openMockExam.Id,
+                        openMockExam.Name,
+                        openMockExam.Kind,
+                        openMockExam.Count,
+                        GetSecondsLeft(openMockExam.EndsAt)),
+                await GetPastAsync(userId, cancellationToken)),
+            null);
     }
 
     public async Task<(Guid Id, MockExamError? Error)> StartFullExamAsync(
@@ -104,15 +112,16 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
 
     public async Task<(Guid Id, MockExamError? Error)> StartShortExamAsync(
         Guid userId,
+        string? examNoticeSlug,
         int? size,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
-        var notice = await GetChosenNoticeAsync(userId, cancellationToken);
+        var (notice, error) = await GetChosenNoticeAsync(userId, examNoticeSlug, cancellationToken);
         if (notice is null)
         {
-            return (default, MockExamError.ExamNoticeRequired);
+            return (default, error);
         }
 
         if (!await TryCloseOpenAsync(userId, cancellationToken))
@@ -522,22 +531,43 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         result.Question.CorrectChoice,
         result.Scored.Outcome);
 
-    private Task<ChosenNotice?> GetChosenNoticeAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.StudyGoals
-            .Where(goal => goal.UserId == userId)
-            .Select(goal => new ChosenNotice(
-                goal.ExamNoticeId,
-                goal.ExamNotice.Board,
-                goal.ExamNotice.ExamDurationMinutes,
-                goal.ExamNotice.WrongAnswerPenalty))
-            .SingleOrDefaultAsync(cancellationToken);
+    private async Task<(ChosenNotice? Notice, MockExamError? Error)> GetChosenNoticeAsync(
+        Guid userId,
+        string? examNoticeSlug,
+        CancellationToken cancellationToken)
+    {
+        var studied = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
+        if (studied.Count == 0)
+        {
+            return (null, MockExamError.ExamNoticeRequired);
+        }
+
+        var notices = studied.WithSlug(examNoticeSlug);
+        if (notices.Count == 0)
+        {
+            return (null, MockExamError.NotFound);
+        }
+
+        var chosenId = notices[0].Id;
+        var chosen = await db.ExamNotices
+            .Where(notice => notice.Id == chosenId)
+            .Select(notice => new ChosenNotice(
+                notice.Id,
+                notice.Slug,
+                notice.Name,
+                notice.Board,
+                notice.ExamDurationMinutes,
+                notice.WrongAnswerPenalty))
+            .SingleAsync(cancellationToken);
+        return (chosen, null);
+    }
 
     private async Task<List<NoticeSubject>> GetSubjectsAsync(
         ChosenNotice notice,
         Guid userId,
         CancellationToken cancellationToken)
     {
-        var questions = await PracticeQueries.AvailableQuestions(db, notice.Id)
+        var questions = await PracticeQueries.AvailableQuestions(db, [notice.Id])
             .Where(question => question.Exam.Board == notice.Board)
             .OrderByNewestExam()
             .Select(question => new
@@ -634,7 +664,13 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
     private int GetSecondsLeft(DateTimeOffset endsAt) =>
         Math.Max(0, (int)Math.Ceiling((endsAt - clock.GetUtcNow()).TotalSeconds));
 
-    private sealed record ChosenNotice(Guid Id, string Board, int ExamDurationMinutes, decimal WrongAnswerPenalty);
+    private sealed record ChosenNotice(
+        Guid Id,
+        string Slug,
+        string Name,
+        string Board,
+        int ExamDurationMinutes,
+        decimal WrongAnswerPenalty);
 
     private sealed record NoticeSubject(
         string Name,

@@ -8,10 +8,11 @@ internal sealed class StudyGoalConfiguration : IEntityTypeConfiguration<StudyGoa
 {
     public void Configure(EntityTypeBuilder<StudyGoal> builder)
     {
-        builder.HasKey(goal => goal.UserId);
+        builder.HasKey(goal => new { goal.UserId, goal.ExamNoticeId });
+        builder.Property(goal => goal.Priority).HasConversion<string>();
         builder.HasOne(goal => goal.User)
-            .WithOne()
-            .HasForeignKey<StudyGoal>(goal => goal.UserId)
+            .WithMany()
+            .HasForeignKey(goal => goal.UserId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(goal => goal.ExamNotice)
             .WithMany()

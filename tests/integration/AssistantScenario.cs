@@ -20,6 +20,21 @@ public sealed class AssistantScenario(ApiFactory api, HttpClient client, Cancell
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task StudyAlsoAsync(string examNoticeSlug, DateOnly? examDate = null)
+    {
+        var response = await client.PutAsJsonAsync(
+            $"/api/study-goals/{examNoticeSlug}",
+            new { examDate, priority = "Normal" },
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task StopStudyingAsync(string examNoticeSlug)
+    {
+        var response = await client.DeleteAsync($"/api/study-goals/{examNoticeSlug}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<Guid> AnswerAsync(string statement, string choice)
     {
         await using var db = api.CreateContext();

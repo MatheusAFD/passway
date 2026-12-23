@@ -95,6 +95,36 @@ public sealed class MockExamTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Options_ExamNoticeNotStudied_Returns404()
+    {
+        Assert.AreEqual(HttpStatusCode.NotFound, await SendAsync(_client, "GET", $"{Url}?examNotice=court"));
+        Assert.AreEqual(HttpStatusCode.NotFound, (await PostShortAsync(2, "court")).StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow("", "court", "Tribunal", "FGV")]
+    [DataRow("?examNotice=agency", "agency", "Agência", "Cebraspe")]
+    public async Task Options_TwoGoals_FollowTheAskedNoticeOrTheNearestExam(
+        string filter, string slug, string name, string board)
+    {
+        await SaveGoalAsync("court");
+
+        var options = await GetOptionsAsync(filter);
+
+        Assert.AreEqual((slug, name, board), (options.ExamNoticeSlug, options.ExamNoticeName, options.Board));
+    }
+
+    [TestMethod]
+    public async Task Short_TwoGoals_BelongsToTheAskedNotice()
+    {
+        await SaveGoalAsync("court");
+
+        var id = await ReadIdAsync(await PostShortAsync(2, "agency"));
+
+        Assert.AreEqual("Agência", (await GetAsync(id)).Name);
+    }
+
+    [TestMethod]
     public async Task Options_ChosenNoticeWithExam_ShowsRulesAndWhatWasAlreadyAnswered()
     {
         await AnswerInPracticeAsync();
@@ -504,6 +534,15 @@ public sealed class MockExamTests(TestContext testContext)
         response.EnsureSuccessStatusCode();
     }
 
+    private async Task SaveGoalAsync(string slug)
+    {
+        var response = await _client.PutAsJsonAsync(
+            $"/api/study-goals/{slug}",
+            new { examDate = (DateOnly?)null, priority = "Normal" },
+            Token);
+        response.EnsureSuccessStatusCode();
+    }
+
     private async Task<HttpStatusCode> ChooseAsync(Guid id, int position, string choice) =>
         (await _client.PutAsJsonAsync($"{Url}/{id}/questions/{position}/choice", new { choice }, Token)).StatusCode;
 
@@ -520,8 +559,11 @@ public sealed class MockExamTests(TestContext testContext)
 
     private async Task<Guid> StartFullAsync() => await ReadIdAsync(await PostFullAsync());
 
+    private Task<HttpResponseMessage> PostShortAsync(int questionCount, string? examNoticeSlug = null) =>
+        _client.PostAsJsonAsync(Url, new { kind = "ShortExam", questionCount, examNoticeSlug }, Token);
+
     private async Task<Guid> StartShortAsync(int questionCount) =>
-        await ReadIdAsync(await _client.PostAsJsonAsync(Url, new { kind = "ShortExam", questionCount }, Token));
+        await ReadIdAsync(await PostShortAsync(questionCount));
 
     private async Task<Guid> ReadIdAsync(HttpResponseMessage response)
     {
@@ -532,7 +574,8 @@ public sealed class MockExamTests(TestContext testContext)
     private async Task SubmitAsync(Guid id) =>
         Assert.AreEqual(HttpStatusCode.NoContent, await SendAsync(_client, "PUT", $"{Url}/{id}/submission"));
 
-    private async Task<Options> GetOptionsAsync() => (await _client.GetFromJsonAsync<Options>(Url, Token))!;
+    private async Task<Options> GetOptionsAsync(string filter = "") =>
+        (await _client.GetFromJsonAsync<Options>($"{Url}{filter}", Token))!;
 
     private async Task<Mock> GetAsync(Guid id) => (await _client.GetFromJsonAsync<Mock>($"{Url}/{id}", Token))!;
 
@@ -577,7 +620,14 @@ public sealed class MockExamTests(TestContext testContext)
 
     private sealed record PastExam(Guid Id, int QuestionCount, decimal Points, decimal MaxPoints);
 
-    private sealed record Options(FullExam[] FullExams, ShortExam[] ShortExams, OpenExam? Open, PastExam[] Past);
+    private sealed record Options(
+        string ExamNoticeSlug,
+        string ExamNoticeName,
+        string Board,
+        FullExam[] FullExams,
+        ShortExam[] ShortExams,
+        OpenExam? Open,
+        PastExam[] Past);
 
     private sealed record PassageText(Guid Id, string Text);
 

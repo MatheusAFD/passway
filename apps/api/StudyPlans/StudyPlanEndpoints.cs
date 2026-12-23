@@ -64,11 +64,9 @@ internal static class StudyPlanEndpoints
         StudyPlanService plans,
         CancellationToken cancellationToken)
     {
-        var (week, missing) = await plans.EnsureWeekAsync(user.GetUserId(), cancellationToken);
+        var (week, error) = await plans.EnsureWeekAsync(user.GetUserId(), cancellationToken);
 
-        return week is null
-            ? TypedResults.Problem(missing, statusCode: StatusCodes.Status409Conflict)
-            : TypedResults.Ok(week);
+        return error is { } reason ? StudyPlanProblems.Describe(reason) : TypedResults.Ok(week);
     }
 
     private static Task<Results<NoContent, NotFound>> CompleteAsync(

@@ -10,9 +10,11 @@ public sealed class StudyWeek
 
     public required Guid ExamNoticeId { get; set; }
 
-    public required DateOnly ExamDate { get; set; }
+    public required DateOnly? ExamDate { get; set; }
 
     public DateTimeOffset? PlannedAt { get; set; }
+
+    public ICollection<StudyWeekExamNotice> ExamNotices { get; init; } = [];
 
     public ICollection<StudySession> Sessions { get; init; } = [];
 }

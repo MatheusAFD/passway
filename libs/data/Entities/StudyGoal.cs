@@ -1,3 +1,5 @@
+using Passway.Domain.StudyPlans;
+
 namespace Passway.Data.Entities;
 
 public sealed class StudyGoal
@@ -6,11 +8,13 @@ public sealed class StudyGoal
 
     public required User User { get; init; }
 
-    public Guid ExamNoticeId { get; set; }
+    public Guid ExamNoticeId { get; init; }
 
-    public required ExamNotice ExamNotice { get; set; }
+    public required ExamNotice ExamNotice { get; init; }
 
     public DateOnly? ExamDate { get; set; }
+
+    public StudyPriority Priority { get; set; }
 
     public required DateTimeOffset UpdatedAt { get; set; }
 }

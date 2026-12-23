@@ -23,6 +23,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<StudyWeek> StudyWeeks => Set<StudyWeek>();
 
+    public DbSet<StudyWeekExamNotice> StudyWeekExamNotices => Set<StudyWeekExamNotice>();
+
     public DbSet<StudySession> StudySessions => Set<StudySession>();
 
     public DbSet<Exam> Exams => Set<Exam>();

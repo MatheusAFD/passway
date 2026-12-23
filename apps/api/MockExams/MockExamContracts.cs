@@ -40,6 +40,8 @@ internal sealed record PastMockExamResponse(
     decimal MaxPoints);
 
 internal sealed record MockExamOptionsResponse(
+    string ExamNoticeSlug,
+    string ExamNoticeName,
     string Board,
     decimal WrongAnswerPenalty,
     IReadOnlyList<FullExamOptionResponse> FullExams,

@@ -74,6 +74,21 @@ public sealed class TutorTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Ask_TwoGoals_AnswersAboutQuestionsOfEither()
+    {
+        var response = await _client.PutAsJsonAsync(
+            "/api/study-goals/agency",
+            new { examDate = _api.Clock.Now.AddDays(30).ToString("yyyy-MM-dd", null), priority = "Normal" },
+            Token);
+        response.EnsureSuccessStatusCode();
+
+        await AskAsync(await AnswerAsync("Verdadeiro ou falso", "E"));
+        await AskAsync(await AnswerAsync("Múltipla escolha", "A"));
+
+        Assert.HasCount(2, _api.Tutor.Prompts);
+    }
+
+    [TestMethod]
     public async Task Ask_StoresWhatItCost()
     {
         await AskAsync(await AnswerAsync("Verdadeiro ou falso", "E"));

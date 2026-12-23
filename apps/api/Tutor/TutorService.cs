@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.Practice;
+using Passway.Api.StudyGoals;
 using Passway.Data;
 using Passway.Data.Entities;
 
@@ -21,16 +22,13 @@ internal sealed class TutorService(AppDbContext db, TutorTurnRunner runner, Time
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
-        var examNoticeId = await db.StudyGoals
-            .Where(goal => goal.UserId == userId)
-            .Select(goal => (Guid?)goal.ExamNoticeId)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (examNoticeId is null)
+        var notices = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
+        if (notices.Count == 0)
         {
             return (null, TutorError.ExamNoticeRequired);
         }
 
-        var question = await GetQuestionAsync(examNoticeId.Value, userId, questionId, cancellationToken);
+        var question = await GetQuestionAsync(notices, userId, questionId, cancellationToken);
         if (question is null)
         {
             return (null, TutorError.QuestionNotFound);
@@ -61,11 +59,11 @@ internal sealed class TutorService(AppDbContext db, TutorTurnRunner runner, Time
         db.TutorTurns.Where(turn => turn.UserId == userId && turn.QuestionId == questionId);
 
     private Task<TutorQuestion?> GetQuestionAsync(
-        Guid examNoticeId,
+        IReadOnlyList<StudiedNotice> notices,
         Guid userId,
         Guid questionId,
         CancellationToken cancellationToken) =>
-        PracticeQueries.AvailableQuestions(db, examNoticeId)
+        PracticeQueries.AvailableQuestions(db, notices.GetIds())
             .Where(question => question.Id == questionId)
             .WithLastChoice(userId)
             .Select(attempt => new TutorQuestion(

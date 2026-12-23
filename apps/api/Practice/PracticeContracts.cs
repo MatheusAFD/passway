@@ -42,9 +42,12 @@ internal sealed record SubjectProgressResponse(
     int Correct,
     IReadOnlyList<TopicProgressResponse> Topics);
 
+internal sealed record ExamNoticeProgressResponse(string Slug, string Name, int Available, int Answered, int Correct);
+
 internal sealed record PracticeProgressResponse(
     string ExamNoticeName,
     int Available,
     int Answered,
     int Correct,
-    IReadOnlyList<SubjectProgressResponse> Subjects);
+    IReadOnlyList<SubjectProgressResponse> Subjects,
+    IReadOnlyList<ExamNoticeProgressResponse> ExamNotices);
