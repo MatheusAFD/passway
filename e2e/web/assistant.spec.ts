@@ -179,6 +179,19 @@ test('prepares a day off that only happens after confirming', async ({ page }) =
   await expect(page.getByText('Folga. Descanse.')).toBeVisible()
 })
 
+test('leaves the proposals behind in a new conversation', async ({ page }) => {
+  await startWithExamNotice(page)
+  const assistant = await openAssistant(page)
+  await assistant.getByLabel('Sua dúvida').fill('Quero folga hoje')
+  await page.keyboard.press('Enter')
+  const proposal = assistant.getByRole('region', { name: 'Sugestão do assistente' })
+  await expect(proposal).toBeVisible()
+
+  await assistant.getByRole('button', { name: 'Nova conversa' }).click()
+
+  await expect(proposal).toHaveCount(0)
+})
+
 test('drops a proposal the person does not want', async ({ page }) => {
   await startWithExamNotice(page)
   const assistant = await openAssistant(page)

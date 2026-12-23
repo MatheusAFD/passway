@@ -1,3 +1,4 @@
+import { useFocusAfterChange } from '@/common/hooks/use-focus-after-change'
 import type { StudySessionResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
@@ -14,6 +15,7 @@ interface StudyDayProps {
 }
 
 export function StudyDay({ date, today, isDayOff, sessions }: StudyDayProps) {
+  const headingRef = useFocusAfterChange<HTMLHeadingElement>(isDayOff)
   const isToday = date === today
   const heading = formatDayHeading(date, today)
   const [weekDay, day] = heading.split(', ')
@@ -31,7 +33,11 @@ export function StudyDay({ date, today, isDayOff, sessions }: StudyDayProps) {
       )}
     >
       <div className="flex items-center justify-between pb-2 lg:items-start lg:pl-1">
-        <h2 className="flex items-baseline gap-2 text-sm font-semibold lg:flex-col lg:gap-0">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="flex items-baseline gap-2 text-sm font-semibold outline-none lg:flex-col lg:gap-0"
+        >
           <span className={cn(isToday && 'text-primary')}>{weekDay}</span>
           <span className="text-xs font-normal text-muted-foreground">{day}</span>
         </h2>

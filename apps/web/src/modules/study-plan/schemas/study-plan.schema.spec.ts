@@ -61,24 +61,30 @@ describe('createRoutineSchema', () => {
   const schema = createRoutineSchema('2026-12-22')
   const availability = [{ dayOfWeek: 'Monday', startsAt: '19:00:00', endsAt: '20:00:00' }]
 
-  it.each([
-    ['', 'Escolha a data da prova'],
-    ['2026-12-21', 'Essa data já passou'],
-  ])('rejects the exam date "%s"', (examDate, expected) => {
-    expect(
-      messages(
-        schema.safeParse({
-          exams: [{ slug: 'exemplo', examDate }],
-          availability,
-          restrictions: [],
-        }),
-      ),
-    ).toEqual([expected])
+  const undated = { slug: 'exemplo', examDate: '', hasExamPassed: false }
+  const passed = { slug: 'passado', examDate: '', hasExamPassed: true }
+
+  function check(...exams: { slug: string; examDate: string; hasExamPassed: boolean }[]) {
+    return messages(schema.safeParse({ exams, availability, restrictions: [] }))
+  }
+
+  it('rejects an exam date in the past', () => {
+    expect(check({ ...undated, examDate: '2026-12-21' })).toEqual(['Essa data já passou'])
+  })
+
+  it('accepts an exam without a date and one that already passed', () => {
+    expect(check(undated)).toEqual([])
+    expect(check(undated, passed)).toEqual([])
+  })
+
+  it('asks for a new date when every exam has passed', () => {
+    expect(check(passed)).toEqual(['Escolha a data da prova'])
+    expect(check({ ...passed, examDate: '2026-12-22' })).toEqual([])
   })
 
   it('needs at least one free time', () => {
     const value = {
-      exams: [{ slug: 'exemplo', examDate: '2026-12-22' }],
+      exams: [undated],
       availability: [],
       restrictions: [],
     }

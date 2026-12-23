@@ -2,7 +2,7 @@ import { ensureStudyWeekOptions, getStudyNowOptions } from '@repo/api-types/reac
 import { useQuery } from '@tanstack/react-query'
 
 export function useStudyNow() {
-  const { isPending: isPlanningWeek } = useQuery(ensureStudyWeekOptions())
+  const { isFetching: isPlanningWeek } = useQuery(ensureStudyWeekOptions())
 
   return useQuery({ ...getStudyNowOptions(), enabled: !isPlanningWeek })
 }

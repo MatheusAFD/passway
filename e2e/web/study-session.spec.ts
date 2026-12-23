@@ -81,6 +81,7 @@ test('takes today off after seeing what changes and undoes it', async ({ page })
   await expect(dialog).toBeHidden()
   const dayOff = page.getByRole('region', { name: 'Hoje é folga' })
   await expect(dayOff).toBeVisible()
+  await expect(dayOff.getByRole('heading')).toBeFocused()
   await expect(page.getByRole('button', { name: /^Estudar: / })).toHaveCount(0)
 
   await dayOff.getByRole('button', { name: /^Desfazer folga: / }).click()
@@ -95,6 +96,7 @@ test('takes a day off from the week', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirmar folga' }).click()
 
   await expect(today.getByText('Folga. Descanse.')).toBeVisible()
+  await expect(today.getByRole('heading')).toBeFocused()
   await today.getByRole('button', { name: /^Desfazer folga: / }).click()
   await expect(today.getByRole('button', { name: /^Estudar: / }).first()).toBeVisible()
 })

@@ -35,10 +35,19 @@ describe('describeDayOff', () => {
       after: [createSession(friday, 'crase')],
     })
 
-    expect(describeDayOff(preview)).toEqual({
+    expect(describeDayOff(preview, thursday)).toEqual({
       moved: [{ slug: 'crase', name: 'Assunto crase', date: friday }],
       dropped: [],
     })
+  })
+
+  it('never points to a missed session of an earlier day', () => {
+    const preview = createPreview({
+      now: [createSession('2026-12-22', 'crase'), createSession(thursday, 'crase')],
+      after: [createSession('2026-12-22', 'crase'), createSession(friday, 'crase')],
+    })
+
+    expect(describeDayOff(preview, thursday).moved[0]?.date).toBe(friday)
   })
 
   it('lists what no longer fits, also from other days', () => {
@@ -48,7 +57,7 @@ describe('describeDayOff', () => {
       droppedTopics: [{ slug: 'atos', name: 'Assunto atos', subjectName: 'Matéria' }],
     })
 
-    expect(describeDayOff(preview).dropped).toEqual(['Assunto atos'])
+    expect(describeDayOff(preview, thursday).dropped).toEqual(['Assunto atos'])
   })
 
   it('names a topic with two sessions once and leaves out what is already done', () => {
@@ -61,6 +70,6 @@ describe('describeDayOff', () => {
       after: [createSession(friday, 'crase'), createSession(friday, 'atos')],
     })
 
-    expect(describeDayOff(preview).moved.map(({ slug }) => slug)).toEqual(['crase'])
+    expect(describeDayOff(preview, thursday).moved.map(({ slug }) => slug)).toEqual(['crase'])
   })
 })

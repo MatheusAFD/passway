@@ -1,6 +1,8 @@
 import type { StudySessionResponse } from '@repo/api-types'
 import { toMinutes } from './routine'
 
+const minutesPerDay = 24 * 60
+
 interface StudyDay {
   date: string
   sessions: StudySessionResponse[]
@@ -37,9 +39,18 @@ export function describeSessionTitle({
   return practiceMode ? 'Refazer o que errei' : 'Rever as anotações da semana'
 }
 
+export function countSessionsDone(
+  sessions: Pick<StudySessionResponse, 'isExtra' | 'isCompleted'>[],
+): { done: number; total: number } {
+  const done = sessions.filter(({ isCompleted }) => isCompleted).length
+  const pending = sessions.filter(({ isExtra, isCompleted }) => !isExtra && !isCompleted).length
+  return { done, total: done + pending }
+}
+
 export function countSessionMinutes({
   startsAt,
   endsAt,
 }: Pick<StudySessionResponse, 'startsAt' | 'endsAt'>): number {
-  return toMinutes(endsAt) - toMinutes(startsAt)
+  const minutes = toMinutes(endsAt) - toMinutes(startsAt)
+  return minutes < 0 ? minutes + minutesPerDay : minutes
 }

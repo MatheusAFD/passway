@@ -53,6 +53,10 @@ export function useAskTutor({ turnsQueryKey, ask }: UseAskTutorParams) {
     proposals,
     dismissProposal: (dismissed: TutorEventTutorProposal) =>
       setProposals((current) => current.filter((proposal) => proposal !== dismissed)),
+    startOver: () => {
+      askTutor.reset()
+      setProposals([])
+    },
     stop: () => controllerRef.current?.abort(),
   }
 }

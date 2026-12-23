@@ -6,6 +6,7 @@ import { FieldError } from './field-error'
 interface ExamDateFieldProps {
   examNoticeName?: string
   hasExamPassed: boolean
+  isUndated: boolean
   today: string
   input: ComponentProps<'input'>
   error?: string
@@ -14,6 +15,7 @@ interface ExamDateFieldProps {
 export function ExamDateField({
   examNoticeName,
   hasExamPassed,
+  isUndated,
   today,
   input,
   error,
@@ -32,6 +34,11 @@ export function ExamDateField({
         {hasExamPassed && (
           <p className="text-sm text-muted-foreground">
             A prova deste edital já passou. Escolha uma data para mirar.
+          </p>
+        )}
+        {!hasExamPassed && isUndated && (
+          <p className="text-sm text-muted-foreground">
+            Ainda sem data? Deixe em branco e coloque quando sair.
           </p>
         )}
         <FieldError id={`${id}-error`} message={error} />

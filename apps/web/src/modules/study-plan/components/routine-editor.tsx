@@ -41,6 +41,7 @@ export function RoutineEditor({ studyGoals, routine, today }: RoutineEditorProps
       ...routine,
       exams: studyGoals.map(({ examNoticeSlug, examDate, hasExamPassed }) => ({
         slug: examNoticeSlug,
+        hasExamPassed,
         examDate: hasExamPassed ? '' : (examDate ?? ''),
       })),
     },
@@ -53,11 +54,17 @@ export function RoutineEditor({ studyGoals, routine, today }: RoutineEditorProps
   })
   const saveError = saveStudyGoal.error ?? setStudyRoutine.error
 
+  function findStudyGoal(slug: string) {
+    return studyGoals.find(({ examNoticeSlug }) => examNoticeSlug === slug)
+  }
+
   async function onSubmit({ exams, ...data }: RoutineForm) {
     try {
-      for (const { slug, examDate } of exams) {
-        const studyGoal = studyGoals.find(({ examNoticeSlug }) => examNoticeSlug === slug)
+      for (const { slug, hasExamPassed, examDate: chosenDate } of exams) {
+        const studyGoal = findStudyGoal(slug)
+        const examDate = chosenDate || null
         if (!studyGoal || studyGoal.examDate === examDate) continue
+        if (hasExamPassed && !examDate) continue
         await saveStudyGoal.mutateAsync({
           path: { slug },
           body: { examDate, priority: studyGoal.priority },
@@ -131,11 +138,14 @@ export function RoutineEditor({ studyGoals, routine, today }: RoutineEditorProps
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Card>
           <CardContent className="divide-y pt-1 pb-1">
-            {studyGoals.map(({ examNoticeSlug, examNoticeName, hasExamPassed }, index) => (
+            {watch('exams').map(({ slug, hasExamPassed, examDate }, index) => (
               <ExamDateField
-                key={examNoticeSlug}
-                examNoticeName={studyGoals.length > 1 ? examNoticeName : undefined}
+                key={slug}
+                examNoticeName={
+                  studyGoals.length > 1 ? findStudyGoal(slug)?.examNoticeName : undefined
+                }
                 hasExamPassed={hasExamPassed}
+                isUndated={!examDate}
                 today={today}
                 input={register(`exams.${index}.examDate`)}
                 error={errors.exams?.[index]?.examDate?.message}

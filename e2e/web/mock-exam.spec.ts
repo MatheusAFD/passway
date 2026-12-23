@@ -67,6 +67,25 @@ test('takes a short exam, reloads in the middle and sees the score', async ({ pa
   await expect(page.getByText('1 ponto (12%)')).toBeVisible()
 })
 
+test('takes a short exam of the other exam notice', async ({ page }) => {
+  await openMockExams(page)
+  await expect(page.getByRole('combobox', { name: 'Edital' })).toHaveCount(0)
+  await chooseExamNotice(page, /Exemplo: Analista Judiciário/)
+  await page.goto('/mock-exams')
+
+  await page.getByRole('combobox', { name: 'Edital' }).click()
+  await page.getByRole('option', { name: 'Exemplo: Analista Judiciário' }).click()
+  const started = page.waitForRequest((request) => request.method() === 'POST')
+  await page
+    .getByRole('button', { name: /^Começar: \d+ questões$/ })
+    .last()
+    .click()
+
+  expect((await started).postDataJSON()).toMatchObject({ kind: 'ShortExam' })
+  await expect(page.getByText(/^Questão 1 de /)).toBeVisible()
+  await expect(page.getByText('Analista Judiciário', { exact: false }).first()).toBeVisible()
+})
+
 test('takes a whole exam and compares it with the minimum of the notice', async ({ page }) => {
   await openMockExams(page)
   await page.getByRole('button', { name: 'Começar: Exemplo: Técnico Administrativo' }).click()

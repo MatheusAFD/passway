@@ -14,7 +14,7 @@ interface StudySessionSummaryProps {
 export function StudySessionSummary({ session, onAnswerRest }: StudySessionSummaryProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const setCompleted = useSetSessionCompleted()
-  const { id, isCompleted, topicSlug } = session
+  const { id, isCompleted } = session
   const summary = summarizeAnswers(session)
 
   useEffect(() => {
@@ -46,7 +46,7 @@ export function StudySessionSummary({ session, onAnswerRest }: StudySessionSumma
           {summary.correct < summary.answered && (
             <Link
               to="/practice/questions"
-              search={{ topic: topicSlug ?? undefined, mode: 'Wrong' }}
+              search={{ mode: 'Wrong' }}
               className={buttonVariants({ variant: 'outline' })}
             >
               Refazer o que errei

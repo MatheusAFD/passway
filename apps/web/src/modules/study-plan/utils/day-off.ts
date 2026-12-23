@@ -6,7 +6,10 @@ interface MovedTopic {
   date: string
 }
 
-export function describeDayOff({ date, now, after, droppedTopics }: DayOffPreviewResponse) {
+export function describeDayOff(
+  { date, now, after, droppedTopics }: DayOffPreviewResponse,
+  today: string,
+) {
   const droppedSlugs = new Set(droppedTopics.map(({ slug }) => slug))
   const moved = new Map<string, MovedTopic>()
   for (const { topicSlug, topicName, ...session } of now) {
@@ -14,7 +17,11 @@ export function describeDayOff({ date, now, after, droppedTopics }: DayOffPrevie
     if (droppedSlugs.has(topicSlug)) continue
 
     const next = after.find(
-      (other) => other.topicSlug === topicSlug && other.date !== date && !other.isCompleted,
+      (other) =>
+        other.topicSlug === topicSlug &&
+        other.date >= today &&
+        other.date !== date &&
+        !other.isCompleted,
     )
     if (next) moved.set(topicSlug, { slug: topicSlug, name: topicName, date: next.date })
   }

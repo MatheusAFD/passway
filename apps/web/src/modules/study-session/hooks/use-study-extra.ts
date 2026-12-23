@@ -13,7 +13,14 @@ export function useStudyExtra({ onOpen }: UseStudyExtraParams = {}) {
   return {
     isPending: createSession.isPending || isOpening,
     isError: createSession.isError || isError,
-    studyExtra: (body: CreateStudySessionRequest) =>
-      createSession.mutate({ body }, { onSuccess: ({ id }) => openSession(id) }),
+    studyExtra: (body: CreateStudySessionRequest) => {
+      const created = createSession.data
+      const wanted = createSession.variables?.body
+      if (created && wanted?.minutes === body.minutes && wanted.topicSlug === body.topicSlug) {
+        openSession(created.id)
+        return
+      }
+      createSession.mutate({ body }, { onSuccess: ({ id }) => openSession(id) })
+    },
   }
 }

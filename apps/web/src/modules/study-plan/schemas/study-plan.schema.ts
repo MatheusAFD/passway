@@ -55,15 +55,22 @@ export type RestrictionForm = z.infer<typeof restrictionSchema>
 
 export function createRoutineSchema(today: string) {
   return z.object({
-    exams: z.array(
-      z.object({
-        slug: z.string(),
-        examDate: z
-          .string()
-          .min(1, 'Escolha a data da prova')
-          .refine((date) => !date || date >= today, 'Essa data já passou'),
+    exams: z
+      .array(
+        z.object({
+          slug: z.string(),
+          hasExamPassed: z.boolean(),
+          examDate: z.string().refine((date) => !date || date >= today, 'Essa data já passou'),
+        }),
+      )
+      .superRefine((exams, context) => {
+        if (exams.some(({ hasExamPassed, examDate }) => !hasExamPassed || examDate)) return
+        context.addIssue({
+          code: 'custom',
+          path: [0, 'examDate'],
+          message: 'Escolha a data da prova',
+        })
       }),
-    ),
     availability: z
       .array(z.custom<AvailableTimeRequest>())
       .min(1, 'Adicione ao menos um horário livre'),

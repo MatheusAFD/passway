@@ -8,7 +8,7 @@ interface DayOffPreviewProps {
 }
 
 export function DayOffPreview({ preview, today }: DayOffPreviewProps) {
-  const { moved, dropped } = describeDayOff(preview)
+  const { moved, dropped } = describeDayOff(preview, today)
 
   if (moved.length === 0 && dropped.length === 0) {
     return <p className="text-sm">O resto da semana continua igual.</p>

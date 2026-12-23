@@ -30,7 +30,7 @@ export function AssistantConversation({ panelRef, onFollowSource }: AssistantCon
       {},
       {
         onSuccess: () => {
-          conversation.askTutor.reset()
+          conversation.startOver()
           panelRef.current?.focus()
         },
       },

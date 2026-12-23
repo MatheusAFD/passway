@@ -1,6 +1,11 @@
 import type { StudySessionResponse } from '@repo/api-types'
 import { describe, expect, it } from 'vitest'
-import { countSessionMinutes, describeSessionTitle, groupByWeekDay } from './sessions'
+import {
+  countSessionMinutes,
+  countSessionsDone,
+  describeSessionTitle,
+  groupByWeekDay,
+} from './sessions'
 
 const session: StudySessionResponse = {
   id: 'session',
@@ -41,8 +46,26 @@ describe('describeSessionTitle', () => {
   })
 })
 
+describe('countSessionsDone', () => {
+  it('counts an extra session only once it is done', () => {
+    const done = { isExtra: false, isCompleted: true }
+    const pending = { isExtra: false, isCompleted: false }
+    const extra = { isExtra: true, isCompleted: false }
+
+    expect(countSessionsDone([done, pending, extra])).toEqual({ done: 1, total: 2 })
+    expect(countSessionsDone([done, { ...extra, isCompleted: true }])).toEqual({
+      done: 2,
+      total: 2,
+    })
+  })
+})
+
 describe('countSessionMinutes', () => {
   it('counts from start to end', () => {
     expect(countSessionMinutes(session)).toBe(40)
+  })
+
+  it('counts past midnight', () => {
+    expect(countSessionMinutes({ startsAt: '23:40:00', endsAt: '00:20:00' })).toBe(40)
   })
 })

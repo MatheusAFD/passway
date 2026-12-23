@@ -1,21 +1,20 @@
 import { PageHeader } from '@/common/components/page-header'
-import { formatQuestionCount } from '@/common/utils/format'
 import type { MockExamOptionsResponse, StartMockExamRequest } from '@repo/api-types'
 import { Card, CardContent, CardDescription, CardHeader } from '@repo/ui/components/card'
 import { useNavigate } from '@tanstack/react-router'
 import { useStartMockExam } from '../hooks/use-start-mock-exam'
-import { describeFullExam, describeShortExam } from '../utils/describe'
-import { formatPenalty } from '../utils/format'
+import { describeFullExam } from '../utils/describe'
 import { MockExamOption } from './mock-exam-option'
 import { OpenMockExam } from './open-mock-exam'
 import { PastMockExams } from './past-mock-exams'
+import { ShortExamOptions } from './short-exam-options'
 
 interface MockExamOptionsProps {
   options: MockExamOptionsResponse
 }
 
 export function MockExamOptions({ options }: MockExamOptionsProps) {
-  const { board, wrongAnswerPenalty, fullExams, shortExams, open, past } = options
+  const { examNoticeSlug, fullExams, open, past } = options
   const navigate = useNavigate()
   const startMockExam = useStartMockExam()
   const isDisabled = !!open || startMockExam.isPending
@@ -68,31 +67,7 @@ export function MockExamOptions({ options }: MockExamOptionsProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <h2 className="font-semibold">Simulado curto</h2>
-          <CardDescription>
-            {`Questões sorteadas na proporção do seu edital, no mesmo ritmo da prova. Questão ${formatPenalty(wrongAnswerPenalty)}.`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pb-1">
-          {shortExams.length === 0 ? (
-            <p>{`Ainda não há questões da banca ${board} para o seu edital.`}</p>
-          ) : (
-            <ul className="divide-y">
-              {shortExams.map((exam) => (
-                <MockExamOption
-                  key={exam.questionCount}
-                  title={formatQuestionCount(exam.questionCount)}
-                  details={describeShortExam(exam)}
-                  isDisabled={isDisabled}
-                  onStart={() => start({ kind: 'ShortExam', questionCount: exam.questionCount })}
-                />
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <ShortExamOptions defaultSlug={examNoticeSlug} isDisabled={isDisabled} onStart={start} />
 
       {past.length > 0 && <PastMockExams mockExams={past} />}
     </div>
