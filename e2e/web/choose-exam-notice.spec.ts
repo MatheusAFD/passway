@@ -65,3 +65,33 @@ test('api failure is not mistaken for having no exam notice', async ({ page }) =
   await page.getByRole('button', { name: 'Tentar de novo' }).click()
   await expect(page.getByRole('heading', { name: 'Qual prova você quer fazer?' })).toBeVisible()
 })
+
+test('opens and closes what a subject covers', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/exam-notices/exemplo-tecnico-administrativo')
+  const subject = page.getByRole('region', { name: 'Língua Portuguesa' })
+  const items = subject.getByRole('listitem')
+  await expect(items).toHaveCount(0)
+
+  await expect(async () => {
+    await subject.getByRole('button', { expanded: false }).click({ timeout: 1000 })
+    await expect(items.first()).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await subject.getByRole('button', { expanded: true }).click()
+
+  await expect(items).toHaveCount(0)
+})
+
+test('shows the drawing while a page loads', async ({ page }) => {
+  await signIn(page)
+  await page.route('**/api/exam-notices', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    await route.continue()
+  })
+  await page.goto('/exam-notices')
+
+  const loading = page.getByRole('status').filter({ hasText: 'Carregando…' })
+  await expect(loading.locator('svg')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Exemplo: Técnico/ })).toBeVisible()
+  await expect(loading).toHaveCount(0)
+})

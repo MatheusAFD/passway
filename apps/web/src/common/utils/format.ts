@@ -8,6 +8,13 @@ const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 })
 
+const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
+  timeStyle: 'short',
+  timeZone: 'America/Sao_Paulo',
+})
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
+
 export function formatQuestionCount(count: number): string {
   return `${count} ${count === 1 ? 'questão' : 'questões'}`
 }
@@ -18,4 +25,13 @@ export function formatScoreShare(score: number, maxScore: number): string {
 
 export function formatShortDate(instant: string): string {
   return dateFormatter.format(new Date(instant))
+}
+
+export function formatMoment(instant: string, now: Date): string {
+  const day = formatShortDate(instant)
+  const yesterday = new Date(now.getTime() - MILLISECONDS_PER_DAY)
+  const time = timeFormatter.format(new Date(instant))
+  if (day === dateFormatter.format(now)) return `Hoje às ${time}`
+  if (day === dateFormatter.format(yesterday)) return `Ontem às ${time}`
+  return `${day} às ${time}`
 }

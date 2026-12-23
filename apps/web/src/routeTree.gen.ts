@@ -19,10 +19,12 @@ import { Route as AuthedStudyPlanIndexRouteImport } from './routes/_authed/study
 import { Route as AuthedPracticeIndexRouteImport } from './routes/_authed/practice/index'
 import { Route as AuthedMockExamsIndexRouteImport } from './routes/_authed/mock-exams/index'
 import { Route as AuthedExamNoticesIndexRouteImport } from './routes/_authed/exam-notices/index'
+import { Route as AuthedAssistantIndexRouteImport } from './routes/_authed/assistant/index'
 import { Route as AuthedAiAccountsIndexRouteImport } from './routes/_authed/ai-accounts/index'
 import { Route as AuthedStudyPlanRoutineRouteImport } from './routes/_authed/study-plan/routine'
 import { Route as AuthedPracticeQuestionsRouteImport } from './routes/_authed/practice/questions'
 import { Route as AuthedExamNoticesSlugRouteImport } from './routes/_authed/exam-notices/$slug'
+import { Route as AuthedAssistantIdRouteImport } from './routes/_authed/assistant/$id'
 import { Route as AuthedMockExamsIdIndexRouteImport } from './routes/_authed/mock-exams/$id/index'
 import { Route as AuthedStudyPlanSessionsIdRouteImport } from './routes/_authed/study-plan/sessions/$id'
 import { Route as AuthedMockExamsIdResultRouteImport } from './routes/_authed/mock-exams/$id/result'
@@ -76,6 +78,11 @@ const AuthedExamNoticesIndexRoute = AuthedExamNoticesIndexRouteImport.update({
   path: '/exam-notices/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedAssistantIndexRoute = AuthedAssistantIndexRouteImport.update({
+  id: '/assistant/',
+  path: '/assistant/',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedAiAccountsIndexRoute = AuthedAiAccountsIndexRouteImport.update({
   id: '/ai-accounts/',
   path: '/ai-accounts/',
@@ -94,6 +101,11 @@ const AuthedPracticeQuestionsRoute = AuthedPracticeQuestionsRouteImport.update({
 const AuthedExamNoticesSlugRoute = AuthedExamNoticesSlugRouteImport.update({
   id: '/exam-notices/$slug',
   path: '/exam-notices/$slug',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedAssistantIdRoute = AuthedAssistantIdRouteImport.update({
+  id: '/assistant/$id',
+  path: '/assistant/$id',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedMockExamsIdIndexRoute = AuthedMockExamsIdIndexRouteImport.update({
@@ -119,10 +131,12 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthedDashboardRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/assistant/$id': typeof AuthedAssistantIdRoute
   '/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
   '/practice/questions': typeof AuthedPracticeQuestionsRoute
   '/study-plan/routine': typeof AuthedStudyPlanRoutineRoute
   '/ai-accounts/': typeof AuthedAiAccountsIndexRoute
+  '/assistant/': typeof AuthedAssistantIndexRoute
   '/exam-notices/': typeof AuthedExamNoticesIndexRoute
   '/mock-exams/': typeof AuthedMockExamsIndexRoute
   '/practice/': typeof AuthedPracticeIndexRoute
@@ -137,10 +151,12 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthedDashboardRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/assistant/$id': typeof AuthedAssistantIdRoute
   '/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
   '/practice/questions': typeof AuthedPracticeQuestionsRoute
   '/study-plan/routine': typeof AuthedStudyPlanRoutineRoute
   '/ai-accounts': typeof AuthedAiAccountsIndexRoute
+  '/assistant': typeof AuthedAssistantIndexRoute
   '/exam-notices': typeof AuthedExamNoticesIndexRoute
   '/mock-exams': typeof AuthedMockExamsIndexRoute
   '/practice': typeof AuthedPracticeIndexRoute
@@ -157,10 +173,12 @@ export interface FileRoutesById {
   '/_authed/dashboard': typeof AuthedDashboardRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/_authed/assistant/$id': typeof AuthedAssistantIdRoute
   '/_authed/exam-notices/$slug': typeof AuthedExamNoticesSlugRoute
   '/_authed/practice/questions': typeof AuthedPracticeQuestionsRoute
   '/_authed/study-plan/routine': typeof AuthedStudyPlanRoutineRoute
   '/_authed/ai-accounts/': typeof AuthedAiAccountsIndexRoute
+  '/_authed/assistant/': typeof AuthedAssistantIndexRoute
   '/_authed/exam-notices/': typeof AuthedExamNoticesIndexRoute
   '/_authed/mock-exams/': typeof AuthedMockExamsIndexRoute
   '/_authed/practice/': typeof AuthedPracticeIndexRoute
@@ -177,10 +195,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/auth/sign-in'
     | '/auth/verify'
+    | '/assistant/$id'
     | '/exam-notices/$slug'
     | '/practice/questions'
     | '/study-plan/routine'
     | '/ai-accounts/'
+    | '/assistant/'
     | '/exam-notices/'
     | '/mock-exams/'
     | '/practice/'
@@ -195,10 +215,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/auth/sign-in'
     | '/auth/verify'
+    | '/assistant/$id'
     | '/exam-notices/$slug'
     | '/practice/questions'
     | '/study-plan/routine'
     | '/ai-accounts'
+    | '/assistant'
     | '/exam-notices'
     | '/mock-exams'
     | '/practice'
@@ -214,10 +236,12 @@ export interface FileRouteTypes {
     | '/_authed/dashboard'
     | '/auth/sign-in'
     | '/auth/verify'
+    | '/_authed/assistant/$id'
     | '/_authed/exam-notices/$slug'
     | '/_authed/practice/questions'
     | '/_authed/study-plan/routine'
     | '/_authed/ai-accounts/'
+    | '/_authed/assistant/'
     | '/_authed/exam-notices/'
     | '/_authed/mock-exams/'
     | '/_authed/practice/'
@@ -305,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedExamNoticesIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/assistant/': {
+      id: '/_authed/assistant/'
+      path: '/assistant'
+      fullPath: '/assistant/'
+      preLoaderRoute: typeof AuthedAssistantIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/ai-accounts/': {
       id: '/_authed/ai-accounts/'
       path: '/ai-accounts'
@@ -331,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/exam-notices/$slug'
       fullPath: '/exam-notices/$slug'
       preLoaderRoute: typeof AuthedExamNoticesSlugRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/assistant/$id': {
+      id: '/_authed/assistant/$id'
+      path: '/assistant/$id'
+      fullPath: '/assistant/$id'
+      preLoaderRoute: typeof AuthedAssistantIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/mock-exams/$id/': {
@@ -373,10 +411,12 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 interface AuthedRouteChildren {
   AuthedDashboardRoute: typeof AuthedDashboardRoute
+  AuthedAssistantIdRoute: typeof AuthedAssistantIdRoute
   AuthedExamNoticesSlugRoute: typeof AuthedExamNoticesSlugRoute
   AuthedPracticeQuestionsRoute: typeof AuthedPracticeQuestionsRoute
   AuthedStudyPlanRoutineRoute: typeof AuthedStudyPlanRoutineRoute
   AuthedAiAccountsIndexRoute: typeof AuthedAiAccountsIndexRoute
+  AuthedAssistantIndexRoute: typeof AuthedAssistantIndexRoute
   AuthedExamNoticesIndexRoute: typeof AuthedExamNoticesIndexRoute
   AuthedMockExamsIndexRoute: typeof AuthedMockExamsIndexRoute
   AuthedPracticeIndexRoute: typeof AuthedPracticeIndexRoute
@@ -388,10 +428,12 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedDashboardRoute: AuthedDashboardRoute,
+  AuthedAssistantIdRoute: AuthedAssistantIdRoute,
   AuthedExamNoticesSlugRoute: AuthedExamNoticesSlugRoute,
   AuthedPracticeQuestionsRoute: AuthedPracticeQuestionsRoute,
   AuthedStudyPlanRoutineRoute: AuthedStudyPlanRoutineRoute,
   AuthedAiAccountsIndexRoute: AuthedAiAccountsIndexRoute,
+  AuthedAssistantIndexRoute: AuthedAssistantIndexRoute,
   AuthedExamNoticesIndexRoute: AuthedExamNoticesIndexRoute,
   AuthedMockExamsIndexRoute: AuthedMockExamsIndexRoute,
   AuthedPracticeIndexRoute: AuthedPracticeIndexRoute,

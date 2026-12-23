@@ -2,13 +2,9 @@ import type { CreateStudySessionRequest } from '@repo/api-types'
 import { useCreateStudySession } from './use-create-study-session'
 import { useOpenStudySession } from './use-open-study-session'
 
-interface UseStudyExtraParams {
-  onOpen?: () => void
-}
-
-export function useStudyExtra({ onOpen }: UseStudyExtraParams = {}) {
+export function useStudyExtra() {
   const createSession = useCreateStudySession()
-  const { openSession, isOpening, isError } = useOpenStudySession({ onOpen })
+  const { openSession, isOpening, isError } = useOpenStudySession()
 
   return {
     isPending: createSession.isPending || isOpening,

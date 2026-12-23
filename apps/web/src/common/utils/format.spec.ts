@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatQuestionCount, formatScoreShare, formatShortDate } from './format'
+import { formatMoment, formatQuestionCount, formatScoreShare, formatShortDate } from './format'
 
 describe('formatScoreShare', () => {
   it.each([
@@ -22,5 +22,17 @@ describe('formatQuestionCount', () => {
 describe('formatShortDate', () => {
   it('uses the day in São Paulo', () => {
     expect(formatShortDate('2026-12-23T01:30:00+00:00')).toBe('22/12/2026')
+  })
+})
+
+describe('formatMoment', () => {
+  const now = new Date('2026-12-23T21:08:00Z')
+
+  it.each([
+    ['2026-12-23T21:03:00Z', 'Hoje às 18:03'],
+    ['2026-12-23T02:30:00Z', 'Ontem às 23:30'],
+    ['2026-12-20T15:00:00Z', '20/12/2026 às 12:00'],
+  ])('describes %s as "%s"', (instant, expected) => {
+    expect(formatMoment(instant, now)).toBe(expected)
   })
 })

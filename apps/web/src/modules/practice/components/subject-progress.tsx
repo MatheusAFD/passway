@@ -1,8 +1,7 @@
 import type { SubjectProgressResponse } from '@repo/api-types'
-import { Button, buttonVariants } from '@repo/ui/components/button'
-import { ChevronRight } from '@repo/ui/components/icons'
+import { buttonVariants } from '@repo/ui/components/button'
+import { DisclosureButton, DisclosureContent } from '@repo/ui/components/disclosure'
 import { ProgressBar } from '@repo/ui/components/progress-bar'
-import { cn } from '@repo/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import { formatAccuracy } from '../utils/format'
@@ -20,21 +19,12 @@ export function SubjectProgress({ subject }: SubjectProgressProps) {
   return (
     <section aria-labelledby={headingId}>
       <div className="flex items-center gap-3 py-2 pr-4 pl-2">
-        <Button
-          variant="bare"
-          size="bare"
-          aria-expanded={isOpen}
+        <DisclosureButton
+          isOpen={isOpen}
           aria-controls={topicsId}
           onClick={() => setIsOpen(!isOpen)}
-          className="min-h-14 min-w-0 flex-1 gap-2 px-2 hover:bg-muted"
+          className="min-h-14 min-w-0 flex-1 px-2"
         >
-          <ChevronRight
-            aria-hidden="true"
-            className={cn(
-              'size-4 shrink-0 text-muted-foreground transition-transform',
-              isOpen && 'rotate-90',
-            )}
-          />
           <span className="flex min-w-0 flex-1 flex-col gap-x-6 sm:flex-row sm:items-center">
             <span id={headingId} className="min-w-0 flex-1 font-medium">
               {name}
@@ -46,7 +36,7 @@ export function SubjectProgress({ subject }: SubjectProgressProps) {
               {available > 0 ? formatAccuracy(subject) : 'ainda não temos questões'}
             </span>
           </span>
-        </Button>
+        </DisclosureButton>
         {available > 0 && (
           <Link
             to="/practice/questions"
@@ -58,31 +48,33 @@ export function SubjectProgress({ subject }: SubjectProgressProps) {
           </Link>
         )}
       </div>
-      <ul id={topicsId} hidden={!isOpen} className="border-t bg-muted/50 py-1.5 text-sm">
-        {topics.map((topic) => (
-          <li
-            key={topic.slug}
-            className="flex flex-col pr-4 pl-10 max-sm:py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-          >
-            {topic.available > 0 ? (
-              <Link
-                to="/practice/questions"
-                search={{ topic: topic.slug }}
-                className="flex items-center underline-offset-4 sm:min-h-9 hover:underline pointer-coarse:min-h-11"
-              >
-                {topic.name}
-              </Link>
-            ) : (
-              <span className="flex items-center text-muted-foreground sm:min-h-9">
-                {topic.name}
+      <DisclosureContent id={topicsId} isOpen={isOpen}>
+        <ul className="border-t bg-muted/50 py-1.5 text-sm">
+          {topics.map((topic) => (
+            <li
+              key={topic.slug}
+              className="flex flex-col pr-4 pl-10 max-sm:py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+            >
+              {topic.available > 0 ? (
+                <Link
+                  to="/practice/questions"
+                  search={{ topic: topic.slug }}
+                  className="flex items-center underline-offset-4 sm:min-h-9 hover:underline pointer-coarse:min-h-11"
+                >
+                  {topic.name}
+                </Link>
+              ) : (
+                <span className="flex items-center text-muted-foreground sm:min-h-9">
+                  {topic.name}
+                </span>
+              )}
+              <span className="text-muted-foreground tabular-nums">
+                {topic.available > 0 ? formatAccuracy(topic) : 'ainda não temos questões'}
               </span>
-            )}
-            <span className="text-muted-foreground tabular-nums">
-              {topic.available > 0 ? formatAccuracy(topic) : 'ainda não temos questões'}
-            </span>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      </DisclosureContent>
     </section>
   )
 }

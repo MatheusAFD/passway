@@ -1,4 +1,5 @@
 export {
+  ArrowUp,
   BookOpen,
   CalendarDays,
   Check,
@@ -9,6 +10,8 @@ export {
   History,
   House,
   MessageCircle,
+  Search,
+  Square,
   SquarePen,
   Timer,
   X,

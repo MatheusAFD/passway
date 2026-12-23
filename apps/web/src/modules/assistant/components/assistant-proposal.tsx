@@ -11,21 +11,20 @@ import { toExtraMinutes } from '../utils/extra-minutes'
 interface AssistantProposalProps {
   proposal: TutorEventTutorProposal
   onDismiss: () => void
-  onLeave: () => void
 }
 
-export function AssistantProposal({ proposal, onDismiss, onLeave }: AssistantProposalProps) {
+export function AssistantProposal({ proposal, onDismiss }: AssistantProposalProps) {
   const [isDayOffTaken, setIsDayOffTaken] = useState(false)
-  const { studyExtra, isPending, isError } = useStudyExtra({ onOpen: onLeave })
+  const { studyExtra, isPending, isError } = useStudyExtra()
   const today = getTodayInSaoPaulo()
   const { date, topicSlug, topicName } = proposal
   const minutes = toExtraMinutes(proposal.minutes)
 
   if (isDayOffTaken) {
     return (
-      <output className="block rounded-lg border p-3 text-sm">
+      <output className="block rounded-2xl border bg-card p-4 text-sm">
         Folga marcada. Dá para desfazer em{' '}
-        <Link to="/study-plan" onClick={onLeave} className="underline underline-offset-4">
+        <Link to="/study-plan" className="underline underline-offset-4">
           sua semana
         </Link>
         .
@@ -36,7 +35,7 @@ export function AssistantProposal({ proposal, onDismiss, onLeave }: AssistantPro
   return (
     <section
       aria-label="Sugestão do assistente"
-      className="space-y-3 rounded-lg border p-3 text-sm"
+      className="space-y-3 rounded-2xl border bg-card p-4 text-sm"
     >
       <p className="font-medium">
         {date

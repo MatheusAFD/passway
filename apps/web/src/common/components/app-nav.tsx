@@ -17,7 +17,7 @@ export function AppNav() {
         aria-hidden="true"
         style={{ '--place': activeIndex } as CSSProperties}
         className={cn(
-          'absolute transition-[translate,opacity] duration-300 ease-out-soft motion-reduce:transition-none',
+          'pointer-events-none absolute transition-[translate,opacity] duration-300 ease-out-soft motion-reduce:transition-none',
           'max-lg:top-1 max-lg:left-1 max-lg:h-12 max-lg:w-[calc((100%-0.5rem)/5)] max-lg:translate-x-[calc(var(--place)*100%)]',
           'lg:inset-x-0 lg:top-0 lg:h-10 lg:translate-y-[calc(var(--place)*(100%+0.25rem))]',
           activeIndex < 0 && 'opacity-0',

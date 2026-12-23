@@ -14,6 +14,8 @@ export {
   menuItemClassName,
 } from './components/menu'
 export { Input } from './components/input'
+export { Textarea } from './components/textarea'
+export { DisclosureButton, DisclosureContent } from './components/disclosure'
 export { Label } from './components/label'
 export {
   Card,

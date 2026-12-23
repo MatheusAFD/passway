@@ -3,7 +3,6 @@ import { Link, type LinkProps } from '@tanstack/react-router'
 
 interface TutorSourcesProps {
   sources: TutorSource[]
-  onFollow?: () => void
 }
 
 interface SourcePage {
@@ -23,7 +22,7 @@ export const sourcePages: Record<TutorSource, SourcePage> = {
   Conversations: { label: 'Conversas anteriores' },
 }
 
-export function TutorSources({ sources, onFollow }: TutorSourcesProps) {
+export function TutorSources({ sources }: TutorSourcesProps) {
   return (
     <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
       <span>Consultou:</span>
@@ -36,7 +35,6 @@ export function TutorSources({ sources, onFollow }: TutorSourcesProps) {
             key={source}
             {...link}
             className="underline underline-offset-4 hover:text-foreground"
-            onClick={onFollow}
           >
             {label}
           </Link>

@@ -1,11 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useStartStudySession } from './use-start-study-session'
 
-interface UseOpenStudySessionParams {
-  onOpen?: () => void
-}
-
-export function useOpenStudySession({ onOpen }: UseOpenStudySessionParams = {}) {
+export function useOpenStudySession() {
   const navigate = useNavigate()
   const startSession = useStartStudySession()
 
@@ -16,10 +12,7 @@ export function useOpenStudySession({ onOpen }: UseOpenStudySessionParams = {}) 
       startSession.mutate(
         { path: { id } },
         {
-          onSuccess: () => {
-            onOpen?.()
-            return navigate({ to: '/study-plan/sessions/$id', params: { id } })
-          },
+          onSuccess: () => navigate({ to: '/study-plan/sessions/$id', params: { id } }),
         },
       ),
   }

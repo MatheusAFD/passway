@@ -2,6 +2,7 @@ import { TutorPanel } from '@/modules/tutor/components/tutor-panel'
 import type { PracticeQuestionResponse } from '@repo/api-types'
 import { Button } from '@repo/ui/components/button'
 import { Card, CardContent, CardHeader } from '@repo/ui/components/card'
+import { DisclosureContent } from '@repo/ui/components/disclosure'
 import { useEffect, useRef, useState } from 'react'
 import type { useSubmitAnswer } from '../hooks/use-submit-answer'
 import { formatChoice } from '../utils/format'
@@ -88,8 +89,11 @@ export function QuestionCard({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <output>
-              {result &&
-                `${result.isCorrect ? 'Isso!' : 'Não foi dessa vez.'} O gabarito é ${formatChoice(question.type, result.correctChoice)}.`}
+              {result && (
+                <span className="block animate-rise">
+                  {`${result.isCorrect ? 'Isso!' : 'Não foi dessa vez.'} O gabarito é ${formatChoice(question.type, result.correctChoice)}.`}
+                </span>
+              )}
             </output>
             {result ? (
               <div className="flex gap-2">
@@ -111,8 +115,10 @@ export function QuestionCard({
             )}
           </div>
 
-          {result && isTutorOpen && (
-            <TutorPanel questionId={question.id} isCorrect={result.isCorrect} />
+          {result && (
+            <DisclosureContent isOpen={isTutorOpen}>
+              <TutorPanel questionId={question.id} isCorrect={result.isCorrect} />
+            </DisclosureContent>
           )}
         </CardContent>
       </Card>

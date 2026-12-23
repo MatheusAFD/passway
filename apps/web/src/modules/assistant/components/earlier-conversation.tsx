@@ -1,41 +1,49 @@
-import { TutorLoadError } from '@/modules/tutor/components/tutor-load-error'
+import { BackLink } from '@/common/components/back-link'
 import { TutorTurn } from '@/modules/tutor/components/tutor-turn'
-import { getAssistantConversationOptions } from '@repo/api-types/react-query'
-import { Skeleton } from '@repo/ui/components/skeleton'
-import { useQuery } from '@tanstack/react-query'
-import { BackButton } from './back-button'
+import type { TutorTurnResponse } from '@repo/api-types'
+import { Button } from '@repo/ui/components/button'
+import { useNewConversation } from '../hooks/use-new-conversation'
 
 interface EarlierConversationProps {
-  id: string
-  onBack: () => void
-  onFollowSource: () => void
+  turns: TutorTurnResponse[]
 }
 
-export function EarlierConversation({ id, onBack, onFollowSource }: EarlierConversationProps) {
-  const {
-    data: turns,
-    isPending,
-    refetch,
-  } = useQuery(getAssistantConversationOptions({ path: { id } }))
+export function EarlierConversation({ turns }: EarlierConversationProps) {
+  const { startConversation, isStarting, isError } = useNewConversation()
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <BackButton onClick={onBack}>Conversas anteriores</BackButton>
-      {isPending && <Skeleton className="h-32" />}
-      {!isPending && !turns && (
-        <TutorLoadError message="Não deu para abrir esta conversa." onRetry={() => refetch()} />
-      )}
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto">
-        {turns?.map((turn) => (
+    <>
+      <div className="space-y-1">
+        <BackLink to="/assistant">Conversa atual</BackLink>
+        <h1 className="line-clamp-2 text-xl font-semibold tracking-tight">{turns[0]?.message}</h1>
+      </div>
+      <div
+        role="log"
+        aria-label="Conversa"
+        className="min-h-0 flex-1 space-y-8 overflow-y-auto py-4 pr-1 fade-edges [scrollbar-width:thin]"
+      >
+        {turns.map((turn) => (
           <TutorTurn
             key={turn.id}
             message={turn.message}
             reply={turn.reply}
             sources={turn.sources}
-            onFollowSource={onFollowSource}
           />
         ))}
       </div>
-    </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card py-2.5 pr-2.5 pl-4 text-sm shadow-card">
+        <p
+          className={isError ? 'text-destructive' : 'text-muted-foreground'}
+          role={isError ? 'alert' : undefined}
+        >
+          {isError
+            ? 'Não deu para começar outra conversa. Tente de novo em instantes.'
+            : 'Esta conversa já terminou.'}
+        </p>
+        <Button size="sm" disabled={isStarting} onClick={() => startConversation()}>
+          Nova conversa
+        </Button>
+      </div>
+    </>
   )
 }

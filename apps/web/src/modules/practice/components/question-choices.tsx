@@ -31,7 +31,10 @@ export function QuestionChoices({
   }
 
   return (
-    <div className={cn('grid gap-2', isTrueFalse && 'sm:grid-cols-2')}>
+    <fieldset
+      aria-label="Alternativas"
+      className={cn('grid min-w-0 gap-2', isTrueFalse && 'sm:grid-cols-2')}
+    >
       {choices.map(({ letter, text }) => {
         const label = describe(letter)
         const isWrong = !!correctChoice && letter === selected && letter !== correctChoice
@@ -51,10 +54,10 @@ export function QuestionChoices({
           >
             {!isTrueFalse && <span className="w-4 shrink-0 font-semibold">{letter}</span>}{' '}
             <span className={cn('min-w-0 flex-1', isTrueFalse && 'font-medium')}>{text}</span>{' '}
-            {label && <span className="shrink-0 text-sm font-medium">{label}</span>}
+            {label && <span className="shrink-0 animate-stamp text-sm font-medium">{label}</span>}
           </Button>
         )
       })}
-    </div>
+    </fieldset>
   )
 }

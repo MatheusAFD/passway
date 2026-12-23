@@ -21,6 +21,8 @@
 | Menu | `@repo/ui/components/menu` | `Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuRadioItem`, `MenuGroup` |
 | ProgressBar | `@repo/ui/components/progress-bar` | `ProgressBar` |
 | Skeleton | `@repo/ui/components/skeleton` | `Skeleton` |
+| Textarea | `@repo/ui/components/textarea` | `Textarea`, grows with the text |
+| Disclosure | `@repo/ui/components/disclosure` | `DisclosureButton`, `DisclosureContent`, an animated accordion |
 | ArchGauge | `@repo/ui/components/arch-gauge` | `ArchGauge`, a share from 0 to 1 drawn along an arch |
 | Arches | `@repo/ui/components/arches` | `Arches`, the brand drawing for backgrounds |
 

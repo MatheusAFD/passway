@@ -1,12 +1,10 @@
-import { Skeleton } from '@repo/ui/components/skeleton'
+import { ArchesLoader } from './arches-loader'
 
 export function PageLoading() {
   return (
-    <output className="block space-y-6">
-      <span className="sr-only">Carregando…</span>
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-48 rounded-xl" />
-      <Skeleton className="h-32 rounded-xl" />
+    <output className="grid min-h-[60dvh] place-content-center justify-items-center gap-2 text-sm text-muted-foreground">
+      <ArchesLoader />
+      <span>Carregando…</span>
     </output>
   )
 }

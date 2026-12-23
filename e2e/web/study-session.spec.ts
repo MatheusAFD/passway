@@ -47,7 +47,7 @@ test('continues a started session where it stopped', async ({ page }) => {
     .first()
     .click()
   await page.getByRole('button', { name: 'Ir para as questões' }).click()
-  await page.getByRole('article').getByRole('button').first().click()
+  await page.getByRole('group', { name: 'Alternativas' }).getByRole('button').first().click()
   await expect(page.getByText(/^1 de \d+ respondidas$/)).toBeVisible()
 
   await page.goto('/dashboard')

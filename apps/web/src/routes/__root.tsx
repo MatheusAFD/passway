@@ -1,3 +1,4 @@
+import { MotionProvider } from '@/common/components/motion-provider'
 import { themeScript } from '@/common/utils/theme'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, ScriptOnce, Scripts, createRootRoute } from '@tanstack/react-router'
@@ -54,7 +55,7 @@ function RootDocument({ children }: RootDocumentProps) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <MotionProvider>{children}</MotionProvider>
         <TanStackDevtools
           config={{
             position: 'middle-right',

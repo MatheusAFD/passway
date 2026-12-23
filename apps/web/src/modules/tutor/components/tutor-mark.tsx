@@ -2,6 +2,7 @@ import { cn } from '@repo/ui/lib/utils'
 
 interface TutorMarkProps {
   isThinking?: boolean
+  isLit?: boolean
   className?: string
 }
 
@@ -11,7 +12,7 @@ const arches = [
   { path: 'M2.5 21.5V12.5a9.5 9.5 0 0 1 19 0v9', delay: '[animation-delay:360ms]' },
 ]
 
-export function TutorMark({ isThinking = false, className }: TutorMarkProps) {
+export function TutorMark({ isThinking = false, isLit = false, className }: TutorMarkProps) {
   return (
     <svg
       aria-hidden="true"
@@ -26,7 +27,13 @@ export function TutorMark({ isThinking = false, className }: TutorMarkProps) {
         <path
           key={path}
           d={path}
-          className={cn(index === 0 && 'stroke-light', isThinking && ['animate-listen', delay])}
+          pathLength={1}
+          className={cn(
+            'transition-[stroke] duration-500',
+            (index === 0 || isLit) && 'stroke-light',
+            delay,
+            isThinking ? 'animate-listen' : 'animate-draw [stroke-dasharray:1]',
+          )}
         />
       ))}
     </svg>
