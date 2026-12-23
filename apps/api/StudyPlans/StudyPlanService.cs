@@ -145,7 +145,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
                 today,
                 primary.ExamDate,
                 GetMissedDay(week, today),
-                await GetSessionsAsync(week, totals, today, cancellationToken),
+                await db.GetWeekSessionsAsync(week, totals, today, cancellationToken),
                 examNotices[0].Forecast,
                 examNotices),
             null);
@@ -174,7 +174,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         }
 
         var totals = await GetTopicTotalsAsync(db, studiedIds, userId, cancellationToken);
-        return await GetSessionsAsync(week, totals, today, cancellationToken);
+        return await db.GetWeekSessionsAsync(week, totals, today, cancellationToken);
     }
 
     private static void SetNotices(StudyWeek week, List<PlannedNotice> notices, DateOnly today)
@@ -303,82 +303,5 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             covered.Count,
             topics.Count,
             Math.Round(covered.Sum(topic => topic.Share), ShareDecimals));
-    }
-
-    private async Task<List<StudySessionResponse>> GetSessionsAsync(
-        StudyWeek week,
-        Dictionary<Guid, TopicTotal> totals,
-        DateOnly today,
-        CancellationToken cancellationToken)
-    {
-        var sessions = await db.StudySessions
-            .AsNoTracking()
-            .Where(session => session.StudyWeekId == week.Id)
-            .Include(session => session.Topic!.Subject)
-            .OrderBy(session => session.Date)
-            .ThenBy(session => session.StartsAt)
-            .ToListAsync(cancellationToken);
-        var plannedNotices = await GetPlannedServedNoticesAsync(week, cancellationToken);
-        var currentNotices = await db.GetServedNoticesAsync(week.UserId, cancellationToken);
-        var hasMistakes = totals.Values.Any(total => total.Answered > total.Correct);
-
-        return [.. sessions.Where(session => !session.IsAbandonedExtra(today)).Select(session =>
-        {
-            var topicTotal = session.TopicId is { } topicId ? totals.GetValueOrDefault(topicId) : null;
-            var split = SessionSplit.For(session.GetMinutes(), topicTotal?.Available ?? 0);
-            var notices = session.IsExtra ? currentNotices : plannedNotices;
-            PracticeMode? reviewMode = hasMistakes ? PracticeMode.Wrong : null;
-
-            return new StudySessionResponse(
-                session.Id,
-                session.Date,
-                session.StartsAt,
-                session.EndsAt,
-                session.Kind,
-                session.Topic?.Slug,
-                session.Topic?.Name,
-                session.Topic?.Subject.Name,
-                split.ReadingMinutes,
-                split.QuestionCount,
-                session.Kind == StudySessionKind.Review ? reviewMode : GetPracticeMode(topicTotal),
-                session.CompletedAt is not null,
-                [
-                    .. notices
-                        .Where(notice => notice.IsServedBy(session.Date, session.TopicId))
-                        .Select(notice => notice.Slug),
-                ],
-                session.StartedAt is not null,
-                session.IsExtra);
-        })];
-    }
-
-    private Task<List<ServedNotice>> GetPlannedServedNoticesAsync(StudyWeek week, CancellationToken cancellationToken) =>
-        db.StudyWeekExamNotices
-            .AsNoTracking()
-            .Where(planned => planned.StudyWeekId == week.Id
-                && db.StudyGoals.Any(goal =>
-                    goal.UserId == week.UserId && goal.ExamNoticeId == planned.ExamNoticeId))
-            .OrderBy(planned => planned.ExamDate)
-            .ThenBy(planned => planned.ExamNotice!.Name)
-            .ThenBy(planned => planned.ExamNotice!.Slug)
-            .Select(planned => new ServedNotice(
-                planned.ExamNotice!.Slug,
-                planned.ExamNotice.Name,
-                planned.ExamDate,
-                planned.ExamNotice.Subjects
-                    .SelectMany(subject => subject.Items)
-                    .SelectMany(item => item.Topics)
-                    .Select(topic => topic.Id)
-                    .ToList()))
-            .ToListAsync(cancellationToken);
-
-    private static PracticeMode? GetPracticeMode(TopicTotal? total)
-    {
-        if (total is null || total.Correct == total.Available)
-        {
-            return null;
-        }
-
-        return total.Answered < total.Available ? PracticeMode.New : PracticeMode.Wrong;
     }
 }
