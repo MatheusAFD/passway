@@ -42,6 +42,7 @@ public sealed class TutorTests(TestContext testContext)
                 Options = [new("A", "Primeira"), new("B", "Segunda")],
             },
             CreateQuestion(3, "crase", "Anulada", null) with { IsVoided = true },
+            CreateQuestion(4, "crimes", "Penal", "C"),
         ]);
 
     private ApiFactory _api = null!;
@@ -53,7 +54,11 @@ public sealed class TutorTests(TestContext testContext)
     public async Task StartAsync()
     {
         _api = await ApiFactory.CreateAsync(Token);
-        await SampleData.LoadAsync(_api, Token, Exam);
+        await SampleData.LoadAsync(
+            _api,
+            [SampleData.Court, SampleData.Agency, SampleData.Council],
+            [Exam],
+            Token);
         _client = await SignInAsync(Email, "court");
     }
 
@@ -86,6 +91,48 @@ public sealed class TutorTests(TestContext testContext)
         await AskAsync(await AnswerAsync("Múltipla escolha", "A"));
 
         Assert.HasCount(2, _api.Tutor.Prompts);
+    }
+
+    [TestMethod]
+    public async Task Ask_ThreeGoals_AnswersAboutQuestionsOfAnyUntilTheGoalIsRemoved()
+    {
+        await SaveGoalAsync("agency");
+        await SaveGoalAsync("council");
+        var shared = await AnswerAsync("Múltipla escolha", "A");
+        var penal = await AnswerAsync("Penal", "E");
+
+        await AskAsync(await AnswerAsync("Verdadeiro ou falso", "E"));
+        await AskAsync(shared);
+        await AskAsync(penal);
+        (await _client.DeleteAsync("/api/study-goals/council", Token)).EnsureSuccessStatusCode();
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await PostAsync(penal, Message)).StatusCode);
+        await AskAsync(shared);
+        Assert.HasCount(4, _api.Tutor.Prompts);
+    }
+
+    [TestMethod]
+    public async Task Ask_ExamAlreadyHappened_IsStillAnswered()
+    {
+        await SaveGoalAsync("council");
+        var url = await AnswerAsync("Verdadeiro ou falso", "E");
+        _api.Clock.Now = new DateTimeOffset(2027, 6, 15, 12, 0, 0, TimeSpan.Zero);
+        _client = await _api.CreateSignedInClientAsync(Email, Token);
+
+        await AskAsync(url);
+
+        Assert.HasCount(1, _api.Tutor.Prompts);
+    }
+
+    [TestMethod]
+    public async Task Ask_QuestionOfAnotherPersonsGoal_Returns404()
+    {
+        await SaveGoalAsync("council");
+        var url = await AnswerAsync("Penal", "E");
+        var other = await SignInAsync("bia@example.com", "court");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await PostAsync(url, Message, other)).StatusCode);
+        Assert.IsEmpty(_api.Tutor.Prompts);
     }
 
     [TestMethod]
@@ -477,6 +524,15 @@ public sealed class TutorTests(TestContext testContext)
         var response = await client.PutAsJsonAsync("/api/study-goal", new { examNoticeSlug = examNotice }, Token);
         response.EnsureSuccessStatusCode();
         return client;
+    }
+
+    private async Task SaveGoalAsync(string examNotice)
+    {
+        var response = await _client.PutAsJsonAsync(
+            $"/api/study-goals/{examNotice}",
+            new { examDate = (DateOnly?)null, priority = "Normal" },
+            Token);
+        response.EnsureSuccessStatusCode();
     }
 
     private async Task<Guid> GetQuestionIdAsync(string statement)
