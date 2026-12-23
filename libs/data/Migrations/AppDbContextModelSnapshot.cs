@@ -682,6 +682,9 @@ namespace Passway.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("AskedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -690,9 +693,6 @@ namespace Passway.Data.Migrations
 
                     b.Property<long?>("InputTokens")
                         .HasColumnType("bigint");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("Message")
                         .IsRequired()
