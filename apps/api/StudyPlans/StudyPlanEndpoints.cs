@@ -20,13 +20,7 @@ internal static class StudyPlanEndpoints
             .ProducesValidationProblem();
         group.MapPut("/week", EnsureWeekAsync)
             .WithName("EnsureStudyWeek")
-            .ProducesProblem(StatusCodes.Status409Conflict);
-        group.MapPut("/sessions/{id:guid}/completion", CompleteAsync)
-            .WithName("CompleteStudySession")
-            .ProducesProblem(StatusCodes.Status404NotFound);
-        group.MapDelete("/sessions/{id:guid}/completion", UndoCompletionAsync)
-            .WithName("UndoStudySessionCompletion")
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesStudyPlanProblem();
     }
 
     private static async Task<Ok<StudyRoutineResponse>> GetRoutineAsync(
@@ -68,30 +62,6 @@ internal static class StudyPlanEndpoints
 
         return error is { } reason ? StudyPlanProblems.Describe(reason) : TypedResults.Ok(week);
     }
-
-    private static Task<Results<NoContent, NotFound>> CompleteAsync(
-        Guid id,
-        ClaimsPrincipal user,
-        StudyPlanService plans,
-        CancellationToken cancellationToken) =>
-        SetCompletedAsync(id, isCompleted: true, user, plans, cancellationToken);
-
-    private static Task<Results<NoContent, NotFound>> UndoCompletionAsync(
-        Guid id,
-        ClaimsPrincipal user,
-        StudyPlanService plans,
-        CancellationToken cancellationToken) =>
-        SetCompletedAsync(id, isCompleted: false, user, plans, cancellationToken);
-
-    private static async Task<Results<NoContent, NotFound>> SetCompletedAsync(
-        Guid id,
-        bool isCompleted,
-        ClaimsPrincipal user,
-        StudyPlanService plans,
-        CancellationToken cancellationToken) =>
-        await plans.SetCompletedAsync(user.GetUserId(), id, isCompleted, cancellationToken)
-            ? TypedResults.NoContent()
-            : TypedResults.NotFound();
 
     private static StudyRoutineResponse ToResponse(StudyRoutine routine) => new(
         [.. routine.Availability.Select(time => new AvailableTimeResponse(time.DayOfWeek, time.Start, time.End))],

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
+using Passway.Api.StudyPlans;
 using Passway.Data;
 using Passway.Data.Entities;
 using Passway.Domain.Exams;
@@ -439,6 +440,11 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         var now = clock.GetUtcNow();
         mockExam.SubmittedAt = now < mockExam.EndsAt ? now : mockExam.EndsAt;
         await db.SaveChangesAsync(cancellationToken);
+        await db.CompleteAnsweredSessionsAsync(
+            mockExam.UserId,
+            [.. answeredQuestions.Select(mockExamQuestion => mockExamQuestion.QuestionId)],
+            now,
+            cancellationToken);
     }
 
     private Task<MockExam?> FindAsync(Guid userId, Guid id, CancellationToken cancellationToken) =>

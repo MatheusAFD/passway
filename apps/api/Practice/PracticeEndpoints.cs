@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.Auth;
 using Passway.Api.StudyGoals;
+using Passway.Api.StudyPlans;
 using Passway.Api.Validation;
 using Passway.Data;
 using Passway.Data.Entities;
@@ -96,24 +97,7 @@ internal static class PracticeEndpoints
         var nextQuestion = await attempts
             .Select(attempt => attempt.Question)
             .OrderByNewestExam()
-            .Select(question => new PracticeQuestionResponse(
-                question.Id,
-                question.Exam.Board,
-                question.Exam.Organization,
-                question.Exam.Position,
-                question.Exam.Year,
-                question.Number,
-                question.Exam.SourceUrl,
-                question.Topic.Subject.Name,
-                question.Topic.Name,
-                question.Type,
-                question.Passage == null ? null : question.Passage.Text,
-                question.Command,
-                question.Statement,
-                question.Options
-                    .OrderBy(option => option.Letter)
-                    .Select(option => new PracticeOptionResponse(option.Letter, option.Text))
-                    .ToList()))
+            .Select(PracticeQueries.ToResponse)
             .FirstOrDefaultAsync(cancellationToken);
 
         return nextQuestion is null ? TypedResults.NoContent() : TypedResults.Ok(nextQuestion);
@@ -127,13 +111,10 @@ internal static class PracticeEndpoints
         CancellationToken cancellationToken)
     {
         var userId = user.GetUserId();
-        var studied = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
-        if (studied.Count == 0)
-        {
-            return ExamNoticeRequired();
-        }
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
-        var question = await PracticeQueries.AvailableQuestions(db, studied.GetIds())
+        var studied = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
+        var question = await PracticeQueries.AnswerableQuestions(db, studied.GetIds(), userId)
             .Where(question => question.Id == request.QuestionId)
             .Select(question => new
             {
@@ -144,7 +125,7 @@ internal static class PracticeEndpoints
             .SingleOrDefaultAsync(cancellationToken);
         if (question is null)
         {
-            return TypedResults.NotFound();
+            return studied.Count == 0 ? ExamNoticeRequired() : TypedResults.NotFound();
         }
 
         if (!QuestionChoices.For(question.Type, question.Letters).Contains(request.Choice))
@@ -154,14 +135,17 @@ internal static class PracticeEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
+        var now = clock.GetUtcNow();
         db.Answers.Add(new Answer
         {
             UserId = userId,
             QuestionId = request.QuestionId,
             Choice = request.Choice,
-            AnsweredAt = clock.GetUtcNow(),
+            AnsweredAt = now,
         });
         await db.SaveChangesAsync(cancellationToken);
+        await db.CompleteAnsweredSessionsAsync(userId, [request.QuestionId], now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return TypedResults.Ok(
             new AnswerResultResponse(request.Choice == question.CorrectChoice, question.CorrectChoice));

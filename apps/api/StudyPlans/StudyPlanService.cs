@@ -3,16 +3,15 @@ using Passway.Api.Practice;
 using Passway.Api.StudyGoals;
 using Passway.Data;
 using Passway.Data.Entities;
-using Passway.Domain;
 using Passway.Domain.StudyPlans;
 using static Passway.Api.Practice.PracticeQueries;
+using static Passway.Api.StudyPlans.PlanTopicQueries;
+using static Passway.Api.StudyPlans.StudyWeekDays;
 
 namespace Passway.Api.StudyPlans;
 
 internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
 {
-    private const int DaysPerWeek = 7;
-
     private const int ShareDecimals = 4;
 
     public async Task<StudyRoutine> GetRoutineAsync(Guid userId, CancellationToken cancellationToken)
@@ -33,10 +32,10 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             .ToListAsync(cancellationToken);
 
         return new StudyRoutine(
-            [.. availability.OrderBy(time => DaysSinceMonday(time.DayOfWeek)).ThenBy(time => time.Start)],
+            [.. availability.OrderBy(time => time.DayOfWeek.CountDaysSinceMonday()).ThenBy(time => time.Start)],
             [.. restrictions
                 .OrderBy(restriction => restriction.Date)
-                .ThenBy(restriction => restriction.DayOfWeek is { } day ? DaysSinceMonday(day) : 0)
+                .ThenBy(restriction => restriction.DayOfWeek is { } day ? day.CountDaysSinceMonday() : 0)
                 .ThenBy(restriction => restriction.Start)]);
     }
 
@@ -65,7 +64,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         }));
         await db.SaveChangesAsync(cancellationToken);
 
-        var startsOn = GetMonday(clock.GetSaoPauloToday());
+        var startsOn = clock.GetSaoPauloToday().GetMonday();
         await db.StudyWeeks
             .Where(week => week.UserId == userId && week.StartsOn == startsOn)
             .ExecuteUpdateAsync(
@@ -100,11 +99,16 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             return (null, StudyPlanError.NoRoutine);
         }
 
-        var notices = await GetPlannedNoticesAsync(studied, cancellationToken);
+        var notices = await db.GetPlannedNoticesAsync(studied, cancellationToken);
         var primary = notices[0];
         var totals = await GetTopicTotalsAsync(db, studied.GetIds(), userId, cancellationToken);
-        var completedCounts = await CountCompletedSessionsAsync(userId, cancellationToken);
-        var week = await GetOrAddWeekAsync(userId, GetMonday(today), primary, cancellationToken);
+        var completedCounts = await db.CountCompletedSessionsAsync(userId, cancellationToken);
+        var week = await db.GetOrAddWeekAsync(
+            userId,
+            today.GetMonday(),
+            primary.Id,
+            primary.ExamDate,
+            cancellationToken);
         var freeRoutine = routine.WithoutDays(notices.Select(notice => notice.ExamDate).OfType<DateOnly>());
 
         if (MustPlan(week, notices, today))
@@ -112,7 +116,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             RemoveUpcoming(week, now);
             SetNotices(week, notices, today);
             week.PlannedAt = clock.GetUtcNow();
-            AddSessions(week, freeRoutine, ToPlanTopics(notices, totals, completedCounts, week, today), now);
+            AddSessions(week, freeRoutine, ToPlanTopics(notices, totals, completedCounts, week.Sessions, today), now);
             await db.SaveChangesAsync(cancellationToken);
         }
 
@@ -120,7 +124,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
 
         var studyDates = ExamForecast.GetStudyDates(
             freeRoutine,
-            ToPlanTopics(notices, totals, completedCounts, week, today),
+            ToPlanTopics(notices, totals, completedCounts, week.Sessions, today),
             GetKnownStudyDates(week, completedCounts, today),
             week.StartsOn.AddDays(DaysPerWeek));
         List<StudyWeekExamNoticeResponse> examNotices =
@@ -141,34 +145,10 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
                 today,
                 primary.ExamDate,
                 GetMissedDay(week, today),
-                await GetSessionsAsync(week, totals, cancellationToken),
+                await GetSessionsAsync(week, totals, today, cancellationToken),
                 examNotices[0].Forecast,
                 examNotices),
             null);
-    }
-
-    public async Task<bool> SetCompletedAsync(
-        Guid userId,
-        Guid sessionId,
-        bool isCompleted,
-        CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
-
-        var startsOn = GetMonday(clock.GetSaoPauloToday());
-        var session = await db.StudyWeeks
-            .Where(week => week.UserId == userId && week.StartsOn == startsOn)
-            .SelectMany(week => week.Sessions)
-            .SingleOrDefaultAsync(session => session.Id == sessionId, cancellationToken);
-        if (session is null)
-        {
-            return false;
-        }
-
-        session.CompletedAt = isCompleted ? session.CompletedAt ?? clock.GetUtcNow() : null;
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return true;
     }
 
     public async Task<IReadOnlyList<StudySessionResponse>> GetPlannedSessionsAsync(
@@ -176,7 +156,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         CancellationToken cancellationToken)
     {
         var today = clock.GetSaoPauloToday();
-        var startsOn = GetMonday(today);
+        var startsOn = today.GetMonday();
         var studiedIds = await db.StudyGoals
             .Where(goal => goal.UserId == userId)
             .Select(goal => goal.ExamNoticeId)
@@ -194,100 +174,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         }
 
         var totals = await GetTopicTotalsAsync(db, studiedIds, userId, cancellationToken);
-        return await GetSessionsAsync(week, totals, cancellationToken);
-    }
-
-    private async Task<List<PlannedNotice>> GetPlannedNoticesAsync(
-        IReadOnlyList<StudiedNotice> studied,
-        CancellationToken cancellationToken)
-    {
-        List<PlannedNotice> notices = [];
-        foreach (var notice in studied.Where(notice => !notice.HasExamPassed))
-        {
-            notices.Add(new PlannedNotice(
-                notice.Id,
-                notice.Slug,
-                notice.Name,
-                notice.ExamDate,
-                notice.Priority,
-                await GetTopicsAsync(notice.Id, cancellationToken)));
-        }
-
-        return notices;
-    }
-
-    private async Task<List<NoticeTopic>> GetTopicsAsync(Guid examNoticeId, CancellationToken cancellationToken)
-    {
-        var subjects = await db.ExamNotices
-            .Where(notice => notice.Id == examNoticeId)
-            .SelectMany(notice => notice.Subjects)
-            .OrderBy(subject => subject.Position)
-            .Select(subject => new
-            {
-                subject.Weight,
-                subject.QuestionCount,
-                TopicsByItem = subject.Items
-                    .OrderBy(item => item.Position)
-                    .Select(item => item.Topics
-                        .OrderBy(topic => topic.Name)
-                        .Select(topic => new { topic.Id, topic.SubjectId })
-                        .ToList())
-                    .ToList(),
-            })
-            .ToListAsync(cancellationToken);
-
-        var subjectShares = ExamShare.Calculate(
-            [.. subjects.Select(subject => new SubjectWeight(subject.Weight, subject.QuestionCount))]);
-        var shares = TopicShare.Calculate(
-            [.. subjects.Zip(subjectShares, (subject, share) => new SubjectTopics(
-                share,
-                [.. subject.TopicsByItem.SelectMany(itemTopics => itemTopics).Select(topic => topic.Id)]))]);
-
-        return
-        [
-            .. subjects
-                .SelectMany(subject => subject.TopicsByItem)
-                .SelectMany(itemTopics => itemTopics)
-                .DistinctBy(topic => topic.Id)
-                .Select(topic => new NoticeTopic(topic.Id, topic.SubjectId, shares[topic.Id])),
-        ];
-    }
-
-    private Task<Dictionary<Guid, int>> CountCompletedSessionsAsync(
-        Guid userId,
-        CancellationToken cancellationToken) =>
-        db.StudyWeeks
-            .Where(week => week.UserId == userId)
-            .SelectMany(week => week.Sessions)
-            .Where(session => session.CompletedAt != null && session.TopicId != null)
-            .GroupBy(session => session.TopicId!.Value)
-            .Select(group => new { TopicId = group.Key, Count = group.Count() })
-            .ToDictionaryAsync(completed => completed.TopicId, completed => completed.Count, cancellationToken);
-
-    private async Task<StudyWeek> GetOrAddWeekAsync(
-        Guid userId,
-        DateOnly startsOn,
-        PlannedNotice primary,
-        CancellationToken cancellationToken)
-    {
-        var week = await db.StudyWeeks
-            .AsSplitQuery()
-            .Include(week => week.ExamNotices)
-            .Include(week => week.Sessions)
-            .SingleOrDefaultAsync(week => week.UserId == userId && week.StartsOn == startsOn, cancellationToken);
-        if (week is null)
-        {
-            week = new StudyWeek
-            {
-                UserId = userId,
-                StartsOn = startsOn,
-                ExamNoticeId = primary.Id,
-                ExamDate = primary.ExamDate,
-            };
-            db.StudyWeeks.Add(week);
-        }
-
-        return week;
+        return await GetSessionsAsync(week, totals, today, cancellationToken);
     }
 
     private static void SetNotices(StudyWeek week, List<PlannedNotice> notices, DateOnly today)
@@ -326,19 +213,13 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
     private static bool MustPlan(StudyWeek week, List<PlannedNotice> notices, DateOnly today) =>
         week.PlannedAt is not { } plannedAt
         || !WasPlannedWith(week, notices, today)
-        || week.Sessions.Any(session => IsMissed(session, today)
+        || week.Sessions.Any(session => session.IsMissed(today)
             && session.Date >= DateOnly.FromDateTime(plannedAt.ToSaoPaulo()));
-
-    private static bool IsMissed(StudySession session, DateOnly today) =>
-        session is { Kind: StudySessionKind.Study, CompletedAt: null } && session.Date < today;
-
-    private static bool IsPending(StudySession session, DateOnly today) =>
-        session.CompletedAt is null && session.Date >= today;
 
     private void RemoveUpcoming(StudyWeek week, DateTime now)
     {
         var upcoming = week.Sessions
-            .Where(session => session.CompletedAt is null && session.Date.ToDateTime(session.StartsAt) > now)
+            .Where(session => session.CanBeReplaced(now))
             .ToList();
         foreach (var session in upcoming)
         {
@@ -353,10 +234,12 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         var today = DateOnly.FromDateTime(now);
         List<ExistingSession> existing =
         [
-            .. week.Sessions.Select(session => new ExistingSession(
-                new StudySlot(session.Date, session.StartsAt, session.EndsAt),
-                session.TopicId,
-                session.CompletedAt is not null)),
+            .. week.Sessions
+                .Where(session => !session.IsExtra || session.CompletedAt is not null)
+                .Select(session => new ExistingSession(
+                    new StudySlot(session.Date, session.StartsAt, session.EndsAt),
+                    session.TopicId,
+                    session.CompletedAt is not null)),
         ];
         var slots = StudyCalendar.GetSessionSlots(
             routine,
@@ -375,39 +258,12 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         }));
     }
 
-    private static List<PlanTopic> ToPlanTopics(
-        List<PlannedNotice> notices,
-        Dictionary<Guid, TopicTotal> totals,
-        Dictionary<Guid, int> completedCounts,
-        StudyWeek week,
-        DateOnly today) =>
-    [
-        .. notices
-            .SelectMany(
-                notice => notice.Topics,
-                (notice, topic) => new
-                {
-                    topic.Id,
-                    topic.SubjectId,
-                    Demand = new ExamDemand(notice.ExamDate, topic.Share, notice.Priority),
-                })
-            .GroupBy(topic => (topic.Id, topic.SubjectId), topic => topic.Demand)
-            .Select(demands => new PlanTopic(
-                demands.Key.Id,
-                demands.Key.SubjectId,
-                [.. demands],
-                totals.GetValueOrDefault(demands.Key.Id)?.Answered ?? 0,
-                totals.GetValueOrDefault(demands.Key.Id)?.Correct ?? 0,
-                completedCounts.GetValueOrDefault(demands.Key.Id)
-                    + week.Sessions.Count(session => session.TopicId == demands.Key.Id && IsPending(session, today)))),
-    ];
-
     private static DateOnly? GetMissedDay(StudyWeek week, DateOnly today)
     {
         var wasPlannedToday = week.PlannedAt is { } plannedAt && DateOnly.FromDateTime(plannedAt.ToSaoPaulo()) == today;
 
-        return wasPlannedToday && week.Sessions.Any(session => IsPending(session, today))
-            ? week.Sessions.Where(session => IsMissed(session, today)).Max(session => (DateOnly?)session.Date)
+        return wasPlannedToday && week.Sessions.Any(session => session.IsPending(today))
+            ? week.Sessions.Where(session => session.IsMissed(today)).Max(session => (DateOnly?)session.Date)
             : null;
     }
 
@@ -417,7 +273,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         DateOnly today)
     {
         var studyDates = completedCounts.Keys.ToDictionary(topicId => topicId, _ => DateOnly.MinValue);
-        var pending = week.Sessions.Where(session => IsPending(session, today)).OrderBy(session => session.Date);
+        var pending = week.Sessions.Where(session => session.IsPending(today)).OrderBy(session => session.Date);
         foreach (var session in pending)
         {
             if (session.TopicId is { } topicId)
@@ -452,6 +308,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
     private async Task<List<StudySessionResponse>> GetSessionsAsync(
         StudyWeek week,
         Dictionary<Guid, TopicTotal> totals,
+        DateOnly today,
         CancellationToken cancellationToken)
     {
         var sessions = await db.StudySessions
@@ -461,14 +318,15 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             .OrderBy(session => session.Date)
             .ThenBy(session => session.StartsAt)
             .ToListAsync(cancellationToken);
-        var notices = await GetServedNoticesAsync(week, cancellationToken);
+        var plannedNotices = await GetPlannedServedNoticesAsync(week, cancellationToken);
+        var currentNotices = await db.GetServedNoticesAsync(week.UserId, cancellationToken);
         var hasMistakes = totals.Values.Any(total => total.Answered > total.Correct);
 
-        return [.. sessions.Select(session =>
+        return [.. sessions.Where(session => !session.IsAbandonedExtra(today)).Select(session =>
         {
             var topicTotal = session.TopicId is { } topicId ? totals.GetValueOrDefault(topicId) : null;
-            var minutes = (int)(session.EndsAt - session.StartsAt).TotalMinutes;
-            var split = SessionSplit.For(minutes, topicTotal?.Available ?? 0);
+            var split = SessionSplit.For(session.GetMinutes(), topicTotal?.Available ?? 0);
+            var notices = session.IsExtra ? currentNotices : plannedNotices;
             PracticeMode? reviewMode = hasMistakes ? PracticeMode.Wrong : null;
 
             return new StudySessionResponse(
@@ -484,11 +342,17 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
                 split.QuestionCount,
                 session.Kind == StudySessionKind.Review ? reviewMode : GetPracticeMode(topicTotal),
                 session.CompletedAt is not null,
-                [.. notices.Where(notice => notice.IsServedBy(session)).Select(notice => notice.Slug)]);
+                [
+                    .. notices
+                        .Where(notice => notice.IsServedBy(session.Date, session.TopicId))
+                        .Select(notice => notice.Slug),
+                ],
+                session.StartedAt is not null,
+                session.IsExtra);
         })];
     }
 
-    private Task<List<ServedNotice>> GetServedNoticesAsync(StudyWeek week, CancellationToken cancellationToken) =>
+    private Task<List<ServedNotice>> GetPlannedServedNoticesAsync(StudyWeek week, CancellationToken cancellationToken) =>
         db.StudyWeekExamNotices
             .AsNoTracking()
             .Where(planned => planned.StudyWeekId == week.Id
@@ -499,6 +363,7 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
             .ThenBy(planned => planned.ExamNotice!.Slug)
             .Select(planned => new ServedNotice(
                 planned.ExamNotice!.Slug,
+                planned.ExamNotice.Name,
                 planned.ExamDate,
                 planned.ExamNotice.Subjects
                     .SelectMany(subject => subject.Items)
@@ -515,26 +380,5 @@ internal sealed class StudyPlanService(AppDbContext db, TimeProvider clock)
         }
 
         return total.Answered < total.Available ? PracticeMode.New : PracticeMode.Wrong;
-    }
-
-    private static DateOnly GetMonday(DateOnly date) => date.AddDays(-DaysSinceMonday(date.DayOfWeek));
-
-    private static int DaysSinceMonday(DayOfWeek day) => ((int)day + DaysPerWeek - 1) % DaysPerWeek;
-
-    private sealed record PlannedNotice(
-        Guid Id,
-        string Slug,
-        string Name,
-        DateOnly? ExamDate,
-        StudyPriority Priority,
-        List<NoticeTopic> Topics);
-
-    private sealed record NoticeTopic(Guid Id, Guid SubjectId, decimal Share);
-
-    private sealed record ServedNotice(string Slug, DateOnly? ExamDate, List<Guid> TopicIds)
-    {
-        public bool IsServedBy(StudySession session) =>
-            !(ExamDate < session.Date)
-            && (session.TopicId is not { } topicId || TopicIds.Contains(topicId));
     }
 }

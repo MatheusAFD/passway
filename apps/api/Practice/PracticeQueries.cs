@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Passway.Api.StudyPlans;
 using Passway.Data;
 using Passway.Data.Entities;
 
@@ -6,20 +8,43 @@ namespace Passway.Api.Practice;
 
 internal static class PracticeQueries
 {
+    public static readonly Expression<Func<Question, PracticeQuestionResponse>> ToResponse = question =>
+        new PracticeQuestionResponse(
+            question.Id,
+            question.Exam.Board,
+            question.Exam.Organization,
+            question.Exam.Position,
+            question.Exam.Year,
+            question.Number,
+            question.Exam.SourceUrl,
+            question.Topic.Subject.Name,
+            question.Topic.Name,
+            question.Type,
+            question.Passage == null ? null : question.Passage.Text,
+            question.Command,
+            question.Statement,
+            question.Options
+                .OrderBy(option => option.Letter)
+                .Select(option => new PracticeOptionResponse(option.Letter, option.Text))
+                .ToList());
+
     public static IQueryable<Question> AvailableQuestions(AppDbContext db, IReadOnlyList<Guid> examNoticeIds)
     {
-        var topicIds = db.ExamNotices
-            .Where(notice => examNoticeIds.Contains(notice.Id))
-            .SelectMany(notice => notice.Subjects)
-            .SelectMany(subject => subject.Items)
-            .SelectMany(item => item.Topics)
-            .Select(topic => topic.Id);
+        var topicIds = GetTopicIds(db, examNoticeIds);
+        return UsableQuestions(db).Where(question => topicIds.Contains(question.TopicId));
+    }
 
-        return db.Questions
-            .AsNoTracking()
-            .Where(question => !question.IsVoided
-                && question.UnusableReason == null
-                && topicIds.Contains(question.TopicId));
+    public static IQueryable<Question> AnswerableQuestions(
+        AppDbContext db,
+        IReadOnlyList<Guid> examNoticeIds,
+        Guid userId)
+    {
+        var topicIds = GetTopicIds(db, examNoticeIds);
+        var sessionQuestionIds = db.GetSessionsOf(userId)
+            .SelectMany(session => session.Questions)
+            .Select(chosen => chosen.QuestionId);
+        return UsableQuestions(db).Where(question =>
+            topicIds.Contains(question.TopicId) || sessionQuestionIds.Contains(question.Id));
     }
 
     public static IQueryable<Question> OrderByNewestExam(this IQueryable<Question> questions) =>
@@ -126,6 +151,19 @@ internal static class PracticeQueries
                 }),
         ];
     }
+
+    private static IQueryable<Question> UsableQuestions(AppDbContext db) =>
+        db.Questions
+            .AsNoTracking()
+            .Where(question => !question.IsVoided && question.UnusableReason == null);
+
+    private static IQueryable<Guid> GetTopicIds(AppDbContext db, IReadOnlyList<Guid> examNoticeIds) =>
+        db.ExamNotices
+            .Where(notice => examNoticeIds.Contains(notice.Id))
+            .SelectMany(notice => notice.Subjects)
+            .SelectMany(subject => subject.Items)
+            .SelectMany(item => item.Topics)
+            .Select(topic => topic.Id);
 
     public sealed record QuestionCursor(int Year, string ExamSlug, int Number);
 

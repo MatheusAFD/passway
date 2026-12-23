@@ -41,7 +41,9 @@ internal sealed record StudySessionResponse(
     int QuestionCount,
     PracticeMode? PracticeMode,
     bool IsCompleted,
-    IReadOnlyList<string> ExamNoticeSlugs);
+    IReadOnlyList<string> ExamNoticeSlugs,
+    bool IsStarted,
+    bool IsExtra);
 
 internal sealed record StudyForecastResponse(
     int FreeMinutes,

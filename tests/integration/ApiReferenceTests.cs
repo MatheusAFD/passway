@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
@@ -41,6 +42,26 @@ public sealed class ApiReferenceTests(TestContext testContext)
         var response = await client.GetAsync(url, Token);
 
         Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow("/api/study-plan/week", "put")]
+    [DataRow("/api/study-plan/sessions", "post")]
+    public async Task OpenApi_StudyPlanConflict_DeclaresTheReason(string path, string method)
+    {
+        var document = await CreateClient(Environments.Development)
+            .GetFromJsonAsync<JsonElement>("/openapi/v1.json", Token);
+
+        var schema = document.GetProperty("paths").GetProperty(path).GetProperty(method)
+            .GetProperty("responses").GetProperty("409").GetProperty("content")
+            .GetProperty("application/problem+json").GetProperty("schema");
+
+        Assert.AreEqual("#/components/schemas/StudyPlanProblemDetails", schema.GetProperty("$ref").GetString());
+        var problem = document.GetProperty("components").GetProperty("schemas").GetProperty("StudyPlanProblemDetails");
+        Assert.AreEqual(
+            "#/components/schemas/StudyPlanError",
+            problem.GetProperty("properties").GetProperty("reason").GetProperty("$ref").GetString());
+        Assert.AreEqual("reason", Assert.ContainsSingle(problem.GetProperty("required").EnumerateArray().ToList()).GetString());
     }
 
     private HttpClient CreateClient(string environment) =>
