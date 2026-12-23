@@ -19,6 +19,10 @@ internal sealed class ClaudeAccount(ICommandRunner commands) : IAiAccount
         {
             return AiAccountStatus.NotInstalled;
         }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return AiAccountStatus.SignedOut;
+        }
     }
 
     private static AiAccountStatus ReadStatus(string output) => ParseLogin(output) switch
