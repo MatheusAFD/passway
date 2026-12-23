@@ -6,7 +6,7 @@ using Passway.Data.Entities;
 namespace Passway.Api.Tutor;
 
 public sealed record AskTutorRequest(
-    [Required, StringLength(AskTutorRequest.MaxMessageLength), NoControlCharacters] string Message)
+    [Required, StringLength(AskTutorRequest.MaxMessageLength), MultilineText] string Message)
 {
     public const int MaxMessageLength = 1000;
 }

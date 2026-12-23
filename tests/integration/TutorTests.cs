@@ -315,6 +315,15 @@ public sealed class TutorTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Ask_MessageWithMoreThanOneLine_ReachesTheModelAsItWasWritten()
+    {
+        var response = await PostAsync(await AnswerAsync("Verdadeiro ou falso", "E"), "Primeira linha\n\tSegunda\r\nTerceira");
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual("Primeira linha\n\tSegunda\r\nTerceira", Assert.ContainsSingle(_api.Tutor.Prompts).Message);
+    }
+
+    [TestMethod]
     [DataRow(1000, HttpStatusCode.OK)]
     [DataRow(1001, HttpStatusCode.BadRequest)]
     public async Task Ask_LongMessage_IsAcceptedUpToTheLimit(int length, HttpStatusCode expected)

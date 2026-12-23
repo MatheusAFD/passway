@@ -17,7 +17,7 @@ function describeProgress(sources: TutorSource[]) {
 export function TutorTurn({ message, reply, sources, isPending = false }: TutorTurnProps) {
   return (
     <div className="space-y-3 break-words">
-      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary-soft px-4 py-2.5">
+      <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-primary-soft px-4 py-2.5">
         <span className="sr-only">Você:</span> {message}
       </p>
       <div className="space-y-1.5 leading-relaxed">

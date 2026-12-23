@@ -287,6 +287,9 @@ test('writes more than one line before sending', async ({ page }) => {
   await expect(message).toHaveValue('Primeira linha\nSegunda linha')
   await page.keyboard.press('Enter')
 
-  await expect(page.getByRole('log', { name: 'Conversa' }).getByText('Segunda linha')).toBeVisible()
+  const log = page.getByRole('log', { name: 'Conversa' })
+  await expect(log.getByText('Segunda linha')).toBeVisible()
+  await expect(log.getByText('Esta é uma resposta de exemplo')).toBeVisible()
+  await expect(message).toBeEnabled()
   await expect(message).toHaveValue('')
 })
