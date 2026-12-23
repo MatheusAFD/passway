@@ -38,6 +38,7 @@ public sealed class StartupTests(TestContext testContext)
     [DataRow("Email:From", "")]
     [DataRow("Email:ResendApiKey", "")]
     [DataRow("Tutor:AnthropicApiKey", "")]
+    [DataRow("Tutor:Provider", "Subscription")]
     [DataRow("Tutor:Model", "")]
     [DataRow("Tutor:TurnsPerMinute", "0")]
     [DataRow("Tutor:TurnsPerDay", "0")]

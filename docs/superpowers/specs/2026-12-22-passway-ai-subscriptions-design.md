@@ -38,7 +38,7 @@ AssistantService / TutorService
 ## Rules
 
 1. `Tutor:Provider=Subscription` only starts in the `Development` environment.
-2. The router reads the person's choice from `User.AiProvider`. Without one, or without a connected plan, the reply fails with a message that says what to do. It never falls back to another provider or to an API key.
+2. `TutorTurnRunner` reads the person's choice from `User.AiProvider` and puts only that choice in the prompt, never who is asking. The router follows it. Without a choice, or without a connected plan, the reply fails with a message that says what to do. It never falls back to another provider or to an API key.
 3. Before each reply the adapter checks that the login is a subscription. Claude: `authMethod` is `claude.ai`, and the `init` event has `apiKeySource` equal to `none`. ChatGPT: the account type is `chatgpt`.
 4. A child process gets only an allowlist of environment variables, so a key set in the shell never reaches it.
 5. The child runs in an empty folder, without a shell, with every built-in tool, plugin, hook, skill, memory file and web search turned off. It can only call the five study lookups.
