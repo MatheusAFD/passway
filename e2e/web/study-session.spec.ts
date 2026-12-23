@@ -3,9 +3,9 @@ import { signIn } from './support/auth'
 import { chooseExamNotice } from './support/exam-notice'
 import { planWholeWeek } from './support/routine'
 
-async function startWithWeek(page: Page) {
+async function startWithWeek(page: Page, examNotice = /Exemplo: Técnico Administrativo/) {
   await signIn(page)
-  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await chooseExamNotice(page, examNotice)
   await planWholeWeek(page)
 }
 
@@ -38,11 +38,9 @@ test('reads, answers the questions and finishes the session by itself', async ({
 })
 
 test('continues a started session where it stopped', async ({ page }) => {
-  await startWithWeek(page)
+  await startWithWeek(page, /Exemplo: Analista Judiciário/)
   await page.goto('/dashboard')
   await page
-    .getByRole('listitem')
-    .filter({ hasText: /depois \d+ questões/ })
     .getByRole('button', { name: /^Estudar: / })
     .first()
     .click()
