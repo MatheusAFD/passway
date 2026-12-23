@@ -11,6 +11,18 @@ public sealed class StudyCalendarTests
     private static readonly DateTime StartOfWeek = Monday.ToDateTime(TimeOnly.MinValue);
 
     [TestMethod]
+    public void GetSessionSlots_BlockedDays_HaveNoSession()
+    {
+        var routine = Routine(
+            [On(DayOfWeek.Tuesday, "08:00-08:50"), On(DayOfWeek.Wednesday, "08:00-08:50"), On(DayOfWeek.Friday, "08:00-08:50")]);
+
+        var slots = StudyCalendar.GetSessionSlots(
+            routine.WithoutDays([Monday.AddDays(1), Monday.AddDays(4)]), StartOfWeek, NextMonday, []);
+
+        Assert.AreEqual(Monday.AddDays(2), Assert.ContainsSingle(slots).Date);
+    }
+
+    [TestMethod]
     [DataRow("19:00-20:30", "19:00-19:50 20:00-20:30")]
     [DataRow("14:00-14:49", "14:00-14:49")]
     [DataRow("14:00-15:24", "14:00-14:50")]

@@ -4,33 +4,37 @@ public static class ExamForecast
 {
     private const int DaysPerWeek = 7;
 
-    public static IReadOnlySet<Guid> GetCoveredTopics(
+    public static IReadOnlyDictionary<Guid, DateOnly> GetStudyDates(
         StudyRoutine routine,
         IReadOnlyList<PlanTopic> topics,
-        IReadOnlySet<Guid> alreadyCovered,
-        DateOnly from,
-        DateOnly examDate)
+        IReadOnlyDictionary<Guid, DateOnly> alreadyPlanned,
+        DateOnly from)
     {
+        var studyDates = alreadyPlanned.ToDictionary();
         var pending = topics.ToDictionary(topic => topic.Id);
-        var covered = pending.Keys.Where(alreadyCovered.Contains).ToHashSet();
-        for (var week = from; week < examDate && covered.Count < pending.Count; week = week.AddDays(DaysPerWeek))
+        for (var week = from; IsAnyTopicWaiting(topics, studyDates, week); week = week.AddDays(DaysPerWeek))
         {
-            var nextWeek = week.AddDays(DaysPerWeek);
             var slots = StudyCalendar.GetSessionSlots(
                 routine,
                 week.ToDateTime(TimeOnly.MinValue),
-                nextWeek < examDate ? nextWeek : examDate,
+                week.AddDays(DaysPerWeek),
                 []);
             foreach (var session in WeekPlanner.Plan(slots, [.. topics.Select(topic => pending[topic.Id])], [], week))
             {
                 if (session.TopicId is { } topicId)
                 {
-                    covered.Add(topicId);
+                    studyDates.TryAdd(topicId, session.Slot.Date);
                     pending[topicId] = pending[topicId] with { SessionCount = pending[topicId].SessionCount + 1 };
                 }
             }
         }
 
-        return covered;
+        return studyDates;
     }
+
+    private static bool IsAnyTopicWaiting(
+        IReadOnlyList<PlanTopic> topics,
+        Dictionary<Guid, DateOnly> studyDates,
+        DateOnly week) =>
+        topics.Any(topic => !studyDates.ContainsKey(topic.Id) && topic.HasDatedExamAfter(week));
 }

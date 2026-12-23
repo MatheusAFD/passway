@@ -36,7 +36,7 @@ public sealed class WeekPlannerTests
         var oneRight = Topic(Law, 0.31m) with { Answered = 1, Correct = 1 };
 
         AssertTopics([oneRight], Plan([Slot(0)], [Crase, oneRight]));
-        AssertTopics([Crase], Plan([Slot(0)], [Crase, oneRight with { Share = 0.29m }]));
+        AssertTopics([Crase], Plan([Slot(0)], [Crase, oneRight with { Demands = [Demand(0.29m)] }]));
     }
 
     [TestMethod]
@@ -152,6 +152,69 @@ public sealed class WeekPlannerTests
         Assert.IsEmpty(Plan([Slot(0), Slot(1), Slot(2)], []));
     }
 
+    [TestMethod]
+    public void Plan_SharedTopic_AddsUpWhatItIsWorthInEachExam()
+    {
+        var shared = Topic(Portuguese, Demand(0.2m), Demand(0.25m));
+
+        AssertTopics([shared], Plan([Slot(0)], [Acts, Bids, shared]));
+    }
+
+    [TestMethod]
+    public void Plan_CloserExam_ComesFirst()
+    {
+        var soon = Topic(Portuguese, Demand(0.2m, Monday.AddDays(30)));
+
+        AssertTopics([soon], Plan([Slot(0)], [Acts, soon]));
+    }
+
+    [TestMethod]
+    public void Plan_FromTheLastExamOfATopicOn_LeavesItOut()
+    {
+        var soon = Topic(Portuguese, Demand(0.9m, Monday.AddDays(1)));
+
+        AssertTopics([Bids, Acts], Plan([Slot(1), Slot(2)], [soon, Acts with { SessionCount = 1 }, Bids]));
+        AssertTopics([soon], Plan([Slot(0)], [soon, Acts, Bids]));
+    }
+
+    [TestMethod]
+    public void Plan_MissedTopicWithoutExamLeft_IsNotCarriedOver()
+    {
+        var soon = Topic(Portuguese, Demand(0.9m, Monday.AddDays(2)));
+        ExistingSession[] existing = [new(Slot(0), soon.Id, IsCompleted: false)];
+
+        AssertTopics([Acts], Plan([Slot(2)], [soon, Acts], existing, Monday.AddDays(1)));
+    }
+
+    [TestMethod]
+    public void Plan_TopicWithAnotherExamLeft_IsStillPlaced()
+    {
+        var shared = Topic(Portuguese, Demand(0.1m, Monday.AddDays(1)), Demand(0.5m, Monday.AddDays(90)));
+
+        AssertTopics([shared], Plan([Slot(1)], [shared, Acts]));
+    }
+
+    [TestMethod]
+    public void Plan_SlotsAfterEveryExam_AreLeftFreeAndTheReviewComesBefore()
+    {
+        var soon = Topic(Portuguese, Demand(0.6m, Monday.AddDays(3)));
+        var sooner = Topic(Law, Demand(0.4m, Monday.AddDays(2)));
+
+        var sessions = Plan([Slot(0), Slot(1), Slot(2), Slot(3), Slot(4)], [soon, sooner]);
+
+        Assert.HasCount(3, sessions);
+        Assert.AreEqual(new PlannedSession(Slot(2), TopicId: null), sessions[2]);
+    }
+
+    [TestMethod]
+    public void Plan_TopicsOfTwoExams_StillAlternateSubjects()
+    {
+        var soonCrase = Topic(Portuguese, Demand(0.4m, Monday.AddDays(30)));
+        var soonSyntax = Topic(Portuguese, Demand(0.3m, Monday.AddDays(30)));
+
+        AssertTopics([soonCrase, Acts], Plan([Slot(0, 8), Slot(0, 9)], [soonCrase, soonSyntax, Acts]));
+    }
+
     private static IReadOnlyList<PlannedSession> Plan(
         IReadOnlyList<StudySlot> slots,
         IReadOnlyList<PlanTopic> topics,
@@ -164,7 +227,13 @@ public sealed class WeekPlannerTests
             sessions.Select(session => session.TopicId).ToArray());
 
     private static PlanTopic Topic(Guid subjectId, decimal share) =>
-        new(Guid.CreateVersion7(), subjectId, share, Answered: 0, Correct: 0, SessionCount: 0);
+        Topic(subjectId, Demand(share));
+
+    private static PlanTopic Topic(Guid subjectId, params ExamDemand[] demands) =>
+        new(Guid.CreateVersion7(), subjectId, demands, Answered: 0, Correct: 0, SessionCount: 0);
+
+    private static ExamDemand Demand(decimal share, DateOnly? examDate = null) =>
+        new(examDate, share, StudyPriority.Normal);
 
     private static StudySlot Slot(int day, int hour = 8) =>
         new(Monday.AddDays(day), new TimeOnly(hour, 0), new TimeOnly(hour, 50));

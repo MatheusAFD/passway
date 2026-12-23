@@ -10,7 +10,8 @@ public static class WeekPlanner
         IReadOnlyList<ExistingSession> existing,
         DateOnly today)
     {
-        if (slots.Count == 0 || topics.Count == 0)
+        var usefulSlots = slots.Where(slot => topics.Any(topic => topic.HasExamAfter(slot.Date))).ToList();
+        if (usefulSlots.Count == 0)
         {
             return [];
         }
@@ -22,12 +23,12 @@ public static class WeekPlanner
                 .Select(session => new PlannedSession(session.Slot, session.TopicId)),
         ];
         var needsReview = standing.TrueForAll(session => session.TopicId is not null)
-            && standing.Count + slots.Count >= SessionsToDeserveReview;
+            && standing.Count + usefulSlots.Count >= SessionsToDeserveReview;
 
         var pending = topics.ToDictionary(topic => topic.Id);
         var carriedOver = GetMissedTopics(existing, today);
         List<PlannedSession> planned = [];
-        foreach (var slot in needsReview ? slots.SkipLast(1) : slots)
+        foreach (var slot in needsReview ? usefulSlots.SkipLast(1) : usefulSlots)
         {
             var sameDay = standing.Concat(planned).Where(session => session.Slot.Date == slot.Date).ToList();
             if (ChooseTopic(slot, topics.Select(topic => pending[topic.Id]), sameDay, carriedOver) is not { } topic)
@@ -42,7 +43,7 @@ public static class WeekPlanner
 
         if (needsReview)
         {
-            planned.Add(new PlannedSession(slots[^1], TopicId: null));
+            planned.Add(new PlannedSession(usefulSlots[^1], TopicId: null));
         }
 
         return planned;
@@ -61,10 +62,11 @@ public static class WeekPlanner
         var previousSubjectId = allTopics.Find(topic => topic.Id == previousTopicId)?.SubjectId;
 
         return allTopics
+            .Where(topic => topic.HasExamAfter(slot.Date))
             .Where(topic => !sameDay.Exists(session => session.TopicId == topic.Id))
             .OrderByDescending(topic => carriedOver.Contains(topic.Id))
             .ThenByDescending(topic => topic.SubjectId != previousSubjectId)
-            .ThenByDescending(topic => topic.Priority)
+            .ThenByDescending(topic => topic.GetPriority(slot.Date))
             .FirstOrDefault();
     }
 
