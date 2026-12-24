@@ -2,7 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Passway.Integration.Tests;
 
@@ -103,6 +107,24 @@ public sealed class AuthTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Verify_TwoLinksAtOnce_SignsInOnce()
+    {
+        for (var round = 0; round < 20; round++)
+        {
+            var older = await _api.RequestTokenAsync(_client, Email, CancellationToken);
+            var newer = await _api.RequestTokenAsync(_client, Email, CancellationToken);
+
+            var responses = await Task.WhenAll(
+                VerifyAsync(_api.CreateBrowser(), older),
+                VerifyAsync(_api.CreateBrowser(), newer));
+
+            CollectionAssert.AreEquivalent(
+                new[] { HttpStatusCode.NoContent, HttpStatusCode.BadRequest },
+                responses.Select(response => response.StatusCode).ToArray());
+        }
+    }
+
+    [TestMethod]
     public async Task Verify_OlderLinkAfterSignIn_Returns400()
     {
         var older = await _api.RequestTokenAsync(_client, Email, CancellationToken);
@@ -180,18 +202,75 @@ public sealed class AuthTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task RequestLink_ManyAtOnce_SendsThree()
+    {
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => RequestAsync(_client, Email)));
+
+        Assert.HasCount(3, _api.Emails.Sent);
+    }
+
+    [TestMethod]
     public async Task RequestLink_AfterThreeFailedSends_StillSends()
     {
         _api.Emails.IsDown = true;
         for (var request = 0; request < 3; request++)
         {
-            Assert.AreEqual(HttpStatusCode.InternalServerError, (await RequestAsync(_client, Email)).StatusCode);
+            Assert.AreEqual(HttpStatusCode.ServiceUnavailable, (await RequestAsync(_client, Email)).StatusCode);
         }
 
         _api.Emails.IsDown = false;
         await RequestAsync(_client, Email);
 
         Assert.ContainsSingle(_api.Emails.Sent);
+    }
+
+    [TestMethod]
+    public async Task RequestLink_ProviderNeverAnswers_GivesUpAndForgetsTheLink()
+    {
+        var clock = new ImpatientClock();
+        await using var api = _api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<TimeProvider>(clock)));
+        _api.Emails.Answer = new TaskCompletionSource();
+        var client = api.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+
+        var response = await RequestAsync(client, Email);
+
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.AreEqual(TimeSpan.FromSeconds(15), clock.LastWait);
+        await using var db = _api.CreateContext();
+        Assert.IsFalse(await db.LoginLinks.AnyAsync(CancellationToken));
+    }
+
+    [TestMethod]
+    public async Task RequestLink_PersonClosesThePage_StillSends()
+    {
+        _api.Emails.Answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        var request = _client.PostAsJsonAsync("/api/auth/magic-link", new { email = Email }, leaving.Token);
+        await _api.Emails.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+
+        await leaving.CancelAsync();
+        await Task.Delay(TimeSpan.FromMilliseconds(200), CancellationToken);
+        _api.Emails.Answer.SetResult();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => request);
+
+        var sent = Assert.ContainsSingle(_api.Emails.Sent);
+        Assert.AreEqual(HttpStatusCode.NoContent, (await VerifyAsync(_client, sent.Token)).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task RequestLink_ProviderFails_NeverLogsTheEmail()
+    {
+        var logs = new RecordingLoggerProvider();
+        await using var api = _api.WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
+            logging.AddProvider(logs)));
+        _api.Emails.IsDown = true;
+
+        await RequestAsync(api.CreateClient(new() { BaseAddress = new Uri("https://localhost") }), Email);
+
+        var written = string.Join('\n', logs.Lines);
+        Assert.Contains($"The login e-mail could not be sent: {nameof(HttpRequestException)}.", written);
+        Assert.DoesNotContain(Email, written);
     }
 
     [TestMethod]

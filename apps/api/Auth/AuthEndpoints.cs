@@ -16,7 +16,8 @@ internal static class AuthEndpoints
             .RequireRateLimiting(AuthExtensions.RateLimitPolicy)
             .WithName("RequestMagicLink")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         group.MapPost("/magic-link/verify", VerifyAsync)
             .AllowAnonymous()
             .RequireRateLimiting(AuthExtensions.RateLimitPolicy)
@@ -40,8 +41,11 @@ internal static class AuthEndpoints
             return TypedResults.Problem("E-mail inválido.", statusCode: StatusCodes.Status400BadRequest);
         }
 
-        await magicLinks.SendAsync(email, cancellationToken);
-        return TypedResults.Accepted(uri: (string?)null);
+        return await magicLinks.SendAsync(email, cancellationToken)
+            ? TypedResults.Accepted(uri: (string?)null)
+            : TypedResults.Problem(
+                "Não deu para enviar o e-mail agora. Tente de novo em instantes.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> VerifyAsync(

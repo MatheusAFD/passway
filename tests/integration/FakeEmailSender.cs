@@ -16,14 +16,23 @@ public sealed class FakeEmailSender : IEmailSender
 
     public bool IsDown { get; set; }
 
-    public Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken)
+    public TaskCompletionSource? Answer { get; set; }
+
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken)
     {
         if (IsDown)
         {
-            throw new HttpRequestException("The e-mail provider is down.");
+            throw new HttpRequestException($"The mailbox {recipient} is unavailable.");
+        }
+
+        Started.TrySetResult();
+        if (Answer is not null)
+        {
+            await Answer.Task.WaitAsync(cancellationToken);
         }
 
         _sent.Enqueue(new SentEmail(recipient, subject, body));
-        return Task.CompletedTask;
     }
 }

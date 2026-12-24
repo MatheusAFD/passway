@@ -4,6 +4,8 @@ import { env } from '@/env'
 import { type HttpValidationProblemDetails, client } from '@repo/api-types'
 import { ApiError } from './error'
 
+const maxWaitInMilliseconds = 20_000
+
 const startTimes = new WeakMap<Request, number>()
 
 function describeOutcome({ method, url }: Request, status: number, startTime = Date.now()) {
@@ -69,6 +71,16 @@ function logError(error: unknown, _response: Response | undefined, request: Requ
   return error
 }
 
+function fetchWithTimeLimit(input: RequestInfo | URL, init?: RequestInit) {
+  const request = new Request(input, init)
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(maxWaitInMilliseconds)])
+  return fetch(request, { signal })
+}
+
+export function fetchWithoutTimeLimit(input: RequestInfo | URL, init?: RequestInit) {
+  return fetch(input, init)
+}
+
 export async function fetchEventStream(input: RequestInfo | URL, init?: RequestInit) {
   const request = new Request(input, init)
   const response = await fetch(request)
@@ -78,7 +90,11 @@ export async function fetchEventStream(input: RequestInfo | URL, init?: RequestI
   throw logError(toApiError(body, response, request), response, request)
 }
 
-client.setConfig({ baseUrl: env.VITE_API_URL, credentials: 'include' })
+client.setConfig({
+  baseUrl: env.VITE_API_URL,
+  credentials: 'include',
+  fetch: fetchWithTimeLimit,
+})
 client.interceptors.request.use(logStart)
 client.interceptors.response.use(logSuccess)
 client.interceptors.response.use(emptyNoContent)

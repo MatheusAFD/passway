@@ -4,7 +4,11 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Passway.Data;
 
 namespace Passway.Integration.Tests;
 
@@ -86,6 +90,11 @@ public sealed class ErrorResponseTests(TestContext testContext)
 
         _api.Emails.IsDown = true;
         await AssertProblemAsync(
+            HttpStatusCode.ServiceUnavailable,
+            await SendAsync(visitor, "POST", MagicLink, ValidLogin, accept));
+
+        await BreakLoginLinksAsync();
+        await AssertProblemAsync(
             HttpStatusCode.InternalServerError,
             await SendAsync(visitor, "POST", MagicLink, ValidLogin, accept));
     }
@@ -132,8 +141,77 @@ public sealed class ErrorResponseTests(TestContext testContext)
 
         _api.Emails.IsDown = true;
         await AssertProblemAsync(
+            HttpStatusCode.ServiceUnavailable,
+            await SendAsync(visitor, "POST", MagicLink, ValidLogin, accept));
+
+        await BreakLoginLinksAsync();
+        await AssertProblemAsync(
             HttpStatusCode.InternalServerError,
             await SendAsync(visitor, "POST", MagicLink, ValidLogin, accept));
+    }
+
+    [TestMethod]
+    public async Task UnexpectedError_SaysNothingAboutTheDatabase()
+    {
+        await BreakLoginLinksAsync();
+
+        var response = await SendAsync(_api.CreateBrowser(), "POST", MagicLink, ValidLogin);
+
+        await AssertProblemAsync(HttpStatusCode.InternalServerError, response);
+        Assert.DoesNotContain("LoginLinks", await response.Content.ReadAsStringAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task DatabaseIsDown_Returns503()
+    {
+        await using var api = new ApiFactory("Host=localhost;Port=1;Database=never-opened;Username=x;Password=x");
+
+        var response = await SendAsync(api.CreateBrowser(), "POST", MagicLink, ValidLogin);
+
+        await AssertProblemAsync(HttpStatusCode.ServiceUnavailable, response);
+    }
+
+    [TestMethod]
+    public async Task DatabaseIsSlow_Returns503AndSavesNothing()
+    {
+        var client = _api
+            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                services.ConfigureDbContext<AppDbContext>(options =>
+                    options.UseNpgsql(npgsql => npgsql.CommandTimeout(1)))))
+            .CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        await SignInAsync(client);
+        await using var db = _api.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
+        await db.Users.ExecuteUpdateAsync(setters => setters.SetProperty(user => user.Email, user => user.Email), Token);
+
+        var response = await SendAsync(client, "DELETE", "/api/study-goals/court", null);
+
+        await AssertProblemAsync(HttpStatusCode.ServiceUnavailable, response);
+        await transaction.RollbackAsync(Token);
+        Assert.AreEqual(1, await db.StudyGoals.CountAsync(Token));
+    }
+
+    [TestMethod]
+    public async Task DatabaseCommands_GiveUpAfterTenSeconds()
+    {
+        await using var scope = _api.Services.CreateAsyncScope();
+
+        var timeout = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.GetCommandTimeout();
+
+        Assert.AreEqual(10, timeout);
+    }
+
+    private async Task SignInAsync(HttpClient client)
+    {
+        var token = await _api.RequestTokenAsync(client, "ana@example.com", Token);
+        await AssertSuccessAsync(
+            await SendAsync(client, "POST", $"{MagicLink}/verify", JsonSerializer.Serialize(new { token })));
+    }
+
+    private async Task BreakLoginLinksAsync()
+    {
+        await using var db = _api.CreateContext();
+        await db.Database.ExecuteSqlAsync($"""ALTER TABLE "LoginLinks" RENAME TO "Broken" """, Token);
     }
 
     private async Task<HttpResponseMessage> SendAsync(

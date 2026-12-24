@@ -1,3 +1,4 @@
+import { fetchWithoutTimeLimit } from '@/services/api-client'
 import type { SearchContestsRequest } from '@repo/api-types'
 import {
   getRadarOptions,
@@ -14,7 +15,7 @@ export function useSearchContests() {
   useEffect(() => () => controllerRef.current?.abort(), [])
 
   const { mutate, ...search } = useMutation({
-    ...searchContestsMutation(),
+    ...searchContestsMutation({ fetch: fetchWithoutTimeLimit }),
     retry: false,
     onSuccess: async (radar, { body }) => {
       await queryClient.cancelQueries({ queryKey: getRadarQueryKey() })

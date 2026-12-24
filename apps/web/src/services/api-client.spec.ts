@@ -2,7 +2,7 @@ import { client, getStudyGoal, requestMagicLink, setStudyGoal } from '@repo/api-
 import { getStudyGoalOptions, setStudyGoalMutation } from '@repo/api-types/react-query'
 import { MutationObserver, QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import './api-client'
+import { fetchWithoutTimeLimit } from './api-client'
 import { ApiError } from './error'
 
 const url = 'http://localhost:4000/api/study-goal'
@@ -129,6 +129,34 @@ describe('API client', () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 500, url })
+  })
+
+  it('gives up on an API that does not answer', async () => {
+    const giveUp = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockReturnValue(AbortSignal.abort(new DOMException('Too slow', 'TimeoutError')))
+    vi.stubGlobal('fetch', (_request: Request, init?: RequestInit) =>
+      Promise.reject(init?.signal?.reason),
+    )
+
+    const error = await loadStudyGoal().catch((thrown: unknown) => thrown)
+
+    expect(giveUp).toHaveBeenCalledWith(20_000)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 500, message: 'Too slow', url })
+  })
+
+  it('waits for as long as a slow call needs', async () => {
+    const giveUp = vi.spyOn(AbortSignal, 'timeout')
+    respondWith(JSON.stringify(studyGoal), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+    const { data } = await getStudyGoal({ fetch: fetchWithoutTimeLimit })
+
+    expect(data).toEqual(studyGoal)
+    expect(giveUp).not.toHaveBeenCalled()
   })
 
   it('leaves a cancelled request alone', async () => {
