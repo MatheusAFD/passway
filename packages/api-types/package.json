@@ -20,12 +20,12 @@
     "lint:fix": "biome check --write ."
   },
   "peerDependencies": {
-    "@tanstack/react-query": "^5.90.21"
+    "@tanstack/react-query": "^5.108.9"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
     "@repo/typescript-config": "workspace:*",
-    "@tanstack/react-query": "^5.90.21",
+    "@tanstack/react-query": "^5.108.9",
     "typescript": "^5.7.3"
   },
   "nx": {

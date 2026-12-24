@@ -9,28 +9,33 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
-import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
-import { Route as AuthedStudyPlanIndexRouteImport } from './routes/_authed/study-plan/index'
-import { Route as AuthedRadarIndexRouteImport } from './routes/_authed/radar/index'
-import { Route as AuthedPracticeIndexRouteImport } from './routes/_authed/practice/index'
-import { Route as AuthedMockExamsIndexRouteImport } from './routes/_authed/mock-exams/index'
-import { Route as AuthedExamNoticesIndexRouteImport } from './routes/_authed/exam-notices/index'
-import { Route as AuthedAssistantIndexRouteImport } from './routes/_authed/assistant/index'
+import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
+import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
 import { Route as AuthedAiAccountsIndexRouteImport } from './routes/_authed/ai-accounts/index'
-import { Route as AuthedStudyPlanRoutineRouteImport } from './routes/_authed/study-plan/routine'
-import { Route as AuthedPracticeQuestionsRouteImport } from './routes/_authed/practice/questions'
-import { Route as AuthedExamNoticesNewRouteImport } from './routes/_authed/exam-notices/new'
-import { Route as AuthedExamNoticesSlugRouteImport } from './routes/_authed/exam-notices/$slug'
+import { Route as AuthedAssistantIndexRouteImport } from './routes/_authed/assistant/index'
 import { Route as AuthedAssistantIdRouteImport } from './routes/_authed/assistant/$id'
+import { Route as AuthedExamNoticesIndexRouteImport } from './routes/_authed/exam-notices/index'
+import { Route as AuthedExamNoticesSlugRouteImport } from './routes/_authed/exam-notices/$slug'
+import { Route as AuthedExamNoticesNewRouteImport } from './routes/_authed/exam-notices/new'
+import { Route as AuthedMockExamsIndexRouteImport } from './routes/_authed/mock-exams/index'
+import { Route as AuthedPracticeIndexRouteImport } from './routes/_authed/practice/index'
+import { Route as AuthedPracticeQuestionsRouteImport } from './routes/_authed/practice/questions'
+import { Route as AuthedRadarIndexRouteImport } from './routes/_authed/radar/index'
+import { Route as AuthedStudyPlanIndexRouteImport } from './routes/_authed/study-plan/index'
+import { Route as AuthedStudyPlanRoutineRouteImport } from './routes/_authed/study-plan/routine'
 import { Route as AuthedMockExamsIdIndexRouteImport } from './routes/_authed/mock-exams/$id/index'
-import { Route as AuthedStudyPlanSessionsIdRouteImport } from './routes/_authed/study-plan/sessions/$id'
 import { Route as AuthedMockExamsIdResultRouteImport } from './routes/_authed/mock-exams/$id/result'
+import { Route as AuthedStudyPlanSessionsIdRouteImport } from './routes/_authed/study-plan/sessions/$id'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
   getParentRoute: () => rootRouteImport,
@@ -40,49 +45,24 @@ const AuthRouteRoute = AuthRouteRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthVerifyRoute = AuthVerifyRouteImport.update({
-  id: '/verify',
-  path: '/verify',
-  getParentRoute: () => AuthRouteRoute,
+const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthSignInRoute = AuthSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => AuthRouteRoute,
 } as any)
-const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AuthedRoute,
+const AuthVerifyRoute = AuthVerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
-const AuthedStudyPlanIndexRoute = AuthedStudyPlanIndexRouteImport.update({
-  id: '/study-plan/',
-  path: '/study-plan/',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedRadarIndexRoute = AuthedRadarIndexRouteImport.update({
-  id: '/radar/',
-  path: '/radar/',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedPracticeIndexRoute = AuthedPracticeIndexRouteImport.update({
-  id: '/practice/',
-  path: '/practice/',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedMockExamsIndexRoute = AuthedMockExamsIndexRouteImport.update({
-  id: '/mock-exams/',
-  path: '/mock-exams/',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedExamNoticesIndexRoute = AuthedExamNoticesIndexRouteImport.update({
-  id: '/exam-notices/',
-  path: '/exam-notices/',
+const AuthedAiAccountsIndexRoute = AuthedAiAccountsIndexRouteImport.update({
+  id: '/ai-accounts/',
+  path: '/ai-accounts/',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedAssistantIndexRoute = AuthedAssistantIndexRouteImport.update({
@@ -90,24 +70,14 @@ const AuthedAssistantIndexRoute = AuthedAssistantIndexRouteImport.update({
   path: '/assistant/',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedAiAccountsIndexRoute = AuthedAiAccountsIndexRouteImport.update({
-  id: '/ai-accounts/',
-  path: '/ai-accounts/',
+const AuthedAssistantIdRoute = AuthedAssistantIdRouteImport.update({
+  id: '/assistant/$id',
+  path: '/assistant/$id',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedStudyPlanRoutineRoute = AuthedStudyPlanRoutineRouteImport.update({
-  id: '/study-plan/routine',
-  path: '/study-plan/routine',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedPracticeQuestionsRoute = AuthedPracticeQuestionsRouteImport.update({
-  id: '/practice/questions',
-  path: '/practice/questions',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedExamNoticesNewRoute = AuthedExamNoticesNewRouteImport.update({
-  id: '/exam-notices/new',
-  path: '/exam-notices/new',
+const AuthedExamNoticesIndexRoute = AuthedExamNoticesIndexRouteImport.update({
+  id: '/exam-notices/',
+  path: '/exam-notices/',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedExamNoticesSlugRoute = AuthedExamNoticesSlugRouteImport.update({
@@ -115,14 +85,49 @@ const AuthedExamNoticesSlugRoute = AuthedExamNoticesSlugRouteImport.update({
   path: '/exam-notices/$slug',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedAssistantIdRoute = AuthedAssistantIdRouteImport.update({
-  id: '/assistant/$id',
-  path: '/assistant/$id',
+const AuthedExamNoticesNewRoute = AuthedExamNoticesNewRouteImport.update({
+  id: '/exam-notices/new',
+  path: '/exam-notices/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedMockExamsIndexRoute = AuthedMockExamsIndexRouteImport.update({
+  id: '/mock-exams/',
+  path: '/mock-exams/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPracticeIndexRoute = AuthedPracticeIndexRouteImport.update({
+  id: '/practice/',
+  path: '/practice/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPracticeQuestionsRoute = AuthedPracticeQuestionsRouteImport.update({
+  id: '/practice/questions',
+  path: '/practice/questions',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedRadarIndexRoute = AuthedRadarIndexRouteImport.update({
+  id: '/radar/',
+  path: '/radar/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedStudyPlanIndexRoute = AuthedStudyPlanIndexRouteImport.update({
+  id: '/study-plan/',
+  path: '/study-plan/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedStudyPlanRoutineRoute = AuthedStudyPlanRoutineRouteImport.update({
+  id: '/study-plan/routine',
+  path: '/study-plan/routine',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedMockExamsIdIndexRoute = AuthedMockExamsIdIndexRouteImport.update({
   id: '/mock-exams/$id/',
   path: '/mock-exams/$id/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedMockExamsIdResultRoute = AuthedMockExamsIdResultRouteImport.update({
+  id: '/mock-exams/$id/result',
+  path: '/mock-exams/$id/result',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedStudyPlanSessionsIdRoute =
@@ -131,11 +136,6 @@ const AuthedStudyPlanSessionsIdRoute =
     path: '/study-plan/sessions/$id',
     getParentRoute: () => AuthedRoute,
   } as any)
-const AuthedMockExamsIdResultRoute = AuthedMockExamsIdResultRouteImport.update({
-  id: '/mock-exams/$id/result',
-  path: '/mock-exams/$id/result',
-  getParentRoute: () => AuthedRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -283,6 +283,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authed': {
       id: '/_authed'
       path: ''
@@ -297,19 +304,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/verify': {
-      id: '/auth/verify'
-      path: '/verify'
-      fullPath: '/auth/verify'
-      preLoaderRoute: typeof AuthVerifyRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_authed/dashboard': {
+      id: '/_authed/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthedDashboardRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/auth/sign-in': {
       id: '/auth/sign-in'
@@ -318,46 +318,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignInRouteImport
       parentRoute: typeof AuthRouteRoute
     }
-    '/_authed/dashboard': {
-      id: '/_authed/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthedDashboardRouteImport
-      parentRoute: typeof AuthedRoute
+    '/auth/verify': {
+      id: '/auth/verify'
+      path: '/verify'
+      fullPath: '/auth/verify'
+      preLoaderRoute: typeof AuthVerifyRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
-    '/_authed/study-plan/': {
-      id: '/_authed/study-plan/'
-      path: '/study-plan'
-      fullPath: '/study-plan/'
-      preLoaderRoute: typeof AuthedStudyPlanIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/radar/': {
-      id: '/_authed/radar/'
-      path: '/radar'
-      fullPath: '/radar/'
-      preLoaderRoute: typeof AuthedRadarIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/practice/': {
-      id: '/_authed/practice/'
-      path: '/practice'
-      fullPath: '/practice/'
-      preLoaderRoute: typeof AuthedPracticeIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/mock-exams/': {
-      id: '/_authed/mock-exams/'
-      path: '/mock-exams'
-      fullPath: '/mock-exams/'
-      preLoaderRoute: typeof AuthedMockExamsIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/exam-notices/': {
-      id: '/_authed/exam-notices/'
-      path: '/exam-notices'
-      fullPath: '/exam-notices/'
-      preLoaderRoute: typeof AuthedExamNoticesIndexRouteImport
+    '/_authed/ai-accounts/': {
+      id: '/_authed/ai-accounts/'
+      path: '/ai-accounts'
+      fullPath: '/ai-accounts/'
+      preLoaderRoute: typeof AuthedAiAccountsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/assistant/': {
@@ -367,32 +339,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAssistantIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/ai-accounts/': {
-      id: '/_authed/ai-accounts/'
-      path: '/ai-accounts'
-      fullPath: '/ai-accounts/'
-      preLoaderRoute: typeof AuthedAiAccountsIndexRouteImport
+    '/_authed/assistant/$id': {
+      id: '/_authed/assistant/$id'
+      path: '/assistant/$id'
+      fullPath: '/assistant/$id'
+      preLoaderRoute: typeof AuthedAssistantIdRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/study-plan/routine': {
-      id: '/_authed/study-plan/routine'
-      path: '/study-plan/routine'
-      fullPath: '/study-plan/routine'
-      preLoaderRoute: typeof AuthedStudyPlanRoutineRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/practice/questions': {
-      id: '/_authed/practice/questions'
-      path: '/practice/questions'
-      fullPath: '/practice/questions'
-      preLoaderRoute: typeof AuthedPracticeQuestionsRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/exam-notices/new': {
-      id: '/_authed/exam-notices/new'
-      path: '/exam-notices/new'
-      fullPath: '/exam-notices/new'
-      preLoaderRoute: typeof AuthedExamNoticesNewRouteImport
+    '/_authed/exam-notices/': {
+      id: '/_authed/exam-notices/'
+      path: '/exam-notices'
+      fullPath: '/exam-notices/'
+      preLoaderRoute: typeof AuthedExamNoticesIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/exam-notices/$slug': {
@@ -402,11 +360,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedExamNoticesSlugRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/assistant/$id': {
-      id: '/_authed/assistant/$id'
-      path: '/assistant/$id'
-      fullPath: '/assistant/$id'
-      preLoaderRoute: typeof AuthedAssistantIdRouteImport
+    '/_authed/exam-notices/new': {
+      id: '/_authed/exam-notices/new'
+      path: '/exam-notices/new'
+      fullPath: '/exam-notices/new'
+      preLoaderRoute: typeof AuthedExamNoticesNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/mock-exams/': {
+      id: '/_authed/mock-exams/'
+      path: '/mock-exams'
+      fullPath: '/mock-exams/'
+      preLoaderRoute: typeof AuthedMockExamsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/practice/': {
+      id: '/_authed/practice/'
+      path: '/practice'
+      fullPath: '/practice/'
+      preLoaderRoute: typeof AuthedPracticeIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/practice/questions': {
+      id: '/_authed/practice/questions'
+      path: '/practice/questions'
+      fullPath: '/practice/questions'
+      preLoaderRoute: typeof AuthedPracticeQuestionsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/radar/': {
+      id: '/_authed/radar/'
+      path: '/radar'
+      fullPath: '/radar/'
+      preLoaderRoute: typeof AuthedRadarIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/study-plan/': {
+      id: '/_authed/study-plan/'
+      path: '/study-plan'
+      fullPath: '/study-plan/'
+      preLoaderRoute: typeof AuthedStudyPlanIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/study-plan/routine': {
+      id: '/_authed/study-plan/routine'
+      path: '/study-plan/routine'
+      fullPath: '/study-plan/routine'
+      preLoaderRoute: typeof AuthedStudyPlanRoutineRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/mock-exams/$id/': {
@@ -416,18 +416,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedMockExamsIdIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/study-plan/sessions/$id': {
-      id: '/_authed/study-plan/sessions/$id'
-      path: '/study-plan/sessions/$id'
-      fullPath: '/study-plan/sessions/$id'
-      preLoaderRoute: typeof AuthedStudyPlanSessionsIdRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/_authed/mock-exams/$id/result': {
       id: '/_authed/mock-exams/$id/result'
       path: '/mock-exams/$id/result'
       fullPath: '/mock-exams/$id/result'
       preLoaderRoute: typeof AuthedMockExamsIdResultRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/study-plan/sessions/$id': {
+      id: '/_authed/study-plan/sessions/$id'
+      path: '/study-plan/sessions/$id'
+      fullPath: '/study-plan/sessions/$id'
+      preLoaderRoute: typeof AuthedStudyPlanSessionsIdRouteImport
       parentRoute: typeof AuthedRoute
     }
   }

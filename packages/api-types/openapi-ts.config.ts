@@ -24,6 +24,6 @@ export default defineConfig({
     '@hey-api/typescript',
     '@hey-api/sdk',
     '@hey-api/client-fetch',
-    '@tanstack/react-query',
+    { name: '@tanstack/react-query', infiniteQueryOptions: false },
   ],
 })
