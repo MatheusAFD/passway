@@ -10,6 +10,10 @@ internal sealed class TopicConfiguration : IEntityTypeConfiguration<Topic>
     {
         builder.Property(topic => topic.Id).ValueGeneratedNever();
         builder.HasIndex(topic => topic.Slug).IsUnique();
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(topic => topic.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(topic => topic.Subject)
             .WithMany()
             .HasForeignKey(topic => topic.SubjectId)

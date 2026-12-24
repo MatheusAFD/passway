@@ -39,7 +39,7 @@ public sealed class ExamNoticesTests(TestContext testContext)
         var notices = await _client.GetFromJsonAsync<JsonElement>("/api/exam-notices", Token);
 
         Assert.AreEqual(
-            """[{"slug":"agency","name":"Agência","organization":"AG","board":"Cebraspe","year":2027,"examDate":null,"subjectCount":1},{"slug":"court","name":"Tribunal","organization":"TJ","board":"FGV","year":2027,"examDate":"2027-06-14","subjectCount":2}]""",
+            """[{"slug":"agency","name":"Agência","organization":"AG","board":"Cebraspe","year":2027,"examDate":null,"subjectCount":1,"isOwn":false},{"slug":"court","name":"Tribunal","organization":"TJ","board":"FGV","year":2027,"examDate":"2027-06-14","subjectCount":2,"isOwn":false}]""",
             JsonSerializer.Serialize(notices, JsonOptions));
     }
 

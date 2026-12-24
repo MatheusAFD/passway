@@ -7,7 +7,8 @@ internal sealed record ExamNoticeSummaryResponse(
     string Board,
     int Year,
     DateOnly? ExamDate,
-    int SubjectCount);
+    int SubjectCount,
+    bool IsOwn);
 
 internal sealed record ExamNoticeDetailResponse(
     string Slug,
@@ -16,12 +17,14 @@ internal sealed record ExamNoticeDetailResponse(
     string Board,
     int Year,
     DateOnly? ExamDate,
+    bool IsOwn,
     IReadOnlyList<ExamNoticeSubjectResponse> Subjects);
 
 internal sealed record ExamNoticeSubjectResponse(
     string Name,
     decimal Weight,
     int QuestionCount,
+    bool IsQuestionCountEstimated,
     decimal ExamShare,
     IReadOnlyList<ExamNoticeItemResponse> Items);
 

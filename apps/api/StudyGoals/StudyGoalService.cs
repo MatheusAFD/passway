@@ -93,7 +93,9 @@ internal sealed class StudyGoalService(AppDbContext db, TimeProvider clock)
             return dateError;
         }
 
-        var notice = await db.ExamNotices.SingleOrDefaultAsync(notice => notice.Slug == slug, cancellationToken);
+        var notice = await db.ExamNotices
+            .VisibleTo(userId)
+            .SingleOrDefaultAsync(notice => notice.Slug == slug, cancellationToken);
         if (notice is null)
         {
             return StudyGoalError.NotFound;

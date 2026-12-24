@@ -18,5 +18,7 @@ public sealed class ExamNoticeSubject
 
     public required int QuestionCount { get; init; }
 
+    public bool IsQuestionCountEstimated { get; init; }
+
     public ICollection<ExamNoticeItem> Items { get; init; } = [];
 }

@@ -89,6 +89,24 @@ public sealed class SchemaTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task ExamNoticeUpload_PersonDeleted_GoesWithThem()
+    {
+        var cancellationToken = testContext.CancellationToken;
+        await using var db = PostgresServer.CreateContext(await PostgresServer.CreateDatabaseAsync(cancellationToken));
+        var user = new User { Email = "ana@example.com", CreatedAt = DateTimeOffset.UtcNow };
+        db.AddRange(
+            user,
+            new ExamNoticeDraft { UserId = user.Id, Pages = ["Página"], CreatedAt = DateTimeOffset.UtcNow },
+            new ExamNoticeAnalysis { UserId = user.Id, StartedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync(cancellationToken);
+
+        await db.Users.ExecuteDeleteAsync(cancellationToken);
+
+        Assert.IsFalse(await db.ExamNoticeDrafts.AnyAsync(cancellationToken));
+        Assert.IsFalse(await db.ExamNoticeAnalyses.AnyAsync(cancellationToken));
+    }
+
+    [TestMethod]
     public async Task Question_WithTutorTurns_CannotBeDeleted()
     {
         var cancellationToken = testContext.CancellationToken;

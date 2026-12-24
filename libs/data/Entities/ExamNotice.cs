@@ -1,8 +1,10 @@
 namespace Passway.Data.Entities;
 
-public sealed class ExamNotice
+public sealed class ExamNotice : IOwned
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    public Guid? OwnerId { get; init; }
 
     public required string Slug { get; init; }
 
@@ -23,6 +25,8 @@ public sealed class ExamNotice
     public required decimal WrongAnswerPenalty { get; set; }
 
     public decimal? MinimumScore { get; set; }
+
+    public DateTimeOffset? RemovedAt { get; set; }
 
     public ICollection<ExamNoticeSubject> Subjects { get; init; } = [];
 

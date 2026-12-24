@@ -10,5 +10,9 @@ internal sealed class SubjectConfiguration : IEntityTypeConfiguration<Subject>
     {
         builder.Property(subject => subject.Id).ValueGeneratedNever();
         builder.HasIndex(subject => subject.Slug).IsUnique();
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(subject => subject.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

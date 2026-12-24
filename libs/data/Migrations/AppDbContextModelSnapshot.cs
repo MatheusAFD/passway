@@ -130,6 +130,12 @@ namespace Passway.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
@@ -143,10 +149,58 @@ namespace Passway.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OwnerId");
+
                     b.HasIndex("Slug")
                         .IsUnique();
 
                     b.ToTable("ExamNotices");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.ToTable("ExamNoticeAnalyses");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<string[]>("Pages")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Review")
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("ExamNoticeDrafts");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.ExamNoticeItem", b =>
@@ -213,6 +267,9 @@ namespace Passway.Data.Migrations
 
                     b.Property<Guid>("ExamNoticeId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsQuestionCountEstimated")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -726,11 +783,16 @@ namespace Passway.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -747,6 +809,9 @@ namespace Passway.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
@@ -756,12 +821,33 @@ namespace Passway.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OwnerId");
+
                     b.HasIndex("Slug")
                         .IsUnique();
 
                     b.HasIndex("SubjectId");
 
                     b.ToTable("Topics");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.TopicSimilarity", b =>
+                {
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("KnownTopicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Difference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TopicId", "KnownTopicId");
+
+                    b.HasIndex("KnownTopicId");
+
+                    b.ToTable("TopicSimilarities");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.TutorTurn", b =>
@@ -862,6 +948,32 @@ namespace Passway.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.ExamNotice", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeAnalysis", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.ExamNoticeDraft", b =>
+                {
                     b.HasOne("Passway.Data.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -1110,8 +1222,21 @@ namespace Passway.Data.Migrations
                     b.Navigation("ExamNotice");
                 });
 
+            modelBuilder.Entity("Passway.Data.Entities.Subject", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Passway.Data.Entities.Topic", b =>
                 {
+                    b.HasOne("Passway.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Passway.Data.Entities.Subject", "Subject")
                         .WithMany()
                         .HasForeignKey("SubjectId")
@@ -1119,6 +1244,25 @@ namespace Passway.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("Passway.Data.Entities.TopicSimilarity", b =>
+                {
+                    b.HasOne("Passway.Data.Entities.Topic", "KnownTopic")
+                        .WithMany()
+                        .HasForeignKey("KnownTopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Passway.Data.Entities.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("KnownTopic");
+
+                    b.Navigation("Topic");
                 });
 
             modelBuilder.Entity("Passway.Data.Entities.TutorTurn", b =>

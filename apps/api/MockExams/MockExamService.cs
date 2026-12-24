@@ -26,6 +26,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
 
         var studiedIds = db.StudyGoals.Where(goal => goal.UserId == userId).Select(goal => goal.ExamNoticeId);
         var fullExams = await db.ExamNotices
+            .VisibleTo(userId)
             .Where(notice => notice.Parts.Count > 0)
             .OrderByDescending(notice => notice.Id == chosenNotice.Id)
             .ThenByDescending(notice => studiedIds.Contains(notice.Id))
@@ -85,6 +86,7 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
         var rules = await db.ExamNotices
+            .VisibleTo(userId)
             .Where(notice => notice.Slug == examNoticeSlug && notice.Parts.Count > 0)
             .Select(notice => new Rules(notice.Id, notice.ExamDurationMinutes, notice.WrongAnswerPenalty))
             .SingleOrDefaultAsync(cancellationToken);

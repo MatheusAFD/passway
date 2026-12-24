@@ -38,6 +38,7 @@ internal sealed class StudyGoalProgressService(AppDbContext db, TimeProvider clo
         CancellationToken cancellationToken)
     {
         var noticeId = await db.ExamNotices
+            .VisibleTo(userId)
             .Where(notice => notice.Slug == slug)
             .Select(notice => (Guid?)notice.Id)
             .SingleOrDefaultAsync(cancellationToken);

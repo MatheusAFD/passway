@@ -54,7 +54,7 @@ public sealed class ContentImporter(AppDbContext db)
         IReadOnlyList<CatalogSubject> catalog,
         CancellationToken cancellationToken)
     {
-        var subjects = await db.Subjects.ToDictionaryAsync(subject => subject.Slug, cancellationToken);
+        var subjects = await db.Subjects.Shared().ToDictionaryAsync(subject => subject.Slug, cancellationToken);
         foreach (var catalogSubject in catalog)
         {
             if (subjects.TryGetValue(catalogSubject.Slug, out var existing))
@@ -77,7 +77,7 @@ public sealed class ContentImporter(AppDbContext db)
         Dictionary<string, Subject> subjects,
         CancellationToken cancellationToken)
     {
-        var topics = await db.Topics.ToDictionaryAsync(topic => topic.Slug, cancellationToken);
+        var topics = await db.Topics.Shared().ToDictionaryAsync(topic => topic.Slug, cancellationToken);
         foreach (var catalogSubject in catalog)
         {
             var subject = subjects[catalogSubject.Slug];
@@ -108,6 +108,7 @@ public sealed class ContentImporter(AppDbContext db)
         CancellationToken cancellationToken)
     {
         var examNotice = await db.ExamNotices
+            .Shared()
             .SingleOrDefaultAsync(notice => notice.Slug == file.Slug, cancellationToken);
         if (examNotice is null)
         {
