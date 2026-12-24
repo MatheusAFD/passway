@@ -10,6 +10,7 @@ internal sealed class AnswerConfiguration : IEntityTypeConfiguration<Answer>
     {
         builder.Property(answer => answer.Id).ValueGeneratedNever();
         builder.HasIndex(answer => new { answer.UserId, answer.QuestionId, answer.AnsweredAt });
+        builder.HasIndex(answer => new { answer.UserId, answer.IdempotencyKey }).IsUnique();
         builder.HasOne<User>()
             .WithMany()
             .HasForeignKey(answer => answer.UserId)

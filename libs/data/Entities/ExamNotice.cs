@@ -6,6 +6,8 @@ public sealed class ExamNotice : IOwned
 
     public Guid? OwnerId { get; init; }
 
+    public Guid? ReviewId { get; init; }
+
     public required string Slug { get; init; }
 
     public required string Name { get; set; }

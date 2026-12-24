@@ -87,6 +87,20 @@ public sealed class StudyPlanTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Preflight_IdempotencyKeyFromTheWebApp_IsAllowed()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Options, IdempotentRequests.AnswersUrl);
+        request.Headers.Add("Origin", ApiFactory.WebOrigin);
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "idempotency-key");
+
+        var response = await _api.CreateBrowser().SendAsync(request, Token);
+
+        Assert.Contains(
+            "Idempotency-Key", string.Join(',', response.Headers.GetValues("Access-Control-Allow-Headers")));
+    }
+
+    [TestMethod]
     public async Task Routine_Saved_IsReturnedInOrderWithoutPastRestrictions()
     {
         await SetRoutineAsync(
@@ -848,8 +862,8 @@ public sealed class StudyPlanTests(TestContext testContext)
     private async Task AnswerAsync(string choice)
     {
         var question = await _client.GetFromJsonAsync<NextQuestion>("/api/practice/questions/next?topic=atos", Token);
-        var response = await _client.PostAsJsonAsync(
-            "/api/practice/answers", new { questionId = question!.Id, choice }, Token);
+        var response = await _client.PostWithKeyAsync(
+            IdempotentRequests.AnswersUrl, new { questionId = question!.Id, choice }, Token);
         response.EnsureSuccessStatusCode();
     }
 

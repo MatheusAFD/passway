@@ -11,4 +11,6 @@ public sealed class Answer
     public required string Choice { get; init; }
 
     public required DateTimeOffset AnsweredAt { get; init; }
+
+    public Guid? IdempotencyKey { get; init; }
 }

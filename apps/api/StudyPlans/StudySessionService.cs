@@ -13,9 +13,19 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
         Guid userId,
         int minutes,
         string? topicSlug,
+        Guid idempotencyKey,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
+
+        var storedId = await db.GetSessionsOf(userId)
+            .Where(session => session.IdempotencyKey == idempotencyKey)
+            .Select(session => (Guid?)session.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (storedId is not null)
+        {
+            return (await GetAsync(userId, storedId.Value, cancellationToken), null);
+        }
 
         var today = clock.GetSaoPauloToday();
         var studied = await db.GetStudiedNoticesAsync(userId, today, cancellationToken);
@@ -37,7 +47,8 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
             return (null, null);
         }
 
-        var id = await AddExtraAsync(userId, studied[0], topicId.Value, minutes, cancellationToken);
+        var id = await AddExtraAsync(
+            userId, studied[0], topicId.Value, minutes, idempotencyKey, cancellationToken);
         var session = await GetAsync(userId, id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return (session, null);
@@ -180,6 +191,7 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
         StudiedNotice primary,
         Guid topicId,
         int minutes,
+        Guid idempotencyKey,
         CancellationToken cancellationToken)
     {
         var now = clock.GetSaoPauloNow();
@@ -200,6 +212,7 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
             Kind = StudySessionKind.Study,
             TopicId = topicId,
             IsExtra = true,
+            IdempotencyKey = idempotencyKey,
         };
         db.StudySessions.Add(session);
         await db.SaveChangesAsync(cancellationToken);

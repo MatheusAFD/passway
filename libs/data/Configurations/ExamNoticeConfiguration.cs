@@ -10,6 +10,7 @@ internal sealed class ExamNoticeConfiguration : IEntityTypeConfiguration<ExamNot
     {
         builder.Property(examNotice => examNotice.Id).ValueGeneratedNever();
         builder.HasIndex(examNotice => examNotice.Slug).IsUnique();
+        builder.HasIndex(examNotice => new { examNotice.OwnerId, examNotice.ReviewId }).IsUnique();
         builder.HasOne<User>()
             .WithMany()
             .HasForeignKey(examNotice => examNotice.OwnerId)

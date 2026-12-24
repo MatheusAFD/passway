@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Passway.Api.Auth;
 
 namespace Passway.Api.StudyPlans;
@@ -18,6 +19,7 @@ internal static class StudySessionEndpoints
             .WithName("CreateStudySession")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesStudyPlanProblem();
         group.MapGet("/sessions/{id:guid}", GetAsync)
             .WithName("GetStudySession")
@@ -41,6 +43,7 @@ internal static class StudySessionEndpoints
 
     private static async Task<Results<Created<StudySessionDetailsResponse>, NotFound, ProblemHttpResult>> CreateAsync(
         CreateStudySessionRequest request,
+        [FromHeader(Name = IdempotencyKey.Header)] Guid idempotencyKey,
         ClaimsPrincipal user,
         StudySessionService sessions,
         CancellationToken cancellationToken)
@@ -49,16 +52,26 @@ internal static class StudySessionEndpoints
             user.GetUserId(),
             request.Minutes,
             request.TopicSlug,
+            idempotencyKey,
             cancellationToken);
         if (error is { } reason)
         {
             return StudyPlanProblems.Describe(reason);
         }
 
-        return session is null
-            ? TypedResults.NotFound()
-            : TypedResults.Created($"/api/study-plan/sessions/{session.Id}", session);
+        if (session is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        return IsWhatWasAsked(session, request)
+            ? TypedResults.Created($"/api/study-plan/sessions/{session.Id}", session)
+            : IdempotencyKey.Reused();
     }
+
+    private static bool IsWhatWasAsked(StudySessionDetailsResponse session, CreateStudySessionRequest request) =>
+        session.Minutes == request.Minutes
+        && (request.TopicSlug is null || request.TopicSlug == session.TopicSlug);
 
     private static async Task<Results<Ok<StudySessionDetailsResponse>, NotFound>> GetAsync(
         Guid id,

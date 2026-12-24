@@ -250,6 +250,22 @@ public sealed class StudyGoalTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Remove_WhileAnotherRequestOfThePersonRuns_WaitsForIt()
+    {
+        await SaveAsync("court");
+        await using var db = _api.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
+        await db.Database.ExecuteSqlAsync($"""SELECT 1 FROM "Users" FOR NO KEY UPDATE""", Token);
+
+        var removal = _client.DeleteAsync($"{ListUrl}/court", Token);
+        var first = await Task.WhenAny(removal, Task.Delay(TimeSpan.FromMilliseconds(500), Token));
+
+        Assert.AreNotSame(removal, first);
+        await transaction.CommitAsync(Token);
+        Assert.AreEqual(HttpStatusCode.NoContent, (await removal).StatusCode);
+    }
+
+    [TestMethod]
     public async Task Save_AnotherExamNotice_KeepsTheDatesOfTheOthers()
     {
         await SaveAsync("court", new DateOnly(2027, 5, 2), "High");

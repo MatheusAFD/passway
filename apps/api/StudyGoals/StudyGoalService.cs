@@ -34,7 +34,7 @@ internal sealed class StudyGoalService(AppDbContext db, TimeProvider clock)
     {
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
 
-        if (await SaveGoalAsync(userId, slug, examDate, priority, cancellationToken) is { } error)
+        if (await SaveInTransactionAsync(userId, slug, examDate, priority, cancellationToken) is { } error)
         {
             return (null, error);
         }
@@ -63,7 +63,7 @@ internal sealed class StudyGoalService(AppDbContext db, TimeProvider clock)
         }
 
         var priority = savedPriority ?? StudyPriority.Normal;
-        if (await SaveGoalAsync(userId, slug, examDate, priority, cancellationToken) is { } error)
+        if (await SaveInTransactionAsync(userId, slug, examDate, priority, cancellationToken) is { } error)
         {
             return (null, error);
         }
@@ -75,13 +75,15 @@ internal sealed class StudyGoalService(AppDbContext db, TimeProvider clock)
 
     public async Task<bool> RemoveAsync(Guid userId, string slug, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
         var removedGoals = await db.StudyGoals
             .Where(goal => goal.UserId == userId && goal.ExamNotice.Slug == slug)
             .ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return removedGoals > 0;
     }
 
-    private async Task<StudyGoalError?> SaveGoalAsync(
+    public async Task<StudyGoalError?> SaveInTransactionAsync(
         Guid userId,
         string slug,
         DateOnly? examDate,

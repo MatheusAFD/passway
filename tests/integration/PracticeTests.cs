@@ -122,6 +122,83 @@ public sealed class PracticeTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Answer_SentAgain_IsStoredOnceAndGetsTheSameReply()
+    {
+        var key = Guid.NewGuid();
+
+        var first = await AnswerAsync("N1", "E", key: key);
+        var second = await AnswerAsync("N1", "E", key: key);
+
+        Assert.AreEqual(HttpStatusCode.OK, second.StatusCode);
+        Assert.AreEqual(await first.Content.ReadAsStringAsync(Token), await second.Content.ReadAsStringAsync(Token));
+        Assert.AreEqual(1, await CountAnswersAsync());
+    }
+
+    [TestMethod]
+    public async Task Answer_SentTwiceAtOnce_IsStoredOnce()
+    {
+        var key = Guid.NewGuid();
+        var body = new { questionId = await GetQuestionIdAsync("N1"), choice = "C" };
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ =>
+            _client.PostWithKeyAsync(IdempotentRequests.AnswersUrl, body, Token, key)));
+
+        Assert.IsTrue(responses.All(response => response.StatusCode == HttpStatusCode.OK));
+        Assert.AreEqual(1, await CountAnswersAsync());
+    }
+
+    [TestMethod]
+    public async Task Answer_SentAgainAfterLeavingTheExamNotice_GetsTheSameReply()
+    {
+        var key = Guid.NewGuid();
+        await AnswerAsync("N1", "C", key: key);
+        (await _client.DeleteAsync("/api/study-goals/court", Token)).EnsureSuccessStatusCode();
+
+        var response = await AnswerAsync("N1", "C", key: key);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow("N1", "E")]
+    [DataRow("O1", "C")]
+    public async Task Answer_KeyOfAnotherAnswer_Returns422(string statement, string choice)
+    {
+        var key = Guid.NewGuid();
+        await AnswerAsync("N1", "C", key: key);
+
+        var response = await AnswerAsync(statement, choice, key: key);
+
+        Assert.AreEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.AreEqual(1, await CountAnswersAsync());
+    }
+
+    [TestMethod]
+    public async Task Answer_KeyOfAnotherPerson_IsStored()
+    {
+        var bia = await SignInAsync("bia@example.com", "court");
+        var key = Guid.NewGuid();
+        await AnswerAsync("N1", "C", key: key);
+
+        var response = await AnswerAsync("N1", "E", bia, key);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual(2, await CountAnswersAsync());
+    }
+
+    [TestMethod]
+    public async Task Answer_WithoutKey_Returns400()
+    {
+        var questionId = await GetQuestionIdAsync("N1");
+
+        var response = await _client.PostAsJsonAsync(
+            IdempotentRequests.AnswersUrl, new { questionId, choice = "C" }, Token);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.AreEqual(0, await CountAnswersAsync());
+    }
+
+    [TestMethod]
     public async Task Next_UnknownCursor_Returns404()
     {
         var response = await _client.GetAsync($"{NextUrl}?after={Guid.NewGuid()}", Token);
@@ -504,15 +581,31 @@ public sealed class PracticeTests(TestContext testContext)
         return [.. statements];
     }
 
-    private async Task<HttpResponseMessage> AnswerAsync(string statement, string choice, HttpClient? client = null)
+    private async Task<HttpResponseMessage> AnswerAsync(
+        string statement,
+        string choice,
+        HttpClient? client = null,
+        Guid? key = null)
+    {
+        var questionId = await GetQuestionIdAsync(statement);
+        _api.Clock.Now += TimeSpan.FromSeconds(1);
+        return await (client ?? _client).PostWithKeyAsync(
+            IdempotentRequests.AnswersUrl, new { questionId, choice }, Token, key);
+    }
+
+    private async Task<Guid> GetQuestionIdAsync(string statement)
     {
         await using var db = _api.CreateContext();
-        var questionId = await db.Questions
+        return await db.Questions
             .Where(question => question.Statement == statement)
             .Select(question => question.Id)
             .SingleAsync(Token);
-        _api.Clock.Now += TimeSpan.FromSeconds(1);
-        return await (client ?? _client).PostAsJsonAsync("/api/practice/answers", new { questionId, choice }, Token);
+    }
+
+    private async Task<int> CountAnswersAsync()
+    {
+        await using var db = _api.CreateContext();
+        return await db.Answers.CountAsync(Token);
     }
 
     private async Task<Progress> GetProgressAsync(HttpClient client, string filter = "") =>

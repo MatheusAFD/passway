@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Passway.Api.Auth;
 using Passway.Api.StudyGoals;
@@ -30,7 +31,8 @@ internal static class PracticeEndpoints
             .WithName("SubmitAnswer")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetPracticeProgress")
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -105,6 +107,7 @@ internal static class PracticeEndpoints
 
     private static async Task<Results<Ok<AnswerResultResponse>, NotFound, ProblemHttpResult>> AnswerAsync(
         SubmitAnswerRequest request,
+        [FromHeader(Name = IdempotencyKey.Header)] Guid idempotencyKey,
         ClaimsPrincipal user,
         AppDbContext db,
         TimeProvider clock,
@@ -112,6 +115,21 @@ internal static class PracticeEndpoints
     {
         var userId = user.GetUserId();
         await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
+
+        var stored = await db.Answers
+            .Where(answer => answer.UserId == userId && answer.IdempotencyKey == idempotencyKey)
+            .Join(
+                db.Questions,
+                answer => answer.QuestionId,
+                question => question.Id,
+                (answer, question) => new { answer.QuestionId, answer.Choice, question.CorrectChoice })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (stored is not null)
+        {
+            return stored.QuestionId == request.QuestionId && stored.Choice == request.Choice
+                ? TypedResults.Ok(CreateResult(stored.Choice, stored.CorrectChoice!))
+                : IdempotencyKey.Reused();
+        }
 
         var studied = await db.GetStudiedNoticesAsync(userId, clock.GetSaoPauloToday(), cancellationToken);
         var question = await PracticeQueries.AnswerableQuestions(db, studied.GetIds(), userId)
@@ -142,14 +160,17 @@ internal static class PracticeEndpoints
             QuestionId = request.QuestionId,
             Choice = request.Choice,
             AnsweredAt = now,
+            IdempotencyKey = idempotencyKey,
         });
         await db.SaveChangesAsync(cancellationToken);
         await db.CompleteAnsweredSessionsAsync(userId, [request.QuestionId], now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return TypedResults.Ok(
-            new AnswerResultResponse(request.Choice == question.CorrectChoice, question.CorrectChoice));
+        return TypedResults.Ok(CreateResult(request.Choice, question.CorrectChoice));
     }
+
+    private static AnswerResultResponse CreateResult(string choice, string correctChoice) =>
+        new(choice == correctChoice, correctChoice);
 
     private static async Task<Results<Ok<PracticeProgressResponse>, NotFound, ProblemHttpResult>> GetProgressAsync(
         string? examNotice,

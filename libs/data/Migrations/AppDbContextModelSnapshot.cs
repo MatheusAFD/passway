@@ -49,6 +49,9 @@ namespace Passway.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uuid");
 
@@ -58,6 +61,9 @@ namespace Passway.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("QuestionId");
+
+                    b.HasIndex("UserId", "IdempotencyKey")
+                        .IsUnique();
 
                     b.HasIndex("UserId", "QuestionId", "AnsweredAt");
 
@@ -136,6 +142,9 @@ namespace Passway.Data.Migrations
                     b.Property<DateTimeOffset?>("RemovedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ReviewId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
@@ -149,9 +158,10 @@ namespace Passway.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerId");
-
                     b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerId", "ReviewId")
                         .IsUnique();
 
                     b.ToTable("ExamNotices");
@@ -670,6 +680,9 @@ namespace Passway.Data.Migrations
                     b.Property<TimeOnly>("EndsAt")
                         .HasColumnType("time without time zone");
 
+                    b.Property<Guid?>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsExtra")
                         .HasColumnType("boolean");
 
@@ -694,9 +707,10 @@ namespace Passway.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StudyWeekId");
-
                     b.HasIndex("TopicId");
+
+                    b.HasIndex("StudyWeekId", "IdempotencyKey")
+                        .IsUnique();
 
                     b.ToTable("StudySessions");
                 });

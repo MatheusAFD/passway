@@ -13,23 +13,12 @@ internal sealed class NoticeConfirmationService(AppDbContext db, StudyGoalServic
         ConfirmExamNoticeRequest request,
         CancellationToken cancellationToken)
     {
-        var (slug, error) = await SaveAsync(userId, request, cancellationToken);
-        if (slug is null)
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
+        if (await FindAddedAsync(userId, request.ReviewId, cancellationToken) is { } added)
         {
-            return (null, error);
+            return (added, null);
         }
 
-        var (goal, _) = await goals.SaveAsync(
-            userId, slug, examDate: null, StudyPriority.Normal, CancellationToken.None);
-        return (new AddedExamNoticeResponse(slug, IsStudying: goal is not null), null);
-    }
-
-    private async Task<(string? Slug, NoticeUploadError? Error)> SaveAsync(
-        Guid userId,
-        ConfirmExamNoticeRequest request,
-        CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
         var draft = await db.OpenDrafts(userId, clock.GetUtcNow()).SingleOrDefaultAsync(cancellationToken);
         if (draft is null)
         {
@@ -63,7 +52,21 @@ internal sealed class NoticeConfirmationService(AppDbContext db, StudyGoalServic
         db.TopicSimilarities.AddRange(builder.Similarities);
         db.ExamNoticeDrafts.Remove(draft);
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(CancellationToken.None);
-        return (notice.Slug, null);
+        var goalError = await goals.SaveInTransactionAsync(
+            userId, notice.Slug, examDate: null, StudyPriority.Normal, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return (new AddedExamNoticeResponse(notice.Slug, IsStudying: goalError is null), null);
     }
+
+    private Task<AddedExamNoticeResponse?> FindAddedAsync(
+        Guid userId,
+        Guid reviewId,
+        CancellationToken cancellationToken) =>
+        db.ExamNotices
+            .VisibleTo(userId)
+            .Where(notice => notice.OwnerId == userId && notice.ReviewId == reviewId)
+            .Select(notice => new AddedExamNoticeResponse(
+                notice.Slug,
+                db.StudyGoals.Any(goal => goal.UserId == userId && goal.ExamNoticeId == notice.Id)))
+            .SingleOrDefaultAsync(cancellationToken);
 }

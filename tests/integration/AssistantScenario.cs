@@ -42,8 +42,8 @@ public sealed class AssistantScenario(ApiFactory api, HttpClient client, Cancell
             .Where(question => question.Statement == statement)
             .Select(question => question.Id)
             .SingleAsync(cancellationToken);
-        var response = await client.PostAsJsonAsync(
-            "/api/practice/answers",
+        var response = await client.PostWithKeyAsync(
+            IdempotentRequests.AnswersUrl,
             new { questionId, choice },
             cancellationToken);
         response.EnsureSuccessStatusCode();

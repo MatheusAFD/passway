@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Passway.Data.Entities;
 using Passway.Domain.Exams;
 using Passway.Domain.Import;
 
@@ -471,6 +472,21 @@ public sealed class MockExamTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Choice_SentAgain_KeepsTheTimeItWasChosen()
+    {
+        var id = await StartFullAsync();
+        _api.Clock.Now = Start.AddMinutes(3);
+        await ChooseAsync(id, 1, "C");
+        _api.Clock.Now = Start.AddMinutes(5);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, await ChooseAsync(id, 1, "C"));
+
+        await using var db = _api.CreateContext();
+        var question = await db.Set<MockExamQuestion>().SingleAsync(question => question.Choice != null, Token);
+        Assert.AreEqual(Start.AddMinutes(3), question.ChosenAt);
+    }
+
+    [TestMethod]
     public async Task Start_WithAnExpiredOne_SubmitsItAtTheTimeItEnded()
     {
         var id = await StartFullAsync();
@@ -623,8 +639,8 @@ public sealed class MockExamTests(TestContext testContext)
     private async Task AnswerInPracticeAsync()
     {
         var question = await _client.GetFromJsonAsync<NextQuestion>("/api/practice/questions/next", Token);
-        var response = await _client.PostAsJsonAsync(
-            "/api/practice/answers", new { questionId = question!.Id, choice = "C" }, Token);
+        var response = await _client.PostWithKeyAsync(
+            IdempotentRequests.AnswersUrl, new { questionId = question!.Id, choice = "C" }, Token);
         response.EnsureSuccessStatusCode();
     }
 

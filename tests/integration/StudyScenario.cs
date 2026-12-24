@@ -69,8 +69,8 @@ internal sealed class StudyScenario(ApiFactory api, HttpClient client, Cancellat
         return await PlanWeekAsync();
     }
 
-    public Task<HttpResponseMessage> TryCreateAsync(int minutes, string? topicSlug = null) =>
-        client.PostAsJsonAsync(SessionsUrl, new { minutes, topicSlug }, cancellationToken);
+    public Task<HttpResponseMessage> TryCreateAsync(int minutes, string? topicSlug = null, Guid? key = null) =>
+        client.PostWithKeyAsync(SessionsUrl, new { minutes, topicSlug }, cancellationToken, key);
 
     public async Task<Session> CreateExtraAsync(int minutes, string? topicSlug = null)
     {
@@ -101,7 +101,7 @@ internal sealed class StudyScenario(ApiFactory api, HttpClient client, Cancellat
         (await client.DeleteAsync($"{SessionsUrl}/{id}/completion", cancellationToken)).StatusCode;
 
     public async Task AnswerAsync(Guid questionId, string choice = "C") =>
-        (await client.PostAsJsonAsync("/api/practice/answers", new { questionId, choice }, cancellationToken))
+        (await client.PostWithKeyAsync(IdempotentRequests.AnswersUrl, new { questionId, choice }, cancellationToken))
             .EnsureSuccessStatusCode();
 
     public async Task AnswerAsync(IEnumerable<SessionQuestion> questions)

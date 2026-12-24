@@ -10,6 +10,7 @@ internal sealed class StudySessionConfiguration : IEntityTypeConfiguration<Study
     {
         builder.Property(session => session.Id).ValueGeneratedNever();
         builder.Property(session => session.Kind).HasConversion<string>();
+        builder.HasIndex(session => new { session.StudyWeekId, session.IdempotencyKey }).IsUnique();
         builder.HasOne(session => session.Topic)
             .WithMany()
             .HasForeignKey(session => session.TopicId)

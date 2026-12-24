@@ -20,6 +20,8 @@ public sealed class StudySession
 
     public bool IsExtra { get; init; }
 
+    public Guid? IdempotencyKey { get; init; }
+
     public DateTimeOffset? StartedAt { get; set; }
 
     public DateTimeOffset? CompletedAt { get; set; }

@@ -236,6 +236,11 @@ internal sealed class MockExamService(AppDbContext db, TimeProvider clock)
             return MockExamError.InvalidChoice;
         }
 
+        if (mockExamQuestion.Choice == choice)
+        {
+            return null;
+        }
+
         mockExamQuestion.Choice = choice;
         mockExamQuestion.ChosenAt = choice is null ? null : clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);

@@ -45,6 +45,36 @@ public sealed class StudySessionTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Create_SentAgain_IsTheSameSession()
+    {
+        await _ana.StudyForAsync("court");
+        var key = Guid.NewGuid();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => _ana.TryCreateAsync(15, key: key)));
+
+        Assert.IsTrue(responses.All(response => response.StatusCode == HttpStatusCode.Created));
+        var sessions = await Task.WhenAll(
+            responses.Select(response => response.Content.ReadFromJsonAsync<Session>(Token)));
+        Assert.HasCount(1, sessions.Select(session => session!.Id).Distinct().ToArray());
+        await using var db = _api.CreateContext();
+        Assert.AreEqual(1, await db.StudySessions.CountAsync(Token));
+    }
+
+    [TestMethod]
+    [DataRow(40, "crase")]
+    [DataRow(15, "sintaxe")]
+    public async Task Create_KeyOfAnotherSession_Returns422(int minutes, string topicSlug)
+    {
+        await _ana.StudyForAsync("court");
+        var key = Guid.NewGuid();
+        await _ana.TryCreateAsync(15, "crase", key);
+
+        var response = await _ana.TryCreateAsync(minutes, topicSlug, key);
+
+        Assert.AreEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+    }
+
+    [TestMethod]
     public async Task Create_WithoutTopic_TakesTheHighestPriority()
     {
         await _ana.StudyForAsync("court");

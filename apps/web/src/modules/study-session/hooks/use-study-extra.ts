@@ -11,12 +11,12 @@ export function useStudyExtra() {
     isError: createSession.isError || isError,
     studyExtra: (body: CreateStudySessionRequest) => {
       const created = createSession.data
-      const wanted = createSession.variables?.body
+      const wanted = createSession.variables
       if (created && wanted?.minutes === body.minutes && wanted.topicSlug === body.topicSlug) {
         openSession(created.id)
         return
       }
-      createSession.mutate({ body }, { onSuccess: ({ id }) => openSession(id) })
+      createSession.mutate(body, { onSuccess: ({ id }) => openSession(id) })
     },
   }
 }

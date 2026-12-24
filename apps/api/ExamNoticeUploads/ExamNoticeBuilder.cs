@@ -27,6 +27,7 @@ internal sealed class ExamNoticeBuilder(
         return new ExamNotice
         {
             OwnerId = ownerId,
+            ReviewId = review.Id,
             Slug = ContentSlug.Create(rules.Name),
             Name = rules.Name.Trim(),
             Organization = rules.Organization.Trim(),

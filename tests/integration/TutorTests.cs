@@ -558,8 +558,8 @@ public sealed class TutorTests(TestContext testContext)
     private async Task<string> AnswerAsync(string statement, string choice, HttpClient? client = null)
     {
         var questionId = await GetQuestionIdAsync(statement);
-        var response = await (client ?? _client).PostAsJsonAsync(
-            "/api/practice/answers",
+        var response = await (client ?? _client).PostWithKeyAsync(
+            IdempotentRequests.AnswersUrl,
             new { questionId, choice },
             Token);
         response.EnsureSuccessStatusCode();

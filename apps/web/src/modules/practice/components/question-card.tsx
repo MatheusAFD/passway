@@ -73,12 +73,10 @@ export function QuestionCard({
 
           <QuestionChoices
             question={question}
-            selected={result && submitAnswer.variables?.body.choice}
+            selected={result && submitAnswer.variables?.choice}
             correctChoice={result?.correctChoice}
             disabled={submitAnswer.isPending || !!result}
-            onSelect={(choice) =>
-              submitAnswer.mutate({ body: { questionId: question.id, choice } })
-            }
+            onSelect={(choice) => submitAnswer.mutate({ questionId: question.id, choice })}
           />
 
           {submitAnswer.isError && (

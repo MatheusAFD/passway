@@ -63,6 +63,35 @@ test('answers multiple choice using only the keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Próxima' })).toBeFocused()
 })
 
+test('counts an answer once when the reply gets lost and the person tries again', async ({
+  page,
+}) => {
+  await signIn(page)
+  await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)
+  await page.goto('/practice/questions?topic=pontuacao')
+  await page.route(
+    '**/api/practice/answers',
+    async (route) => {
+      await route.fetch()
+      await route.abort()
+    },
+    { times: 1 },
+  )
+
+  await page.getByRole('button', { name: 'Certo' }).click()
+  await expect(page.getByText('Não deu para salvar sua resposta.')).toBeVisible()
+  await page.getByRole('button', { name: 'Certo' }).click()
+  await expect(page.getByText(/O gabarito é/)).toBeVisible()
+  await page.goto('/practice')
+
+  await expect(
+    page
+      .getByRole('region', { name: 'Língua Portuguesa' })
+      .getByText(/ de 1 certa/)
+      .first(),
+  ).toBeVisible()
+})
+
 test('skipping does not count as a mistake', async ({ page }) => {
   await signIn(page)
   await chooseExamNotice(page, /Exemplo: Técnico Administrativo/)

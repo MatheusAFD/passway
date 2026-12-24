@@ -552,11 +552,37 @@ public sealed class ExamNoticeUploadTests(TestContext testContext)
 
         var responses = await Task.WhenAll(ConfirmAsync(confirmation), ConfirmAsync(confirmation));
 
-        CollectionAssert.AreEquivalent(
-            new[] { HttpStatusCode.Created, HttpStatusCode.NotFound },
-            responses.Select(response => response.StatusCode).ToArray());
+        Assert.IsTrue(responses.All(response => response.StatusCode == HttpStatusCode.Created));
+        Assert.AreEqual(
+            await responses[0].Content.ReadAsStringAsync(Token),
+            await responses[1].Content.ReadAsStringAsync(Token));
         await using var db = _api.CreateContext();
         Assert.AreEqual(1, await db.ExamNotices.CountAsync(notice => notice.OwnerId != null, Token));
+    }
+
+    [TestMethod]
+    public async Task Confirm_AgainAfterRemovingTheNotice_DoesNotBringItBack()
+    {
+        var confirmation = Accept(await CreateReviewAsync());
+        var added = await AddAsync(confirmation);
+        (await _ana.DeleteAsync($"/api/exam-notices/{added["slug"]!.GetValue<string>()}", Token)).EnsureSuccessStatusCode();
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await ConfirmAsync(confirmation)).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Confirm_GoalFailsToSave_KeepsNothingAndCanBeSentAgain()
+    {
+        var confirmation = Accept(await CreateReviewAsync());
+        await using var db = _api.CreateContext();
+        await db.Database.ExecuteSqlAsync(
+            $"""ALTER TABLE "StudyGoals" ADD CONSTRAINT "Broken" CHECK ("Priority" = 'none') NOT VALID""", Token);
+
+        Assert.AreEqual(HttpStatusCode.InternalServerError, (await ConfirmAsync(confirmation)).StatusCode);
+
+        Assert.IsFalse(await db.ExamNotices.AnyAsync(notice => notice.OwnerId != null, Token));
+        await db.Database.ExecuteSqlAsync($"""ALTER TABLE "StudyGoals" DROP CONSTRAINT "Broken" """, Token);
+        await AddAsync(confirmation);
     }
 
     [TestMethod]

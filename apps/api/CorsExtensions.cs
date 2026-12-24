@@ -18,7 +18,7 @@ internal static class CorsExtensions
 
         return services.AddCors(options => options.AddDefaultPolicy(policy => policy
             .WithOrigins(allowedOrigins)
-            .WithHeaders("Content-Type")
+            .WithHeaders("Content-Type", IdempotencyKey.Header)
             .WithMethods("GET", "POST", "PUT", "DELETE")
             .AllowCredentials()));
     }
