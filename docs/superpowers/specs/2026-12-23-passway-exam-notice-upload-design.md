@@ -139,7 +139,8 @@ Confirmation sends ids and choices, never item text: the text comes from the dra
 
 ## Limits and safety
 
-- 20 MB, 300 pages and 20 seconds to read. A broken or protected PDF gets 422. The file is read in memory.
+- 20 MB, 300 pages, 1.5 million characters and 20 seconds to read, two files at a time. A broken or protected PDF gets 422. The file is read in memory.
+- 250 items and 150,000 characters per comparison, so the answer fits the reply. The biggest position of the three real notices has 165 items.
 - Five analyses in 24 hours, counting the ones that fail (`ExamNoticeUploads:AnalysesPerDay`). There is no limit of added notices. The whole list of topics goes to the AI: it has 120 today, and sending only the topics of the subjects in that notice would be needed only past about a thousand, so it was not built.
 - The call goes through `ITutorModel` with the person's subscription. It has no tools and no web, and gets nothing about the person. It is never repeated automatically and stops when they leave.
 - `TutorPrompt` gains a maximum reply size, because the current 4,096 tokens of the paid API would cut the answer.
@@ -205,6 +206,7 @@ What it changes in the build:
 
 ## Known limits
 
+- The PDF library cannot be stopped in the middle of a page. A PDF made to attack the server can hold a reading slot after the 20 seconds, or use a lot of memory. Before opening the app to other people, the reading must move to a process of its own, with a memory limit.
 - Only Cebraspe was measured. Other boards may need the page fallback, and each new layout is an improvement to `libs/domain/ExamNotices`.
 - A new topic has no questions of its own. It can be planned and read, and practiced only after an exam with that topic is imported.
 - An added notice has no whole-exam mock exam, which depends on an imported exam.

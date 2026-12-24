@@ -93,7 +93,7 @@ FGV does not accept automated access to its site. On Claude the address is block
 The person sends the PDF of an exam notice, chooses the position and checks what the AI compared before anything reaches the plan.
 
 1. `POST /api/exam-notice-draft` reads the text of the PDF in memory and stores it by page in `ExamNoticeDraft`, one per person. The PDF is never stored. A draft opens for 7 days.
-2. `NoticeCutter`, in `libs/domain/ExamNotices`, finds the positions and cuts the content of the chosen one into subjects and items. When it does not know the layout, the person says which pages to use.
+2. `NoticeCutter`, in `libs/domain/ExamNotices`, finds the positions and cuts the content of the chosen one into subjects and items. When it does not know the layout, or the layout could hide content, it lists no positions and the person says which pages to use. A subject left out for being of another position goes to the screen with its text.
 3. `POST .../analysis` makes one call to the AI, without tools or internet. It gets the items, the list of topics the person can see and the pages with the rules: nothing about the person. It answers with codes and slugs, never with the text of an item.
 4. `NoticeAnswerChecker` drops made-up codes and slugs, and `NoticeRuleChecker` keeps a rule only when its excerpt is in the PDF and contains the value. An item without an answer shows up in "Ficou de fora" (left out) and blocks the button.
 5. `POST .../confirmation` creates the notice from the stored text and the person's choices, and starts studying for it when there is room among the three goals.
