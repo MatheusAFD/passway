@@ -16,7 +16,9 @@ internal static partial class NoticeCondition
     {
         var text = NoticeText.OnOneLine(condition).ToUpperInvariant();
         var isOnly = OnlyPattern().IsMatch(text);
-        if (isOnly && text.Contains("DISCURSIVA", StringComparison.Ordinal))
+        if (isOnly
+            && text.Contains("DISCURSIVA", StringComparison.Ordinal)
+            && !text.Contains("OBJETIVA", StringComparison.Ordinal))
         {
             return ConditionResult.DoesNotApply;
         }
@@ -30,13 +32,16 @@ internal static partial class NoticeCondition
                 : ConditionResult.Applies;
         }
 
-        if (position is not { } number)
+        if (position is not { } number || (isOnly && isException) || HasUnreadNumber(text))
         {
             return ConditionResult.Unclear;
         }
 
         return positions.Contains(number) != isException ? ConditionResult.Applies : ConditionResult.DoesNotApply;
     }
+
+    private static bool HasUnreadNumber(string text) =>
+        PositionsPattern().Replace(text, string.Empty).Any(char.IsDigit);
 
     private static HashSet<int> ReadPositions(string text)
     {
@@ -65,9 +70,9 @@ internal static partial class NoticeCondition
     [GeneratedRegex(@"\bNÍVEL\b")]
     private static partial Regex LevelPattern();
 
-    [GeneratedRegex(@"\bCARGOS? (?:DE )?(?<list>\d{1,3}(?: ?(?:,|\bE\b|\bA\b) ?\d{1,3})*)")]
+    [GeneratedRegex(@"\bCARGOS? (?:DE )?(?<list>[0-9]{1,3}(?: ?(?:, ?E\b|,|\bE\b|\b(?:AO?|À)\b) ?[0-9]{1,3}\b)*)")]
     private static partial Regex PositionsPattern();
 
-    [GeneratedRegex(@"(?<first>\d{1,3})(?: A (?<last>\d{1,3}))?")]
+    [GeneratedRegex(@"(?<first>[0-9]{1,3})(?: (?:AO?|À) (?<last>[0-9]{1,3}))?")]
     private static partial Regex RangePattern();
 }

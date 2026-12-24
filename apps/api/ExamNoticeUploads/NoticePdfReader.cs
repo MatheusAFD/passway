@@ -1,9 +1,10 @@
+using System.Text;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
 namespace Passway.Api.ExamNoticeUploads;
 
-internal sealed partial class NoticePdfReader(TimeProvider clock, ILogger<NoticePdfReader> logger)
+internal sealed partial class NoticePdfReader(TimeProvider clock, ILogger<NoticePdfReader> logger) : IDisposable
 {
     public const int MaxMegabytes = 20;
 
@@ -13,7 +14,15 @@ internal sealed partial class NoticePdfReader(TimeProvider clock, ILogger<Notice
 
     private const int BufferSize = 81920;
 
+    private const int MaxTextLength = 1_500_000;
+
+    private const int MaxReadsAtOnce = 2;
+
     private static readonly TimeSpan MaxDuration = TimeSpan.FromSeconds(20);
+
+    private readonly SemaphoreSlim _slots = new(MaxReadsAtOnce);
+
+    public void Dispose() => _slots.Dispose();
 
     public async Task<(IReadOnlyList<string>? Pages, NoticeUploadError? Error)> ReadAsync(
         Stream pdf,
@@ -29,7 +38,8 @@ internal sealed partial class NoticePdfReader(TimeProvider clock, ILogger<Notice
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeLimit.Token);
         try
         {
-            return await Task.Run(() => ReadPages(bytes, stop.Token), stop.Token).WaitAsync(stop.Token);
+            await _slots.WaitAsync(stop.Token);
+            return await Task.Run(() => ReadAndRelease(bytes, stop.Token), CancellationToken.None).WaitAsync(stop.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -59,6 +69,20 @@ internal sealed partial class NoticePdfReader(TimeProvider clock, ILogger<Notice
         return content.ToArray();
     }
 
+    private (IReadOnlyList<string>? Pages, NoticeUploadError? Error) ReadAndRelease(
+        byte[] bytes,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return ReadPages(bytes, cancellationToken);
+        }
+        finally
+        {
+            _slots.Release();
+        }
+    }
+
     private static (IReadOnlyList<string>? Pages, NoticeUploadError? Error) ReadPages(
         byte[] bytes,
         CancellationToken cancellationToken)
@@ -70,17 +94,25 @@ internal sealed partial class NoticePdfReader(TimeProvider clock, ILogger<Notice
         }
 
         var pages = new List<string>();
+        var length = 0;
         foreach (var page in document.GetPages())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            pages.Add(RemoveControlCharacters(ContentOrderTextExtractor.GetText(page)));
+            var text = CleanText(ContentOrderTextExtractor.GetText(page));
+            length += text.Length;
+            if (length > MaxTextLength)
+            {
+                return (null, NoticeUploadError.TooSlow);
+            }
+
+            pages.Add(text);
         }
 
         return pages.TrueForAll(string.IsNullOrWhiteSpace) ? (null, NoticeUploadError.WithoutText) : (pages, null);
     }
 
-    private static string RemoveControlCharacters(string text) =>
-        string.Concat(text.Where(letter => !char.IsControl(letter) || char.IsWhiteSpace(letter)));
+    private static string CleanText(string text) =>
+        string.Concat(text.EnumerateRunes().Where(letter => !Rune.IsControl(letter) || Rune.IsWhiteSpace(letter)));
 
     [LoggerMessage(LogLevel.Information, "An exam notice could not be read: {Failure}.")]
     private partial void LogUnreadable(string failure);

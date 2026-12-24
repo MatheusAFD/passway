@@ -22,7 +22,7 @@ internal static class NoticeComparisonReader
                 ? null
                 : new NoticeComparison(answers, ReadSubjects(json), [.. GetObjects(json, "facts").SelectMany(ReadFact)]);
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return null;
         }

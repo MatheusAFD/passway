@@ -20,7 +20,7 @@ internal sealed class NoticeConfirmationService(AppDbContext db, StudyGoalServic
         }
 
         var (goal, _) = await goals.SaveAsync(
-            userId, slug, examDate: null, StudyPriority.Normal, cancellationToken);
+            userId, slug, examDate: null, StudyPriority.Normal, CancellationToken.None);
         return (new AddedExamNoticeResponse(slug, IsStudying: goal is not null), null);
     }
 
@@ -51,7 +51,8 @@ internal sealed class NoticeConfirmationService(AppDbContext db, StudyGoalServic
         }
 
         var subjects = await db.Subjects.VisibleTo(userId).ToListAsync(cancellationToken);
-        var builder = new ExamNoticeBuilder(userId, review, topics, subjects);
+        var boards = await db.Exams.Select(exam => exam.Board).Distinct().ToListAsync(cancellationToken);
+        var builder = new ExamNoticeBuilder(userId, review, topics, subjects, boards);
         var notice = builder.Build(request);
         if (notice.Subjects.Sum(subject => subject.QuestionCount) == 0)
         {
@@ -62,7 +63,7 @@ internal sealed class NoticeConfirmationService(AppDbContext db, StudyGoalServic
         db.TopicSimilarities.AddRange(builder.Similarities);
         db.ExamNoticeDrafts.Remove(draft);
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
         return (notice.Slug, null);
     }
 }

@@ -16,9 +16,9 @@ public sealed record ConfirmExamNoticeRequest(
     [Length(1, 200), NoNullItems] IReadOnlyList<ConfirmedSubjectRequest> Subjects);
 
 public sealed record ConfirmedRulesRequest(
-    [StringLength(ConfirmedRulesRequest.MaxNameLength, MinimumLength = 2), NoControlCharacters] string Name,
-    [StringLength(160, MinimumLength = 2), NoControlCharacters] string Organization,
-    [StringLength(80, MinimumLength = 2), NoControlCharacters] string Board,
+    [StringLength(ConfirmedRulesRequest.MaxNameLength, MinimumLength = 2), NoControlCharacters, NotBlank] string Name,
+    [StringLength(160, MinimumLength = 2), NoControlCharacters, NotBlank] string Organization,
+    [StringLength(80, MinimumLength = 2), NoControlCharacters, NotBlank] string Board,
     [Range(2000, 2100)] int Year,
     DateOnly? ExamDate,
     [Range(1, 1440)] int DurationMinutes,
@@ -58,8 +58,10 @@ internal sealed record NoticeReviewResponse(
     string PositionName,
     NoticeReviewRulesResponse Rules,
     IReadOnlyList<NoticeReviewSubjectResponse> Subjects,
-    IReadOnlyList<string> SkippedSubjects,
+    IReadOnlyList<SkippedSubjectResponse> SkippedSubjects,
     IReadOnlyList<KnownTopicResponse> KnownTopics);
+
+internal sealed record SkippedSubjectResponse(string Name, string Text);
 
 internal sealed record NoticeReviewRulesResponse(
     string? Name,

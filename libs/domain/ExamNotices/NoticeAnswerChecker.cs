@@ -56,7 +56,7 @@ public static class NoticeAnswerChecker
         NoticeText.OnOneLine(text ?? string.Empty) switch
         {
             "" => null,
-            { } line when line.Length > maxLength => $"{line[..(maxLength - 1)]}…",
+            { } line when line.Length > maxLength => $"{NoticeText.Cut(line, maxLength - 1)}…",
             { } line => line,
         };
 }

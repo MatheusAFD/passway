@@ -11,7 +11,11 @@ internal static partial class NoticeText
         ["a", "à", "ao", "as", "às", "com", "da", "das", "de", "do", "dos", "e", "em", "na", "no", "o", "os", "ou", "para", "por", "se"];
 
     public static string Join(IEnumerable<string> pages) =>
-        PageNumberPattern().Replace(string.Join('\n', pages).ReplaceLineEndings("\n"), string.Empty);
+        PageNumberPattern().Replace(
+            SpacesPattern().Replace(string.Join('\n', pages).ReplaceLineEndings("\n"), " "), string.Empty);
+
+    public static string Cut(string text, int length) =>
+        text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 
     public static string OnOneLine(string text) => BlankPattern().Replace(text, " ").Trim();
 
@@ -34,7 +38,10 @@ internal static partial class NoticeText
             : word;
     }
 
-    [GeneratedRegex(@"^[ \t]*\d{1,3}[ \t]*$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"[^\S\n]+")]
+    private static partial Regex SpacesPattern();
+
+    [GeneratedRegex(@"^ ?[0-9]{1,3} ?$", RegexOptions.Multiline)]
     private static partial Regex PageNumberPattern();
 
     [GeneratedRegex(@"\s+")]

@@ -15,6 +15,8 @@ internal sealed class NoticeAnalysisService(
 {
     private const int MaxContentLength = 150_000;
 
+    private const int MaxItems = 250;
+
     public async Task<(ExamNoticeDraftResponse? Draft, NoticeUploadError? Error)> AnalyzeAsync(
         Guid userId,
         AnalyzeExamNoticeRequest request,
@@ -78,13 +80,15 @@ internal sealed class NoticeAnalysisService(
             return (null, NoticeUploadError.PositionNotChosen);
         }
 
-        var length = cut?.Subjects.SelectMany(subject => subject.Items).Sum(item => item.Text.Length) ?? 0;
-        return length switch
+        if (cut is null)
         {
-            0 => (null, NoticeUploadError.WithoutContent),
-            > MaxContentLength => (null, NoticeUploadError.TooMuchContent),
-            _ => (cut, null),
-        };
+            return (null, NoticeUploadError.WithoutContent);
+        }
+
+        var items = cut.Subjects.SelectMany(subject => subject.Items).ToList();
+        return items.Count > MaxItems || items.Sum(item => item.Text.Length) > MaxContentLength
+            ? (null, NoticeUploadError.TooMuchContent)
+            : (cut, null);
     }
 
     private async Task<bool> StartAsync(Guid userId, CancellationToken cancellationToken)

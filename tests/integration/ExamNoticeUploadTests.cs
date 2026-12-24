@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Passway.Api.Tutor;
+using Passway.Data.Entities;
 
 namespace Passway.Integration.Tests;
 
@@ -169,8 +170,8 @@ public sealed class ExamNoticeUploadTests(TestContext testContext)
             new[] { "1.1 Same crase", "1.2 Similar sintaxe Pontuação", "1.3", "2.1 Same atos", "2.2 New Licitações" },
             GetItems(review).Select(Describe).ToArray());
         CollectionAssert.AreEqual(
-            new[] { "Atualidades" },
-            review["skippedSubjects"]!.AsArray().Select(name => name!.GetValue<string>()).ToArray());
+            new[] { """{"name":"Atualidades","text":"1 Temas."}""" },
+            review["skippedSubjects"]!.AsArray().Select(subject => subject!.ToJsonString()).ToArray());
         var crase = review["knownTopics"]!.AsArray().Single(topic => topic!["slug"]!.GetValue<string>() == "crase")!;
         Assert.AreEqual("Agência", crase["examNoticeName"]!.GetValue<string>());
         Assert.AreEqual("Crase", crase["text"]!.GetValue<string>());
@@ -252,6 +253,19 @@ public sealed class ExamNoticeUploadTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Analyze_MoreItemsThanTheReplyFits_Returns400AndSpendsNothing()
+    {
+        var sentences = Enumerable.Repeat("Tema.", 40);
+        var lines = Enumerable.Repeat(string.Join(' ', sentences), 7);
+        await SendPdfAsync(_ana, NoticePdf.Create(string.Join('\n', lines)));
+
+        var response = await AnalyzeAsync(_ana, new { positionName = "Meu cargo", firstPage = 1, lastPage = 1 });
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "Essas páginas têm conteúdo demais.");
+        Assert.IsEmpty(_api.Tutor.Prompts);
+    }
+
+    [TestMethod]
     public async Task Analyze_SixthTimeInADay_Returns429()
     {
         _api.Tutor.Failure = new HttpRequestException();
@@ -291,6 +305,7 @@ public sealed class ExamNoticeUploadTests(TestContext testContext)
     [DataRow("""{"items":[]}""")]
     [DataRow("""{"items":[{"id":"1.1","topics":[""")]
     [DataRow("""{"items":3,"subjects":"x","facts":{}}""")]
+    [DataRow("""{"items":[{"id":"1.1","topics":[{"match":"new","name":"\ud83d"}]}]}""")]
     public async Task Analyze_UnreadableReply_Returns502(string reply)
     {
         await UploadAsync(_ana);
@@ -471,6 +486,42 @@ public sealed class ExamNoticeUploadTests(TestContext testContext)
         SetTopic(confirmation, "1.1", JsonNode.Parse(topic)!);
 
         await AssertRefusedAsync(confirmation, HttpStatusCode.BadRequest, "Falta decidir algum item.");
+    }
+
+    [TestMethod]
+    [DataRow("CEBRASPE")]
+    [DataRow("Centro Brasileiro de Pesquisa em Avaliação (Cebraspe)")]
+    public async Task Confirm_BoardOfAKnownExam_UsesItsSpelling(string board)
+    {
+        await using var db = _api.CreateContext();
+        db.Exams.Add(new Exam
+        {
+            Slug = "prova",
+            Board = "Cebraspe",
+            Organization = "Tribunal",
+            Position = "Analista",
+            Year = 2026,
+            SourceUrl = "https://example.com/prova.pdf",
+        });
+        await db.SaveChangesAsync(Token);
+        var confirmation = Accept(await CreateReviewAsync());
+        confirmation["rules"]!["board"] = board;
+
+        await AddAsync(confirmation);
+
+        Assert.AreEqual("Cebraspe", (await db.ExamNotices.SingleAsync(notice => notice.OwnerId != null, Token)).Board);
+    }
+
+    [TestMethod]
+    [DataRow("name")]
+    [DataRow("organization")]
+    [DataRow("board")]
+    public async Task Confirm_BlankRule_Returns400(string field)
+    {
+        var confirmation = Accept(await CreateReviewAsync());
+        confirmation["rules"]![field] = "    ";
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await ConfirmAsync(confirmation)).StatusCode);
     }
 
     [TestMethod]

@@ -133,15 +133,15 @@ public static partial class NoticeRuleChecker
             .Select(number => decimal.TryParse(number.Value, NumberStyles.Number, Brazil, out var value) ? value : -1),
     ];
 
-    [GeneratedRegex(@"\d+(?:\.\d{3})*(?:,\d+)?")]
+    [GeneratedRegex(@"[0-9]+(?:\.[0-9]{3})*(?:,[0-9]+)?")]
     private static partial Regex NumberPattern();
 
-    [GeneratedRegex(@"(?<day>\d{1,2})º?(?:/| de )(?<month>\d{1,2}|\p{L}+)(?:/| de )(?<year>\d{4})")]
+    [GeneratedRegex(@"(?<day>[0-9]{1,2})º?(?:/| de )(?<month>[0-9]{1,2}|\p{L}+)(?:/| de )(?<year>[0-9]{4})")]
     private static partial Regex DatePattern();
 
     [GeneratedRegex(@" ?\([^)]*\) ?")]
     private static partial Regex SpelledNumberPattern();
 
-    [GeneratedRegex(@"(?<hours>\d{1,2}) ?h(?:oras?)?(?:(?: e)? ?(?<minutes>\d{1,2})(?! ?h))?|(?<minutes>\d{1,4}) ?min")]
+    [GeneratedRegex(@"(?<hours>[0-9]{1,2}) ?h(?:oras?)?(?:(?: e)? ?(?<minutes>[0-9]{1,2})(?! ?h))?|(?<minutes>[0-9]{1,4}) ?min")]
     private static partial Regex DurationPattern();
 }

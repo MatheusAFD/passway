@@ -83,6 +83,16 @@ public sealed class NoticeAnswerCheckerTests
         Assert.AreEqual(NoticeAnswerChecker.MaxDifferenceLength, match.Difference!.Length);
     }
 
+    [TestMethod]
+    public void Check_LongName_IsNotCutInTheMiddleOfALetter()
+    {
+        var name = string.Concat(new string('a', NoticeAnswerChecker.MaxNameLength - 2), "🎓🎓");
+
+        var match = CheckOne(new NoticeAnswer("1.1", "new", null, name, null));
+
+        Assert.IsTrue(match.Name!.IsNormalized());
+    }
+
     private static TopicMatch CheckOne(NoticeAnswer answer) => Assert.ContainsSingle(Check(answer)["1.1"]);
 
     private static IReadOnlyDictionary<string, IReadOnlyList<TopicMatch>> Check(params NoticeAnswer[] answers) =>

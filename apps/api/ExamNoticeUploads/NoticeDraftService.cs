@@ -46,8 +46,12 @@ internal sealed class NoticeDraftService(AppDbContext db, NoticePdfReader reader
             await DescribeReviewAsync(userId, draft, cancellationToken));
     }
 
-    public Task DiscardAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.ExamNoticeDrafts.Where(draft => draft.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+    public async Task DiscardAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.BeginUserTransactionAsync(userId, cancellationToken);
+        await db.ExamNoticeDrafts.Where(draft => draft.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
 
     private async Task<NoticeReviewResponse?> DescribeReviewAsync(
         Guid userId,

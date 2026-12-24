@@ -7,8 +7,11 @@ internal sealed class ExamNoticeBuilder(
     Guid ownerId,
     NoticeReview review,
     IReadOnlyDictionary<string, Topic> knownTopics,
-    List<Subject> subjects)
+    List<Subject> subjects,
+    IReadOnlyList<string> boards)
 {
+    private static readonly char[] WordSeparators = [' ', '-', '/', '(', ')', ',', '.'];
+
     private readonly Dictionary<(Guid SubjectId, string Name), Topic> _newTopics = [];
 
     private readonly Dictionary<(Guid TopicId, Guid KnownTopicId), TopicSimilarity> _similarities = [];
@@ -27,7 +30,7 @@ internal sealed class ExamNoticeBuilder(
             Slug = ContentSlug.Create(rules.Name),
             Name = rules.Name.Trim(),
             Organization = rules.Organization.Trim(),
-            Board = rules.Board.Trim(),
+            Board = GetBoard(rules.Board.Trim()),
             Year = rules.Year,
             ExamDate = rules.ExamDate,
             ExamDurationMinutes = rules.DurationMinutes,
@@ -37,6 +40,15 @@ internal sealed class ExamNoticeBuilder(
             Subjects = [.. withContent.Select((subject, index) => BuildSubject(subject, confirmed[subject.Id], index + 1))],
         };
     }
+
+    private string GetBoard(string board)
+    {
+        var words = GetWords(board);
+        return boards.FirstOrDefault(known => words.Contains(GetWords(known), StringComparison.Ordinal)) ?? board;
+    }
+
+    private static string GetWords(string name) =>
+        $" {string.Join(' ', NoticeAnswerChecker.GetNameKey(name).Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries))} ";
 
     private ExamNoticeSubject BuildSubject(
         NoticeReviewSubjectResponse reviewed,

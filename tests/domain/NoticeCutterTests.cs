@@ -29,9 +29,11 @@ public sealed class NoticeCutterTests
         CARGO 3: TÉCNICO
         ARQUIVO: 1 Gestão de documentos. 2 Protocolo.
         MARIA DE EXEMPLO SILVA
-        Presidente do Tribunal Exemplo
+        Presidente do Tribunal Exemplo da 10ª Região
         ANEXO I
         CRONOGRAMA: 1 Inscrições.
+        ANEXO II
+        LAUDO: 1 Assinatura.
         """;
 
     [TestMethod]
@@ -79,7 +81,12 @@ public sealed class NoticeCutterTests
     [TestMethod]
     public void CutPosition_NamesTheSubjectsItSkipped()
     {
-        CollectionAssert.AreEqual(new[] { "Língua Inglesa", "Atualidades" }, Cut(1).SkippedSubjects.ToArray());
+        CollectionAssert.AreEqual(new[]
+            {
+                new SkippedSubject("Língua Inglesa", "1 Reading."),
+                new SkippedSubject("Atualidades", "1 Temas atuais."),
+            },
+            Cut(1).SkippedSubjects.ToArray());
     }
 
     [TestMethod]
@@ -152,7 +159,7 @@ public sealed class NoticeCutterTests
         var cut = NoticeCutter.CutPosition([notice], 2);
 
         Assert.AreEqual(isIncluded, cut!.Subjects.Any(subject => subject.Name == "Ética"));
-        Assert.AreEqual(!isIncluded, cut.SkippedSubjects.Contains("Ética"));
+        Assert.AreEqual(!isIncluded, cut.SkippedSubjects.Any(subject => subject.Name == "Ética"));
     }
 
     [TestMethod]

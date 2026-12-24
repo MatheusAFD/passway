@@ -28,11 +28,11 @@ public static partial class NoticeRuleText
         }
 
         var text = string.Join('\n', chosen.Select(index => lines[index]));
-        return text.Length <= MaxLength ? text : text[..MaxLength];
+        return text.Length <= MaxLength ? text : NoticeText.Cut(text, MaxLength);
     }
 
     [GeneratedRegex(
-        @"prova/tipo|número de (?:itens|quest)|duração de \d|pontos? negativo|nota inferior|pontuação mínima|aplicação das provas|executado pel",
+        @"prova/tipo|número de (?:itens|quest)|duração de [0-9]|pontos? negativo|nota inferior|pontuação mínima|aplicação das provas|executado pel",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex RulePattern();
 }

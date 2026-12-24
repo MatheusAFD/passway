@@ -48,7 +48,7 @@ internal static class NoticeReviewBuilder
                             [.. (matches.GetValueOrDefault(item.Id) ?? []).Select(Describe)])),
                     ])),
             ],
-            cut.SkippedSubjects,
+            [.. cut.SkippedSubjects.Select(subject => new SkippedSubjectResponse(subject.Name, subject.Text))],
             comparison.SubjectSlugs
                 .Where(subject => subjectIds.Contains(subject.Key) && subjectSlugs.Contains(subject.Value))
                 .ToDictionary());

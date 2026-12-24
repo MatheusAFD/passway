@@ -5,5 +5,5 @@ internal sealed record NoticeReview(
     string PositionName,
     NoticeReviewRulesResponse Rules,
     IReadOnlyList<NoticeReviewSubjectResponse> Subjects,
-    IReadOnlyList<string> SkippedSubjects,
+    IReadOnlyList<SkippedSubjectResponse> SkippedSubjects,
     IReadOnlyDictionary<string, string> SubjectSlugs);

@@ -15,7 +15,9 @@ public sealed record NoticeSubject(
     bool IsConditionUnclear,
     IReadOnlyList<NoticeItem> Items);
 
+public sealed record SkippedSubject(string Name, string Text);
+
 public sealed record NoticeCut(
     string PositionName,
     IReadOnlyList<NoticeSubject> Subjects,
-    IReadOnlyList<string> SkippedSubjects);
+    IReadOnlyList<SkippedSubject> SkippedSubjects);
