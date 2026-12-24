@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '@/common/components/confirm-dialog'
 import { PageError } from '@/common/components/page-error'
 import type { MockExamResponse } from '@repo/api-types'
 import { useNavigate } from '@tanstack/react-router'
@@ -6,7 +7,6 @@ import { useDiscardMockExam } from '../hooks/use-discard-mock-exam'
 import { useMockExamChoices } from '../hooks/use-mock-exam-choices'
 import { useSubmitMockExam } from '../hooks/use-submit-mock-exam'
 import { describeSubmission } from '../utils/describe'
-import { ConfirmDialog } from './confirm-dialog'
 import { MockExamQuestion } from './mock-exam-question'
 import { MockExamTimer } from './mock-exam-timer'
 import { QuestionMap } from './question-map'
@@ -72,6 +72,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
           triggerVariant="ghost"
           title="Descartar este simulado?"
           description="As respostas são apagadas e não contam em nada. Não dá para desfazer."
+          cancelLabel="Voltar ao simulado"
           confirmLabel="Descartar simulado"
           isPending={discard.isPending}
           error={discard.isError && 'Não deu para descartar. Tente de novo em instantes.'}
@@ -86,6 +87,7 @@ export function MockExamSheet({ mockExam, receivedAt }: MockExamSheetProps) {
           trigger="Entregar"
           title="Entregar o simulado?"
           description={describeSubmission(blankCount, failedCount)}
+          cancelLabel="Voltar ao simulado"
           confirmLabel="Entregar simulado"
           isPending={submit.isPending || isSaving}
           error={submit.isError && 'Não deu para entregar. Tente de novo em instantes.'}

@@ -10,7 +10,7 @@ interface ExamNoticeRowProps {
 }
 
 export function ExamNoticeRow({ examNotice, isStudied }: ExamNoticeRowProps) {
-  const { slug, name, board, year, subjectCount, examDate } = examNotice
+  const { slug, name, board, year, subjectCount, examDate, isOwn } = examNotice
 
   return (
     <li>
@@ -24,6 +24,7 @@ export function ExamNoticeRow({ examNotice, isStudied }: ExamNoticeRowProps) {
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-medium">
               {name}
               {isStudied && <Badge variant="primary">Estudando</Badge>}
+              {isOwn && <Badge>Só seu</Badge>}
             </span>
             <span className="block text-sm text-muted-foreground">
               {`${board} · ${year} · ${subjectCount} matérias`}

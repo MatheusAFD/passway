@@ -1,4 +1,5 @@
 import type { ExamNoticeSubjectResponse } from '@repo/api-types'
+import { Badge } from '@repo/ui/components/badge'
 import { DisclosureButton, DisclosureContent } from '@repo/ui/components/disclosure'
 import { useId, useState } from 'react'
 import { formatExamShare } from '../utils/format'
@@ -26,6 +27,7 @@ export function SubjectSection({ subject }: SubjectSectionProps) {
           </span>
           <span className="text-sm text-muted-foreground tabular-nums">
             {`${formatExamShare(subject.examShare)} da prova · ${subject.questionCount} questões`}
+            {subject.isQuestionCountEstimated && <Badge className="ml-2">estimado</Badge>}
           </span>
         </span>
       </DisclosureButton>

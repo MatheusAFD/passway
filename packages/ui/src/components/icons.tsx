@@ -8,14 +8,18 @@ export {
   ChevronsUpDown,
   ExternalLink,
   FileText,
+  FileUp,
   History,
   House,
   MessageCircle,
+  Plus,
   Radar,
   Search,
   Square,
   SquarePen,
   Timer,
+  Trash2,
+  TriangleAlert,
   X,
 } from 'lucide-react'
 export type { LucideIcon } from 'lucide-react'

@@ -3,6 +3,7 @@ import { PageHeader } from '@/common/components/page-header'
 import { StudyGoalActions } from '@/modules/study-goal/components/study-goal-actions'
 import type { ExamNoticeDetailResponse } from '@repo/api-types'
 import { Card } from '@repo/ui/components/card'
+import { RemoveExamNotice } from './remove-exam-notice'
 import { SubjectSection } from './subject-section'
 
 interface ExamNoticeDetailProps {
@@ -10,7 +11,7 @@ interface ExamNoticeDetailProps {
 }
 
 export function ExamNoticeDetail({ examNotice }: ExamNoticeDetailProps) {
-  const { name, organization, board, year, subjects } = examNotice
+  const { slug, name, organization, board, year, subjects, isOwn } = examNotice
 
   return (
     <div className="space-y-6">
@@ -29,6 +30,8 @@ export function ExamNoticeDetail({ examNotice }: ExamNoticeDetailProps) {
           ))}
         </Card>
       </div>
+
+      {isOwn && <RemoveExamNotice slug={slug} />}
     </div>
   )
 }

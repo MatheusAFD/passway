@@ -5,7 +5,7 @@ import { ExamNoticeRow } from '@/modules/exam-notices/components/exam-notice-row
 import { listExamNoticesOptions, listStudyGoalsOptions } from '@repo/api-types/react-query'
 import { buttonVariants } from '@repo/ui/components/button'
 import { Card } from '@repo/ui/components/card'
-import { Radar } from '@repo/ui/components/icons'
+import { Plus, Radar } from '@repo/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 
@@ -32,6 +32,10 @@ function ExamNoticesPage() {
         <Link to="/radar" className={buttonVariants({ variant: 'outline' })}>
           <Radar aria-hidden="true" className="size-4" />
           Ver o Radar
+        </Link>
+        <Link to="/exam-notices/new" className={buttonVariants()}>
+          <Plus aria-hidden="true" className="size-4" />
+          Adicionar edital
         </Link>
       </PageHeader>
       {examNotices.length === 0 ? (

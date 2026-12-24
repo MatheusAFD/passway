@@ -17,6 +17,7 @@ interface ConfirmDialogProps {
   title: string
   description: string
   confirmLabel: string
+  cancelLabel: string
   isPending: boolean
   error: string | false
   onConfirm: () => void
@@ -28,6 +29,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel,
   isPending,
   error,
   onConfirm,
@@ -49,7 +51,7 @@ export function ConfirmDialog({
         )}
         <DialogFooter className="gap-2">
           <DialogClose asChild>
-            <Button variant="outline">Voltar ao simulado</Button>
+            <Button variant="outline">{cancelLabel}</Button>
           </DialogClose>
           <Button disabled={isPending} onClick={onConfirm}>
             {confirmLabel}
