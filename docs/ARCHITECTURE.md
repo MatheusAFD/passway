@@ -14,7 +14,7 @@ apps/web ──HTTP──> apps/api ──┐
 
 - `libs/domain`: pure rules, no database or HTTP. Example: `ExamShare`, how much each subject weighs in the exam.
 - `libs/data`: entities, mapping, migrations and import. It is separate from the API because the importer uses it too.
-- `apps/api`: one folder per module (`Assistant`, `Auth`, `ExamNotices`, `MockExams`, `Practice`, `Radar`, `StudyGoals`, `StudyPlans`, `Tutor`), each with `*Endpoints.cs` and `*Contracts.cs`.
+- `apps/api`: one folder per module (`Assistant`, `Auth`, `ExamNotices`, `ExamNoticeUploads`, `MockExams`, `Practice`, `Radar`, `StudyGoals`, `StudyPlans`, `Tutor`), each with `*Endpoints.cs` and `*Contracts.cs`.
 - `apps/importer`: reads `data/private/` (or the examples in `data/`) and writes to the database. Running it again duplicates nothing. It also reads Cebraspe exams from PDF.
 
 ## Study plan
@@ -88,6 +88,20 @@ The assistant looks the Radar up through the `find_contests` tool. It uses a sea
 
 FGV does not accept automated access to its site. On Claude the address is blocked by configuration. On ChatGPT there is only the instruction, because the program has no way to block a site.
 
+## Adding an exam notice from its PDF
+
+The person sends the PDF of an exam notice, chooses the position and checks what the AI compared before anything reaches the plan.
+
+1. `POST /api/exam-notice-draft` reads the text of the PDF in memory and stores it by page in `ExamNoticeDraft`, one per person. The PDF is never stored. A draft opens for 7 days.
+2. `NoticeCutter`, in `libs/domain/ExamNotices`, finds the positions and cuts the content of the chosen one into subjects and items. When it does not know the layout, the person says which pages to use.
+3. `POST .../analysis` makes one call to the AI, without tools or internet. It gets the items, the list of topics the person can see and the pages with the rules: nothing about the person. It answers with codes and slugs, never with the text of an item.
+4. `NoticeAnswerChecker` drops made-up codes and slugs, and `NoticeRuleChecker` keeps a rule only when its excerpt is in the PDF and contains the value. An item without an answer shows up in "Ficou de fora" (left out) and blocks the button.
+5. `POST .../confirmation` creates the notice from the stored text and the person's choices, and starts studying for it when there is room among the three goals.
+
+Each topic of the new notice is the same as an existing one, similar or new. A similar one becomes a topic of its own, linked by `TopicSimilarity`, and the study session tells what changes in the other notice.
+
+Only Cebraspe notices were measured. The reasons and the accuracy test are in the [design](superpowers/specs/2026-12-23-passway-exam-notice-upload-design.md).
+
 ## AI provider, cost and data
 
 `Tutor:Provider` decides who replies:
@@ -112,6 +126,7 @@ To go back to the sample, run `dotnet user-secrets remove Tutor:Provider --proje
 | `Tutor:TurnsPerMinute` | 10 per person, both conversations together |
 | `Tutor:TurnsPerDay` | 50 per person, both conversations together |
 | `Radar:SearchesPerDay` | 10 per person |
+| `ExamNoticeUploads:AnalysesPerDay` | 5 per person |
 
 ## API client
 
@@ -122,6 +137,7 @@ The front end never writes a call, a type or a cache key by hand. [`api-client.t
 ## Data
 
 - `Subject` and `Topic` are the shared catalog. `ExamNotice` has subjects (`ExamNoticeSubject`), which have items (`ExamNoticeItem`), which point to several `Topic`s.
+- An `ExamNotice`, `Subject` or `Topic` with an `OwnerId` was added by a person and only they see it. Every query that lists or finds one goes through `VisibleTo(userId)`, and `pnpm db:seed` never touches it. A removed notice only gets a `RemovedAt`, so past answers and mock exams stay.
 - That is why a topic studied for one exam notice counts for the others.
 - `StudyGoal` stores the exam notices each person studies for, up to three at the same time.
 - `Exam` is an exam that was held, with its source. It has `Question`s, each pointing to one `Topic` and possibly having a `Passage` and `QuestionOption`s.

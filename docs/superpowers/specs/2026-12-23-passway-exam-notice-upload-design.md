@@ -129,18 +129,18 @@ Slugs of added content end in a random suffix, so they never collide with the sh
 | `POST /api/exam-notice-draft` | `UploadExamNotice` | Body `application/pdf`. 200 with the positions, 413, 422 |
 | `GET /api/exam-notice-draft` | `GetExamNoticeDraft` | 200, 404 |
 | `POST /api/exam-notice-draft/analysis` | `AnalyzeExamNotice` | Position, or name and pages. 200, 400, 404, 409, 429, 502 |
-| `POST /api/exam-notice-draft/confirmation` | `ConfirmExamNotice` | The checked matches and rules. 201, 400, 404 |
+| `POST /api/exam-notice-draft/confirmation` | `ConfirmExamNotice` | The checked matches and rules. 201, 400, 404, and 409 when the comparison was replaced in another tab |
 | `DELETE /api/exam-notice-draft` | `DiscardExamNoticeDraft` | 204 |
 | `DELETE /api/exam-notices/{slug}` | `RemoveExamNotice` | 204, 404 for a shared one or somebody else's |
 
 Confirmation sends ids and choices, never item text: the text comes from the draft.
 
-`StudySessionResponse` gains the similar notices, and `TopicProgressResponse` gains the notices it serves. `ExamNoticeSummaryResponse` gains `IsOwn`.
+`StudySessionResponse` gains the similar topics and their notices, and `TopicProgressResponse` gains the notices it serves. `ExamNoticeSummaryResponse` gains `IsOwn`.
 
 ## Limits and safety
 
 - 20 MB, 300 pages and 20 seconds to read. A broken or protected PDF gets 422. The file is read in memory.
-- Five analyses in 24 hours, counting the ones that fail (`ExamNoticeUploads:AnalysesPerDay`). There is no limit of added notices: if the list of topics grows too long for the AI, only the topics of the subjects in that notice are sent.
+- Five analyses in 24 hours, counting the ones that fail (`ExamNoticeUploads:AnalysesPerDay`). There is no limit of added notices. The whole list of topics goes to the AI: it has 120 today, and sending only the topics of the subjects in that notice would be needed only past about a thousand, so it was not built.
 - The call goes through `ITutorModel` with the person's subscription. It has no tools and no web, and gets nothing about the person. It is never repeated automatically and stops when they leave.
 - `TutorPrompt` gains a maximum reply size, because the current 4,096 tokens of the paid API would cut the answer.
 - The PDF is somebody else's text. The instructions treat it as data, and every answer is checked against ids, slugs and excerpts. The sentence about what changes is shown as plain text, up to 160 characters.

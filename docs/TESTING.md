@@ -35,7 +35,7 @@ Run it after changing the instructions, the lookups or the model. The AI's repli
 
 ## Browser tests
 
-No browser test calls the real AI: Playwright starts the API with `Tutor__Provider=Sample`, which wins over the key stored on your machine. In the assistant, the message `Quero folga hoje` (I want today off) makes this sample AI propose a day off for today, and a Radar search returns three made-up contests.
+No browser test calls the real AI: Playwright starts the API with `Tutor__Provider=Sample`, which wins over the key stored on your machine. In the assistant, the message `Quero folga hoje` (I want today off) makes this sample AI propose a day off for today, a Radar search returns three made-up contests, and comparing an exam notice returns one match of each kind and leaves one item out.
 
 Playwright creates the `passway_e2e` database, loads only the examples and starts the API and the web app. Your local database is not touched. Stop `pnpm dev` first, because the API uses the same port. PostgreSQL and Mailpit must be running (`docker compose up -d`).
 

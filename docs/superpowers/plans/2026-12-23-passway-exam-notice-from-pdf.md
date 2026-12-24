@@ -41,9 +41,9 @@
 - `NoticeRuleChecker.Check(pages, facts): NoticeRules`
 - `EvenSplit.Of(total, count): IReadOnlyList<int>`
 
-- [ ] Tests with made-up notices: positions on two lines, "apenas", "exceto", "de 1 a 5", only for the written exam, unreadable condition, no subject heading, no numbers, lone page numbers, "nº 8", the annex and the signature.
-- [ ] Tests of the answer: missing id, unknown id, unknown slug, equal names joined, a value outside its excerpt, an excerpt outside the PDF.
-- [ ] Commit `feat(domain): cut an exam notice into subjects and items`.
+- [x] Tests with made-up notices: positions on two lines, "apenas", "exceto", "de 1 a 5", only for the written exam, unreadable condition, no subject heading, no numbers, lone page numbers, "nº 8", the annex and the signature.
+- [x] Tests of the answer: missing id, unknown id, unknown slug, equal names joined, a value outside its excerpt, an excerpt outside the PDF.
+- [x] Commit `feat(domain): cut an exam notice into subjects and items`.
 
 ### Task 2: Own content
 
@@ -51,30 +51,30 @@
 
 **Produces:** `OwnerId` on `ExamNotice`, `Subject` and `Topic`; `ExamNotice.RemovedAt`; `ExamNoticeSubject.IsQuestionCountEstimated`; `TopicSimilarity`; `ExamNoticeDraft`; `ExamNoticeAnalysis`; `VisibleTo(userId)`; `DELETE /api/exam-notices/{slug}`; `IsOwn` in the notice responses.
 
-- [ ] Tests: somebody else's notice on the list, the page, the impact, the goal and the mock exam; removal ends the goal and keeps the answers; seeding over own content.
-- [ ] Commit `feat(api): keep exam notices that belong to one person`.
+- [x] Tests: somebody else's notice on the list, the page, the impact, the goal and the mock exam; removal ends the goal and keeps the answers; seeding over own content.
+- [x] Commit `feat(api): keep exam notices that belong to one person`.
 
 ### Task 3: The routes
 
 **Files:** create `apps/api/ExamNoticeUploads/*.cs`; `TutorPrompt.MaxReplyTokens`; `SampleTutorModel`; tests `tests/integration/ExamNoticeUploadTests.cs`.
 
-- [ ] Tests: upload, too large, broken, without text, too many pages, draft of another person, expired draft, analysis, day limit, failures of the AI, PDF replaced during the analysis, confirmation, incomplete confirmation, old comparison, three goals already.
-- [ ] Commit `feat(api): add an exam notice from its pdf`.
+- [x] Tests: upload, too large, broken, without text, too many pages, draft of another person, expired draft, analysis, day limit, failures of the AI, PDF replaced during the analysis, confirmation, incomplete confirmation, old comparison, three goals already.
+- [x] Commit `feat(api): add an exam notice from its pdf`.
 
 ### Task 4: The screens
 
 **Files:** create `apps/web/src/modules/exam-notice-upload/*` and `routes/_authed/exam-notices/new.tsx`; the button on **Editais**; removal on the page of the notice; tests `review.spec.ts` and `e2e/web/add-exam-notice.spec.ts`.
 
-- [ ] Browser tests: the whole flow, the draft after a reload, a refused file, choosing the pages, a phone screen, removing.
-- [ ] Commit `feat(web): add an exam notice from its pdf`.
+- [x] Browser tests: the whole flow, the draft after a reload, a refused file, choosing the pages, a phone screen, removing.
+- [x] Commit `feat(web): add an exam notice from its pdf`.
 
 ### Task 5: Similar topics while studying
 
 **Files:** `StudySessionResponse`, `WeekSessionQueries`, `StudySessionService`; `served-notices.tsx`; tests in `StudySessionTests.cs` and the browser flow.
 
-- [ ] Commit `feat: show similar topics while studying`.
+- [x] Commit `feat: show similar topics while studying`.
 
 ### Task 6: Real layouts and documentation
 
-- [ ] Run the cutter over the three real notices, without the AI, and compare the items with the ones of the accuracy test.
-- [ ] Update `README.md`, `CLAUDE.md` and `docs/ARCHITECTURE.md`.
+- [x] Run the cutter over the three real notices, without the AI, and compare the items with the ones of the accuracy test.
+- [x] Update `README.md`, `CLAUDE.md` and `docs/ARCHITECTURE.md`.

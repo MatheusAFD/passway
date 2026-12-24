@@ -5,6 +5,7 @@ A study app for any exam with a published exam notice (*edital*), such as Brazil
 ## Features
 
 - Exam notices with how much each subject weighs in the exam
+- Your own exam notices, added from the PDF: the AI compares them with what you already study
 - Practice questions, accuracy per topic and a list of mistakes to redo
 - Weekly study plan built around free hours and days off
 - Timed mock exams, scored by the exam notice's own rules

@@ -70,12 +70,14 @@ Code, routes, database, commits and documentation are in English. Only text show
 - A call to the model is never repeated automatically, and it stops when the person leaves: pass the `CancellationToken` through.
 - The correct choice only goes to the model for a question the person has answered.
 - Only the Radar search reaches the web (`TutorPrompt.CanSearchWeb`). It gets no tools and nothing about the person, and a contest whose link the search did not return is dropped.
+- The comparison of an exam notice returns only item codes, slugs, topic names and excerpts, and code checks all of them. Item text always comes from the PDF. Never log the notice, its file name, the prompt or the reply.
 - Assistant tools only read (`find_contests` also saves what the Radar found), take the person from the session and never from the model, and compute every number in code. The instructions and tool descriptions stay the same for everyone, so they can be cached.
 - `AssistantEvals` calls the paid API. Never set `PASSWAY_RUN_PAID_EVALS` without asking.
 
 ## Exam content
 
 - Never commit real questions, exam notices or PDFs. Tests and `data/` use made-up questions only.
+- Content with an `OwnerId` belongs to one person: list or find an exam notice, subject or topic through `VisibleTo(userId)`.
 - FGV forbids automated access to its site: its PDFs are downloaded by hand.
 
 ## Web
