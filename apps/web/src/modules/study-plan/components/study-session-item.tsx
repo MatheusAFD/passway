@@ -1,4 +1,5 @@
 import { ServedNotices } from '@/modules/study-goal/components/served-notices'
+import { SimilarTopics } from '@/modules/study-goal/components/similar-topics'
 import { StudySessionAction } from '@/modules/study-session/components/study-session-action'
 import type { StudySessionResponse } from '@repo/api-types'
 import { cn } from '@repo/ui/lib/utils'
@@ -37,6 +38,7 @@ export function StudySessionItem({ session, isUpcoming, isNext }: StudySessionIt
             <p className="text-sm text-muted-foreground">{details.join(' · ')}</p>
           )}
           {topicName && <ServedNotices slugs={examNoticeSlugs} />}
+          {topicName && <SimilarTopics similarTopics={session.similarTopics} />}
           {!isUpcoming && hasNothingLeft && (
             <p className="text-sm text-muted-foreground">
               Você já acertou todas as questões deste assunto.

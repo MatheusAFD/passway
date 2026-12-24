@@ -22,6 +22,7 @@ const session: StudySessionResponse = {
   practiceMode: 'New',
   isCompleted: false,
   examNoticeSlugs: ['exemplo'],
+  similarTopics: [],
   isStarted: false,
   isExtra: false,
 }

@@ -1,4 +1,5 @@
 import type {
+  SimilarTopicResponse,
   StudyGoalImpactResponse,
   StudyGoalResponse,
   StudyGoalTopicResponse,
@@ -28,10 +29,26 @@ function getShortName(goal: NamedGoal, studyGoals: NamedGoal[]): string {
   return isUnique ? beginning : goal.examNoticeName
 }
 
-export function formatServedNotices(slugs: string[], studyGoals: NamedGoal[]): string | null {
+function listShortNames(slugs: string[], studyGoals: NamedGoal[]): string | null {
   const served = studyGoals.filter(({ examNoticeSlug }) => slugs.includes(examNoticeSlug))
-  if (studyGoals.length < 2 || served.length === 0) return null
-  return `Serve para ${listFormatter.format(served.map((goal) => getShortName(goal, studyGoals)))}`
+  if (served.length === 0) return null
+  return listFormatter.format(served.map((goal) => getShortName(goal, studyGoals)))
+}
+
+export function formatServedNotices(slugs: string[], studyGoals: NamedGoal[]): string | null {
+  const names = listShortNames(slugs, studyGoals)
+  if (studyGoals.length < 2 || !names) return null
+  return `Serve para ${names}`
+}
+
+export function formatSimilarTopic(
+  { topicName, difference, examNoticeSlugs }: SimilarTopicResponse,
+  studyGoals: NamedGoal[],
+): string | null {
+  const names = listShortNames(examNoticeSlugs, studyGoals)
+  if (!names) return null
+  if (difference) return `Parecido em ${names}: ${difference}`
+  return `Parecido com ${topicName}, que serve para ${names}`
 }
 
 export function formatSharedTopics({ subjects }: GoalTopics): string | null {

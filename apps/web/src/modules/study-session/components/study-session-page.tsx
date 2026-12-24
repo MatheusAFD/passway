@@ -1,6 +1,7 @@
 import { BackLink } from '@/common/components/back-link'
 import { PageHeader } from '@/common/components/page-header'
 import { ServedNotices } from '@/modules/study-goal/components/served-notices'
+import { SimilarTopics } from '@/modules/study-goal/components/similar-topics'
 import { formatDuration } from '@/modules/study-plan/utils/format'
 import type { StudySessionDetailsResponse } from '@repo/api-types'
 import { describeSession } from '../utils/describe-session'
@@ -23,6 +24,7 @@ export function StudySessionPage({ session }: StudySessionPageProps) {
           description={[subjectName, formatDuration(minutes)].filter(Boolean).join(' · ')}
         />
         {topicName && <ServedNotices slugs={examNoticeSlugs} className="text-sm" />}
+        {topicName && <SimilarTopics similarTopics={session.similarTopics} className="text-sm" />}
       </div>
       {startedAt ? (
         <StartedStudySession session={session} />

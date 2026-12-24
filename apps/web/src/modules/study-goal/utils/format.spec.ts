@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatImpact, formatServedNotices, formatSharedTopics } from './format'
+import { formatImpact, formatServedNotices, formatSharedTopics, formatSimilarTopic } from './format'
 
 describe('formatImpact', () => {
   it.each([
@@ -54,5 +54,27 @@ describe('formatSharedTopics', () => {
     [[{ topics: [syntax] }], null],
   ])('counts each topic of %o once', (subjects, expected) => {
     expect(formatSharedTopics({ subjects })).toBe(expected)
+  })
+})
+
+describe('formatSimilarTopic', () => {
+  const stm = { examNoticeSlug: 'stm', examNoticeName: 'STM 2025: Técnico' }
+  const anatel = { examNoticeSlug: 'anatel', examNoticeName: 'ANATEL 2024: Especialista' }
+  const similar = { topicName: 'Controle', difference: null, examNoticeSlugs: ['anatel'] }
+
+  it('says what changes there', () => {
+    expect(
+      formatSimilarTopic({ ...similar, difference: 'lá cai também controle' }, [stm, anatel]),
+    ).toBe('Parecido em ANATEL 2024: lá cai também controle')
+  })
+
+  it('names the topic when nothing says what changes', () => {
+    expect(
+      formatSimilarTopic({ ...similar, examNoticeSlugs: ['stm', 'anatel'] }, [stm, anatel]),
+    ).toBe('Parecido com Controle, que serve para STM 2025 e ANATEL 2024')
+  })
+
+  it('says nothing about a notice the person does not study', () => {
+    expect(formatSimilarTopic(similar, [stm])).toBeNull()
   })
 })
