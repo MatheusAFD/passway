@@ -14,6 +14,8 @@ public sealed record TutorPrompt(
 
     public bool CanSearchWeb { get; init; }
 
+    public int? MaxReplyTokens { get; init; }
+
     public TutorProposals Proposals { get; init; } = new();
 }
 

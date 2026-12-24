@@ -65,6 +65,17 @@ public sealed class AnthropicTutorModelTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Reply_LongAnswerExpected_AsksForMoreRoom()
+    {
+        using var handler = new RecordingHandler(HttpStatusCode.OK, CreateStream("end_turn"));
+
+        await ReplyAsync(handler, Prompt with { MaxReplyTokens = 16_000 });
+
+        using var body = JsonDocument.Parse(handler.Body!);
+        Assert.AreEqual(16_000, body.RootElement.GetProperty("max_tokens").GetInt32());
+    }
+
+    [TestMethod]
     public async Task Reply_HaikuModel_AsksForNoFallback()
     {
         using var handler = new RecordingHandler(HttpStatusCode.OK, CreateStream("end_turn"));

@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace Passway.Domain.ExamNotices;
 
+[JsonConverter(typeof(JsonStringEnumConverter<TopicMatchKind>))]
 public enum TopicMatchKind
 {
     Same,

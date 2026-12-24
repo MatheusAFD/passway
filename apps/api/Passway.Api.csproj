@@ -6,6 +6,7 @@
     <PackageReference Include="Anthropic" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="Resend" />
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>

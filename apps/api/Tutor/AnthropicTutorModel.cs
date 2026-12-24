@@ -126,7 +126,7 @@ internal sealed class AnthropicTutorModel(HttpClient httpClient, IOptions<TutorO
         var request = new MessageCreateParams
         {
             Model = model,
-            MaxTokens = MaxOutputTokens,
+            MaxTokens = prompt.MaxReplyTokens ?? MaxOutputTokens,
             System = prompt.Instructions,
             Messages = messages,
             OutputConfig = new BetaOutputConfig { Effort = Effort.Low },

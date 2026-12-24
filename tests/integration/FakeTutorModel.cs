@@ -29,6 +29,8 @@ public sealed class FakeTutorModel : ITutorModel
 
     public bool NeverEnds { get; set; }
 
+    public Func<Task>? BeforeReply { get; set; }
+
     public Task Cancelled => _cancelled.Task;
 
     public async IAsyncEnumerable<TutorModelEvent> ReplyAsync(
@@ -37,6 +39,7 @@ public sealed class FakeTutorModel : ITutorModel
     {
         await using var registration = cancellationToken.Register(() => _cancelled.TrySetResult());
         _prompts.Enqueue(prompt);
+        await (BeforeReply?.Invoke() ?? Task.CompletedTask);
         if (prompt.CanSearchWeb)
         {
             yield return new TutorModelPages(FoundPages);

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Passway.Api.Assistant;
+using Passway.Api.ExamNoticeUploads;
 
 namespace Passway.Api.Tutor;
 
@@ -28,6 +29,12 @@ internal sealed class SampleTutorModel(TimeProvider clock) : ITutorModel
         {
             yield return new TutorModelPages(SampleContests.Pages);
             yield return new TutorModelText(SampleContests.CreateReply(clock.GetSaoPauloToday()));
+            yield break;
+        }
+
+        if (prompt.Instructions == NoticeComparisonPrompt.Instructions)
+        {
+            yield return new TutorModelText(SampleNoticeComparison.CreateReply(prompt.Message));
             yield break;
         }
 
