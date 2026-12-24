@@ -22,6 +22,7 @@ npx playwright show-report
 - Name `Method_Scenario_Result`, `sealed` classes, `TestContext.CancellationToken` in every asynchronous call.
 - Each integration test gets its own PostgreSQL database, copied from an already migrated template. Docker must be running.
 - `ApiFactory` starts the API in memory with a fake clock (`Clock`), e-mail (`Emails`) and AI (`Tutor`). `CreateSignedInClientAsync` returns a client that is already signed in.
+- `PostWithKeyAsync` sends the `Idempotency-Key` that some endpoints require, with a new key unless you pass one.
 
 ### Measuring the assistant
 

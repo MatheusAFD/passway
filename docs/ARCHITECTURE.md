@@ -96,7 +96,7 @@ The person sends the PDF of an exam notice, chooses the position and checks what
 2. `NoticeCutter`, in `libs/domain/ExamNotices`, finds the positions and cuts the content of the chosen one into subjects and items. When it does not know the layout, or the layout could hide content, it lists no positions and the person says which pages to use. A subject left out for being of another position goes to the screen with its text.
 3. `POST .../analysis` makes one call to the AI, without tools or internet. It gets the items, the list of topics the person can see and the pages with the rules: nothing about the person. It answers with codes and slugs, never with the text of an item.
 4. `NoticeAnswerChecker` drops made-up codes and slugs, and `NoticeRuleChecker` keeps a rule only when its excerpt is in the PDF and contains the value. An item without an answer shows up in "Ficou de fora" (left out) and blocks the button.
-5. `POST .../confirmation` creates the notice from the stored text and the person's choices, and starts studying for it when there is room among the three goals.
+5. `POST .../confirmation` creates the notice from the stored text and the person's choices, and starts studying for it when there is room among the three goals, all in one transaction.
 
 Each topic of the new notice is the same as an existing one, similar or new. A similar one becomes a topic of its own, linked by `TopicSimilarity`, and the study session tells what changes in the other notice.
 
@@ -148,6 +148,25 @@ The front end never writes a call, a type or a cache key by hand. [`api-client.t
 - `RadarSearch` is a Radar search and `RadarContest` a contest it found, with the link and the person's decision. Both belong to a single person.
 - `TutorTurn` is a message to the AI and its reply, with the model, the tokens used and the lookups made. Without a question, it belongs to the assistant. Without a reply, it failed or was interrupted and is not shown.
 
+## Saving safely
+
+- **One operation, one transaction.** A change made of several writes runs inside `BeginUserTransactionAsync`, which locks the person's row until the commit. Two requests of the same person wait for each other, and an error undoes everything. Before sign in there is no person to lock, so `MagicLinkService` locks the e-mail. The AI and the e-mail provider are never called with a transaction open.
+- **The same request twice saves once.** `PUT` and `DELETE` already end in the same state. A `POST` that creates something needs a way to recognize the repetition: `POST /api/practice/answers` and `POST /api/study-plan/sessions` require an `Idempotency-Key` header, stored with the row under a unique index. The same key returns what was saved the first time, and the same key with other data is a 422. Confirming an exam notice uses the id of its review instead, and a mock exam can only have one open per person.
+- **Calls to the AI are the exception.** Asking again is a new question, it counts towards the limit and nothing repeats it automatically.
+
+## Limits of time
+
+| Wait | Limit | What happens |
+|---|---|---|
+| Database command or lock | 10 seconds | 503, and nothing is saved |
+| Sending the login e-mail | 15 seconds | 503, and the link is deleted so it does not count towards the three per e-mail |
+| Reading a PDF | 20 seconds, two at a time | The person is told to try another file |
+| AI without sending anything | 1 minute | The reply ends as interrupted |
+| Radar search and exam notice comparison | 3 minutes | 502, with a message to try again |
+| Web waiting for the API | 20 seconds, except for the three slow calls and the AI's replies | The screen shows an error and a way to try again |
+
+The web repeats a failed read twice, with a growing pause, and only when the failure is a 5xx. It never repeats a write by itself: the person does, and the key above keeps it safe.
+
 ## Exam content
 
 Exam notices live in `data/exam-notices/*.json` and point to the topics in `data/catalog.json`. The same topic can appear in several exam notices. Running `pnpm db:seed` again updates what changed without deleting anyone's choice or answers.
@@ -167,7 +186,7 @@ FGV forbids automated access to its site: its PDFs are downloaded by hand. `data
 
 ## Sign in
 
-1. `POST /api/auth/magic-link` always answers 202, whether the account exists or not. The database stores only the hash of the token.
+1. `POST /api/auth/magic-link` always answers 202, whether the account exists or not, or 503 when the e-mail could not be sent. The database stores only the hash of the token.
 2. The link carries the token after the `#`, which the browser does not send to any server.
 3. `POST /api/auth/magic-link/verify` spends the token only once, creates the account if it is new and sets the `__Host-passway` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, 14 days, renewed with use).
 
@@ -250,6 +269,7 @@ The settings are in the [README](../README.md#running-in-production). Before pub
 - Web and API must answer on the same host (for example, `/api` on the same domain). The `__Host-passway` cookie does not work across subdomains.
 - A proxy must not buffer `text/event-stream` responses. If it does, the AI's reply only appears at the end.
 - Behind a proxy, the API must receive the person's real IP. Without it, the limit on login requests applies to everyone together.
+- Nothing sets security headers yet. The server in front of the web must send HSTS, `Content-Security-Policy` with `frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
 - The ASP.NET Data Protection keys must be kept between deployments. Without that, each deployment signs everyone out.
 
 ## Tests

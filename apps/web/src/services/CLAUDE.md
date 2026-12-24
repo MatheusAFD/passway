@@ -39,6 +39,10 @@ saveStudyGoal.mutate({ path: { slug }, body: { examDate, priority } })
 
 When one action picks between two endpoints, call the generated functions inside `mutationFn` with `throwOnError: true`, as in [`use-set-session-completed.ts`](../modules/study-plan/hooks/use-set-session-completed.ts).
 
+When the endpoint requires an `Idempotency-Key`, get the headers from `useIdempotencyKey()` and call `renew()` on success, as in [`use-submit-answer.ts`](../modules/practice/hooks/use-submit-answer.ts). The key stays the same while the person retries the same request, so the API saves it once.
+
+A call gives up after 20 seconds. One that is slow by nature, such as a search made by the AI, passes `fetch: fetchWithoutTimeLimit` to its `...Mutation()`, as in [`use-search-contests.ts`](../modules/radar/hooks/use-search-contests.ts).
+
 ### Event stream
 
 An endpoint that answers `text/event-stream` returns `{ stream }` instead of `{ data, error }`. Read it with `for await`, as in [`stream-tutor-reply.ts`](../modules/tutor/utils/stream-tutor-reply.ts), and always pass:

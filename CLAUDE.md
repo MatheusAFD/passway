@@ -60,6 +60,9 @@ Code, routes, database, commits and documentation are in English. Only text show
 - Every error is `application/problem+json`, whatever the `Accept` header says.
 - `sealed` classes, `CancellationToken` in every I/O call, `AsNoTracking` for reads, `TimeProvider` instead of `DateTime.UtcNow`.
 - The API must not touch the database at startup: the build runs it to generate OpenAPI.
+- Several writes in one operation go in one transaction, opened with `BeginUserTransactionAsync`. Never call the AI or send e-mail while it is open.
+- A `POST` that creates something must survive being sent twice: require the `Idempotency-Key` header, as in `PracticeEndpoints`, or use a natural key with a unique index.
+- Every call to something outside the process has a time limit, built with the `TimeProvider`.
 - Settings are options classes with `.Validate(...).ValidateOnStart()`, and each message starts with the setting's key. Each module registers its own in an `Add...` method, called by `Program.cs`.
 - Never log login tokens or e-mails.
 
