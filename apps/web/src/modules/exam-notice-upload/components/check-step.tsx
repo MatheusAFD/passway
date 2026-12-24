@@ -8,6 +8,7 @@ import { LeftOutSection } from './left-out-section'
 import { MatchGroup } from './match-group'
 import { QuestionsSection } from './questions-section'
 import { RulesSection } from './rules-section'
+import { SkippedSubjects } from './skipped-subjects'
 import { UnclearSubject } from './unclear-subject'
 
 interface CheckStepProps {
@@ -15,8 +16,6 @@ interface CheckStepProps {
   onAdded: (notice: AddedExamNoticeResponse) => void
   onChangePosition: () => void
 }
-
-const listFormatter = new Intl.ListFormat('pt-BR')
 
 export function CheckStep({ review, onAdded, onChangePosition }: CheckStepProps) {
   const [state, dispatch] = useReducer(reviewReducer, review, buildReviewState)
@@ -30,11 +29,6 @@ export function CheckStep({ review, onAdded, onChangePosition }: CheckStepProps)
         <p className="text-sm text-muted-foreground tabular-nums">
           {formatSummary(state.subjects)}
         </p>
-        {review.skippedSubjects.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {`Não entrou, porque o edital diz que é de outros cargos ou só da prova discursiva: ${listFormatter.format(review.skippedSubjects)}.`}
-          </p>
-        )}
       </div>
 
       {state.subjects
@@ -48,6 +42,7 @@ export function CheckStep({ review, onAdded, onChangePosition }: CheckStepProps)
         <MatchGroup group="Same" {...shared} />
         <MatchGroup group="Similar" {...shared} />
         <MatchGroup group="New" {...shared} />
+        <SkippedSubjects subjects={review.skippedSubjects} />
       </div>
 
       <RulesSection rules={state.rules} found={review.rules} dispatch={dispatch} />

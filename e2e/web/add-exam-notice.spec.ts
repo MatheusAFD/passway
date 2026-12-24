@@ -1,43 +1,50 @@
 import { type Page, expect, test } from '@playwright/test'
 import { signIn } from './support/auth'
 import {
-  type UploadMockOptions,
-  addedName,
-  mockExamNoticeUpload,
-} from './support/exam-notice-upload-mock'
-import { makeNoticePdf } from './support/notice-pdf'
+  makeNoticePdf,
+  makeNoticePdfWithoutPositions,
+  makePdfWithoutText,
+} from './support/notice-pdf'
 
 const send = 'Envie o PDF do edital'
 const choose = 'Qual é o seu cargo?'
 const check = 'Confira antes de adicionar'
+const addedName = 'ODE 2027: Analista'
 
 const getStep = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 const getFileInput = (page: Page) => page.getByLabel('Escolher o PDF do edital')
 const getAdd = (page: Page) => page.getByRole('button', { name: 'Adicionar edital', exact: true })
 
-async function openUpload(page: Page, options?: UploadMockOptions) {
-  const calls = await mockExamNoticeUpload(page, options)
+async function openUpload(page: Page) {
   await signIn(page)
   await page.goto('/exam-notices')
   await page.getByRole('link', { name: 'Adicionar edital' }).click()
   await expect(getStep(page, send)).toBeVisible()
-  return calls
 }
 
-async function sendPdf(page: Page) {
-  await getFileInput(page).setInputFiles(await makeNoticePdf(page))
+async function sendPdf(page: Page, makePdf = makeNoticePdf) {
+  await getFileInput(page).setInputFiles(await makePdf(page))
   await expect(getStep(page, choose)).toBeVisible()
 }
 
 async function compare(page: Page) {
-  await page.getByRole('radio', { name: /ANALISTA/ }).check()
+  await page.getByRole('radio', { name: /Analista/ }).check()
   await page.getByRole('button', { name: 'Comparar com o que eu já estudo' }).click()
   await expect(getStep(page, check)).toBeVisible()
 }
 
+async function fillQuestions(page: Page) {
+  await page.getByLabel('Questões de Língua Portuguesa').fill('30')
+  await page.getByLabel('Questões de Direito Administrativo').fill('20')
+}
+
 async function fillRules(page: Page) {
+  await page.getByLabel('Nome da prova').fill(addedName)
+  await page.getByLabel('Órgão').fill('Órgão de Exemplo')
+  await page.getByLabel('Ano', { exact: true }).fill('2027')
   await page.getByLabel('Banca', { exact: true }).fill('Banca de Exemplo')
   await page.getByLabel('Pontos que cada erro tira').fill('0,5')
+  await fillQuestions(page)
 }
 
 async function decideLeftOut(page: Page) {
@@ -47,82 +54,75 @@ async function decideLeftOut(page: Page) {
   await expect(leftOut.getByText('Tudo decidido.')).toBeVisible()
 }
 
-test('adds a notice from its pdf', async ({ page }) => {
-  const calls = await openUpload(page)
-
+async function addNotice(page: Page) {
+  await openUpload(page)
   await sendPdf(page)
-  expect(calls.uploadType).toBe('application/pdf')
   await compare(page)
-  expect(calls.analysis).toEqual({
-    positionNumber: 1,
-    positionName: null,
-    firstPage: null,
-    lastPage: null,
-  })
+  await decideLeftOut(page)
+  await fillRules(page)
+  await getAdd(page).click()
+  await expect(page.getByRole('heading', { name: 'Edital adicionado' })).toBeFocused()
+}
+
+test('adds a notice from its pdf', async ({ page }) => {
+  await openUpload(page)
+  await sendPdf(page)
+  await compare(page)
 
   await expect(page.getByText('2 iguais, 1 parecido, 1 novo, 1 ficou de fora')).toBeVisible()
-  await expect(page.getByText('Não entrou, porque o edital diz')).toContainText('Atualidades')
+  await page.getByRole('button', { name: /^Não entraram \(1\).*Atualidades/ }).click()
+  await expect(page.getByText('1 Temas.')).toBeVisible()
   await expect(getAdd(page)).toBeDisabled()
-  await expect(getAdd(page)).toHaveAccessibleDescription(
-    'Falta decidir 1 item que ficou de fora, a banca e o desconto por resposta errada.',
-  )
+  await expect(getAdd(page)).toHaveAccessibleDescription(/^Falta decidir 1 item que ficou de fora/)
 
   await page.getByRole('button', { name: /^Parecidos \(1\)/ }).click()
-  await expect(
-    page.getByText('O que muda: Aqui cobra também a pontuação em textos oficiais.'),
-  ).toBeVisible()
-  await page.getByRole('button', { name: /^Iguais \(2\)/ }).click()
-  await expect(page.getByText('4 Emprego do sinal indicativo de crase.')).toBeVisible()
+  await expect(page.getByText('O que muda: Pede mais prática.')).toBeVisible()
   await page.getByRole('button', { name: /^Novos \(1\)/ }).click()
   await page.getByLabel('Nome do assunto novo').fill('Atos e poderes administrativos')
 
   await decideLeftOut(page)
   await fillRules(page)
-  await page.getByLabel('Questões de Língua Portuguesa').fill('30')
-  await expect(page.getByText('Total: 55 questões')).toBeVisible()
+  await expect(page.getByText('Total: 50 questões')).toBeVisible()
   await getAdd(page).click()
 
   await expect(page.getByRole('heading', { name: 'Edital adicionado' })).toBeFocused()
-  expect(calls.confirmation).toMatchObject({
-    rules: {
-      board: 'Banca de Exemplo',
-      durationMinutes: 240,
-      officialDurationMinutes: 240,
-      wrongAnswerPenalty: 0.5,
-    },
-    subjects: [
-      {
-        id: 's1',
-        questionCount: 30,
-        isQuestionCountEstimated: false,
-        items: [
-          { id: 'i1', topics: [{ match: 'Same', slug: 'crase' }] },
-          { id: 'i2', topics: [{ match: 'Similar', slug: 'pontuacao' }] },
-          { id: 'i3', isNotContent: true, topics: [] },
-        ],
-      },
-      {
-        id: 's2',
-        isQuestionCountEstimated: true,
-        items: [
-          { id: 'i4', topics: [{ match: 'New', name: 'Atos e poderes administrativos' }] },
-          { id: 'i5', topics: [{ match: 'Same', slug: 'licitacoes' }] },
-        ],
-      },
-    ],
-  })
-
   await page.getByRole('link', { name: 'Todos os editais', exact: true }).last().click()
-  await expect(page.getByRole('link', { name: addedName })).toContainText('Só seu')
+  const added = page.getByRole('link', { name: addedName })
+  await expect(added).toContainText('Só seu')
+  await added.click()
+
+  await expect(page.getByText('Você está estudando este edital')).toBeVisible()
+  await page.goto('/practice')
+  const administrative = page.getByRole('region', { name: 'Direito Administrativo' })
+  await administrative.getByRole('button', { name: 'Direito Administrativo' }).click()
+  await expect(administrative.getByText('Atos e poderes administrativos')).toBeVisible()
+})
+
+test('keeps an added notice from everybody else', async ({ page, browser }) => {
+  await addNotice(page)
+  await page.getByRole('link', { name: 'Todos os editais', exact: true }).last().click()
+  await page.getByRole('link', { name: addedName }).click()
+  await expect(page.getByRole('button', { name: 'Remover edital' })).toBeVisible()
+
+  const stranger = await browser.newPage()
+  await signIn(stranger)
+  await stranger.goto(page.url())
+  await expect(stranger.getByText('Não achamos este edital')).toBeVisible()
+  await expect(stranger.getByText(addedName)).toHaveCount(0)
+  await stranger.goto('/exam-notices')
+  await expect(stranger.getByRole('link', { name: /Exemplo: Analista/ })).toBeVisible()
+  await expect(stranger.getByRole('link', { name: addedName })).toHaveCount(0)
+  await stranger.close()
 })
 
 test('takes a subject out and brings it back', async ({ page }) => {
   await openUpload(page)
   await sendPdf(page)
   await compare(page)
+  await fillQuestions(page)
 
   await page.getByRole('button', { name: 'Não é do meu cargo' }).click()
-  await expect(page.getByText('Total: 25 questões')).toBeVisible()
+  await expect(page.getByText('Total: 30 questões')).toBeVisible()
   await page.getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.getByText('Total: 50 questões')).toBeVisible()
 })
@@ -151,8 +151,7 @@ test('keeps the draft after a reload and discards it', async ({ page }) => {
 })
 
 test('explains a file that cannot be used', async ({ page }) => {
-  const refusal = 'Este PDF só tem imagens, sem texto para ler.'
-  await openUpload(page, { refusal })
+  await openUpload(page)
 
   await getFileInput(page).setInputFiles({
     name: 'foto.png',
@@ -161,14 +160,16 @@ test('explains a file that cannot be used', async ({ page }) => {
   })
   await expect(page.getByRole('alert').filter({ hasText: 'Envie um arquivo PDF.' })).toBeVisible()
 
-  await getFileInput(page).setInputFiles(await makeNoticePdf(page))
-  await expect(page.getByRole('alert').filter({ hasText: refusal })).toBeVisible()
+  await getFileInput(page).setInputFiles(await makePdfWithoutText(page))
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Este PDF só tem imagens, sem texto para ler.' }),
+  ).toBeVisible()
   await expect(getStep(page, send)).toBeVisible()
 })
 
 test('asks for the name and the pages of a position that is not listed', async ({ page }) => {
-  const calls = await openUpload(page, { hasNoPositions: true })
-  await sendPdf(page)
+  await openUpload(page)
+  await sendPdf(page, makeNoticePdfWithoutPositions)
 
   await expect(page.getByText('Não achei a lista de cargos neste PDF.')).toBeVisible()
   await page.getByRole('button', { name: 'Comparar com o que eu já estudo' }).click()
@@ -178,26 +179,18 @@ test('asks for the name and the pages of a position that is not listed', async (
   await page.getByLabel('Primeira página').fill('2')
   await page.getByLabel('Última página').fill('20')
   await page.getByRole('button', { name: 'Comparar com o que eu já estudo' }).click()
-  await expect(page.getByText('Use um número de 1 a 12.')).toBeVisible()
+  await expect(page.getByText('Use um número de 1 a 2.')).toBeVisible()
 
-  await page.getByLabel('Última página').fill('9')
+  await page.getByLabel('Última página').fill('2')
   await page.getByRole('button', { name: 'Comparar com o que eu já estudo' }).click()
   await expect(getStep(page, check)).toBeVisible()
-  expect(calls.analysis).toEqual({
-    positionNumber: null,
-    positionName: 'Analista',
-    firstPage: 2,
-    lastPage: 9,
-  })
+  await expect(page.getByText('Analista', { exact: true })).toBeVisible()
 })
 
 test('removes a notice the person added', async ({ page }) => {
-  await mockExamNoticeUpload(page, { hasOwnNotice: true })
-  await signIn(page)
+  await addNotice(page)
   await page.goto('/exam-notices')
   await page.getByRole('link', { name: addedName }).click()
-  await page.getByRole('button', { name: /^Língua Portuguesa/ }).waitFor()
-  await expect(page.getByText('estimado')).toBeVisible()
 
   await page.getByRole('button', { name: 'Remover edital' }).click()
   await expect(page.getByRole('dialog')).toContainText('continuam guardados')
@@ -209,7 +202,6 @@ test('removes a notice the person added', async ({ page }) => {
 
 test('fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
-  await mockExamNoticeUpload(page)
   await signIn(page)
   await page.goto('/exam-notices/new')
 

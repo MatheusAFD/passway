@@ -61,7 +61,7 @@ export const review: NoticeReviewResponse = {
       ],
     },
   ],
-  skippedSubjects: ['Atualidades'],
+  skippedSubjects: [{ name: 'Atualidades', text: '1 Temas atuais.' }],
   knownTopics: [
     {
       slug: 'crase',

@@ -77,6 +77,7 @@ test('says which exam notices each topic serves', async ({ page }) => {
     .first()
     .click()
   await expect(page).toHaveURL(/\/study-plan\/sessions\//)
+  await expect(today).toBeHidden()
   await expect(served).toBeVisible()
 })
 
