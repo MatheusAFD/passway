@@ -31,6 +31,7 @@ internal sealed record StudySessionDetailsResponse(
     string? TopicName,
     string? SubjectName,
     IReadOnlyList<string> ExamNoticeSlugs,
+    IReadOnlyList<SimilarTopicResponse> SimilarTopics,
     DateTimeOffset? StartedAt,
     bool IsCompleted,
     int? ReadingMinutes,

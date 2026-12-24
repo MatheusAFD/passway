@@ -25,6 +25,7 @@ internal static class WeekSessionQueries
             .ToListAsync(cancellationToken);
         var plannedNotices = await GetPlannedServedNoticesAsync(db, week, cancellationToken);
         var currentNotices = await db.GetServedNoticesAsync(week.UserId, cancellationToken);
+        var similarTopics = await db.GetSimilarTopicsAsync([.. plannedNotices, .. currentNotices], cancellationToken);
         var savedCounts = await CountSavedQuestionsAsync(db, week, cancellationToken);
         List<TopicSupply> supplies =
         [
@@ -63,6 +64,7 @@ internal static class WeekSessionQueries
                         .Where(notice => notice.IsServedBy(session.Date, session.TopicId))
                         .Select(notice => notice.Slug),
                 ],
+                notices.DescribeSimilarTopics(similarTopics, session.Date, session.TopicId),
                 session.StartedAt is not null,
                 session.IsExtra);
         })];

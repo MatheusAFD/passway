@@ -96,6 +96,7 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
             .Select(PracticeQueries.ToResponse)
             .ToDictionaryAsync(question => question.Id, cancellationToken);
         var notices = await db.GetServedNoticesAsync(userId, cancellationToken);
+        var similarTopics = await db.GetSimilarTopicsAsync(notices, cancellationToken);
         var minutes = session.GetMinutes();
 
         return new StudySessionDetailsResponse(
@@ -114,6 +115,7 @@ internal sealed class StudySessionService(AppDbContext db, TimeProvider clock)
                     .Where(notice => notice.IsServedBy(session.Date, session.TopicId))
                     .Select(notice => notice.Slug),
             ],
+            notices.DescribeSimilarTopics(similarTopics, session.Date, session.TopicId),
             session.StartedAt,
             session.CompletedAt is not null,
             session.StartedAt is null ? null : SessionSplit.For(minutes, chosen.Count).ReadingMinutes,

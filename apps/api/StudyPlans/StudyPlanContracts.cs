@@ -28,6 +28,11 @@ internal sealed record StudyRoutineResponse(
     IReadOnlyList<AvailableTimeResponse> Availability,
     IReadOnlyList<TimeRestrictionResponse> Restrictions);
 
+internal sealed record SimilarTopicResponse(
+    string TopicName,
+    string? Difference,
+    IReadOnlyList<string> ExamNoticeSlugs);
+
 internal sealed record StudySessionResponse(
     Guid Id,
     DateOnly Date,
@@ -43,6 +48,7 @@ internal sealed record StudySessionResponse(
     PracticeMode? PracticeMode,
     bool IsCompleted,
     IReadOnlyList<string> ExamNoticeSlugs,
+    IReadOnlyList<SimilarTopicResponse> SimilarTopics,
     bool IsStarted,
     bool IsExtra);
 
